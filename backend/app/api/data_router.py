@@ -1,0 +1,16 @@
+"""Data layer API router aggregation."""
+
+from fastapi import APIRouter
+
+from app.api import complaints, facilities, graph, projects, road_adjacency, roads, traffic, uri, uii
+
+data_router = APIRouter()
+data_router.include_router(roads.router)
+data_router.include_router(projects.router)
+data_router.include_router(complaints.router)
+data_router.include_router(facilities.router)
+data_router.include_router(traffic.router)
+data_router.include_router(road_adjacency.router)
+data_router.include_router(graph.router)
+data_router.include_router(uri.router)
+data_router.include_router(uii.router)

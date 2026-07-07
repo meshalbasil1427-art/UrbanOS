@@ -1,0 +1,15 @@
+source_road_id,target_road_id,connection_type,distance_m
+R001,R002,arterial_intersection,320
+R001,R008,arterial_link,450
+R002,R009,highway_ramp,280
+R003,R011,collector_link,190
+R004,R012,arterial_link,510
+R004,R005,collector_link,340
+R005,R006,collector_link,220
+R006,R007,local_link,150
+R007,R010,local_link,180
+R008,R009,arterial_connector,620
+R009,R002,highway_connector,280
+R010,R011,local_connector,240
+R011,R003,collector_link,190
+R012,R004,arterial_link,510

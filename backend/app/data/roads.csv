@@ -1,0 +1,13 @@
+road_id,road_name,district,length_km,lanes,surface_age_years,last_maintenance,road_type
+R001,King Salman Road (North Section),Al Narjis,4.2,6,3,2024-06-15,arterial
+R002,Al Thumama Road,Al Malqa,3.8,4,5,2023-11-20,arterial
+R003,Abu Bakr Al Siddiq Road,Al Sahafa,2.5,4,7,2022-08-10,collector
+R004,Prince Mohammed bin Salman Road,Al Yasmin,5.1,6,2,2025-01-08,arterial
+R005,Al Olaya Northern Link,Al Rabie,3.2,4,4,2024-03-22,collector
+R006,Hittin Boulevard,Hittin,2.8,4,6,2023-05-14,collector
+R007,Al Aqiq Street,Al Aqiq,1.9,2,8,2021-12-01,local
+R008,Imam Saud bin Faisal Road,Al Narjis,3.5,4,4,2024-09-30,arterial
+R009,Northern Ring Road Connector,Al Malqa,6.0,8,1,2025-02-18,highway
+R010,Al Ghadeer Parkway,Al Ghadeer,2.2,2,9,2020-07-25,local
+R011,Anas bin Malik Road,Al Sahafa,3.0,4,5,2023-08-17,collector
+R012,Prince Turki bin Abdulaziz Road,Al Yasmin,4.5,6,3,2024-11-05,arterial

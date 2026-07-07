@@ -1,0 +1,21 @@
+facility_id,road_id,facility_name,facility_type,distance_m
+F001,R001,King Salman Medical Complex,hospital,120
+F002,R001,Al Narjis Primary School,school,85
+F003,R002,Al Malqa Fire Station 12,fire_station,45
+F004,R002,North Riyadh Police Station,police,60
+F005,R003,Al Sahafa Mosque,mosque,30
+F006,R003,Al Sahafa International School,school,95
+F007,R004,Prince Mohammed Health Center,hospital,150
+F008,R004,Al Yasmin Elementary School,school,70
+F009,R005,Al Rabie Community Mosque,mosque,40
+F010,R005,Al Rabie Civil Defense Unit,fire_station,55
+F011,R006,Hittin Police Outpost,police,35
+F012,R006,Hittin Secondary School,school,110
+F013,R007,Al Aqiq Neighborhood Mosque,mosque,25
+F014,R008,Imam Saud Medical Clinic,hospital,200
+F015,R008,Al Narjis Fire Station 8,fire_station,80
+F016,R009,Northern Ring Emergency Center,hospital,300
+F017,R009,Ring Road Police Patrol Base,police,180
+F018,R010,Al Ghadeer Primary School,school,65
+F019,R010,Al Ghadeer Mosque,mosque,20
+F020,R011,Anas bin Malik Health Center,hospital,90
