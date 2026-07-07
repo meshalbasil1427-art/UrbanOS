@@ -27,3 +27,11 @@ class UIIProjectNotFoundError(GraphError):
 
 class UIIProjectNoAffectedRoadsError(GraphError):
     """Raised when a project has no LOCATED_ON road connections in the knowledge graph."""
+
+
+class UOIProjectNotFoundError(GraphError):
+    """Raised when a requested project is not present in the knowledge graph."""
+
+
+class UOIPairGatedOutError(GraphError):
+    """Raised when a project pair fails candidate gating and is not scored."""

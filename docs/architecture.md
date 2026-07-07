@@ -129,6 +129,33 @@ Batch calculations such as `calculate_uii_all` capture one graph reference at ba
 
 This hardening prepares the system for UOI cross-project comparison.
 
+## Chapter 6 — UOI Engine (Coordination Opportunity Index)
+
+```
+Urban OS
+ ↓
+Knowledge Graph
+ ↓
+URI Engine
+ ↓
+UII Engine
+ ↓
+UOI Engine
+```
+
+- UOI detects coordination opportunity between **project pairs only** (`project_id_a` + `project_id_b`).
+- UOI does **not** merge, reschedule, optimize, cluster, or produce an execution plan.
+- UOI is a transparent heuristic scoring engine, not an optimization engine.
+- UOI reads through existing services only: `GraphQueryService`, `UIICalculationService`, and `URICalculationService`.
+- UOI does not mutate the knowledge graph.
+- `ProjectTypeCompatibilityScore` uses a heuristic tier matrix, not empirical compatibility data. All 20 mock-dataset `project_type` values are explicitly mapped in `core/uoi_config.py`.
+- `SharedFacilityExposureScore` awards 20 points per shared facility, caps at 60, and returns that capped raw score directly (range `[0, 60]`). It is not normalized to `[0, 100]` like the other six sub-scores.
+- Candidate gating keeps expensive UII/URI scoring bounded before full pairwise evaluation.
+- `OVERLAPS_WITH` may be used only as a cheap candidate gate signal; it is not an independent weighted sub-score.
+- At city scale, production deployment would need spatial/temporal indexing instead of naive full pairwise enumeration.
+- UOI weights are configurable in `core/uoi_config.py`.
+- Batch `calculate_uoi_all` captures one graph snapshot at batch start and threads it through nested UII/URI reads (Phase 5.5 pattern).
+
 ## Run
 
 ```bash
@@ -160,5 +187,8 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | GET    | /api/uri/all | Urban Reliability Index for all roads |
 | GET    | /api/uii/project/{project_id} | Urban Impact Index for one project |
 | GET    | /api/uii/all | Urban Impact Index for all projects |
+| GET    | /api/uoi/pair | Coordination Opportunity Index for one project pair |
+| GET    | /api/uoi/project/{project_id}/candidates | Top pairwise coordination opportunities for one project |
+| GET    | /api/uoi/all | Coordination Opportunity Index for all gated-in project pairs |
 | GET    | /docs            | Swagger UI         |
 | GET    | /redoc           | ReDoc              |

@@ -22,6 +22,7 @@ from app.services.road_service import RoadService
 from app.services.traffic_service import TrafficService
 from app.services.uri_calculation_service import URICalculationService
 from app.services.uii_calculation_service import UIICalculationService
+from app.services.uoi_calculation_service import UOICalculationService
 
 
 @lru_cache
@@ -143,6 +144,16 @@ def get_uii_calculation_service() -> UIICalculationService:
     """Return a UII calculation service."""
     return UIICalculationService(
         graph_query_service=get_graph_query_service(),
+        uri_calculation_service=get_uri_calculation_service(),
+        graph_store=get_graph_store(),
+    )
+
+
+def get_uoi_calculation_service() -> UOICalculationService:
+    """Return a UOI calculation service."""
+    return UOICalculationService(
+        graph_query_service=get_graph_query_service(),
+        uii_calculation_service=get_uii_calculation_service(),
         uri_calculation_service=get_uri_calculation_service(),
         graph_store=get_graph_store(),
     )

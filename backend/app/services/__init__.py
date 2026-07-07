@@ -13,6 +13,7 @@ from app.services.road_service import RoadService
 from app.services.traffic_service import TrafficService
 from app.services.uri_calculation_service import URICalculationService
 from app.services.uii_calculation_service import UIICalculationService
+from app.services.uoi_calculation_service import UOICalculationService
 
 __all__ = [
     "ComplaintService",
@@ -28,4 +29,5 @@ __all__ = [
     "TrafficService",
     "URICalculationService",
     "UIICalculationService",
+    "UOICalculationService",
 ]
