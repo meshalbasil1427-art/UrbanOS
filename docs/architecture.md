@@ -156,6 +156,30 @@ UOI Engine
 - UOI weights are configurable in `core/uoi_config.py`.
 - Batch `calculate_uoi_all` captures one graph snapshot at batch start and threads it through nested UII/URI reads (Phase 5.5 pattern).
 
+## Chapter 7 — Municipal Decision Support Layer
+
+```
+Urban OS
+ ↓
+Knowledge Graph
+ ↓
+URI Engine
+ ↓
+UII Engine
+ ↓
+UOI Engine
+ ↓
+Municipal Decision Support Layer
+```
+
+The Municipal Decision Support Layer applies deterministic rules to existing URI/UII/UOI scores. It introduces no new scoring formulas. Every non-normal flag is traceable to a specific index value and an existing band threshold. This layer flags items for municipal review; it does not merge, reschedule, optimize, route, or produce an execution plan.
+
+- Thresholds in `core/decision_config.py` are prototype heuristics reused from existing URI/UII/UOI band boundaries.
+- Flags are review signals for municipal officers, not automated decisions.
+- No ML, LLM, solver, scheduling, routing, clustering, or optimization logic is used.
+- The overview endpoint supports operational awareness; it is not a final decision list.
+- Batch `get_decision_overview` captures one graph snapshot at batch start and threads it through nested URI/UII/UOI reads.
+
 ## Run
 
 ```bash
@@ -190,5 +214,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | GET    | /api/uoi/pair | Coordination Opportunity Index for one project pair |
 | GET    | /api/uoi/project/{project_id}/candidates | Top pairwise coordination opportunities for one project |
 | GET    | /api/uoi/all | Coordination Opportunity Index for all gated-in project pairs |
+| GET    | /api/decision/project/{project_id} | Municipal review flags for one project |
+| GET    | /api/decision/road/{road_id} | Municipal review flags for one road |
+| GET    | /api/decision/coordination | Municipal review flags for one project pair |
+| GET    | /api/decision/overview | Municipal review overview across projects, roads, and coordination pairs |
 | GET    | /docs            | Swagger UI         |
 | GET    | /redoc           | ReDoc              |
