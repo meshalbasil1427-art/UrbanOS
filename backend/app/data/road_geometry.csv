@@ -1,0 +1,13 @@
+road_id,geometry_type,coordinates_json,source_type,accuracy_level,geometry_source_note
+R001,LineString,"[[46.648, 24.809], [46.652, 24.812], [46.656, 24.815]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R002,LineString,"[[46.622, 24.801], [46.626, 24.804], [46.63, 24.807]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R003,LineString,"[[46.66, 24.795], [46.664, 24.798], [46.668, 24.801]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R004,LineString,"[[46.636, 24.822], [46.64, 24.825], [46.644, 24.828]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R005,LineString,"[[46.614, 24.815], [46.618, 24.818], [46.622, 24.821]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R006,LineString,"[[46.631, 24.785], [46.635, 24.788], [46.639, 24.791]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R007,LineString,"[[46.666, 24.825], [46.67, 24.828], [46.674, 24.831]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R008,LineString,"[[46.641, 24.812], [46.645, 24.815], [46.649, 24.818]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R009,LineString,"[[46.619, 24.798], [46.623, 24.801], [46.627, 24.804]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R010,LineString,"[[46.651, 24.772], [46.655, 24.775], [46.659, 24.778]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R011,LineString,"[[46.658, 24.789], [46.662, 24.792], [46.666, 24.795]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+R012,LineString,"[[46.634, 24.819], [46.638, 24.822], [46.642, 24.825]]",prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.

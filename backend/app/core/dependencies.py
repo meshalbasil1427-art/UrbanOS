@@ -24,6 +24,11 @@ from app.services.uri_calculation_service import URICalculationService
 from app.services.uii_calculation_service import UIICalculationService
 from app.services.uoi_calculation_service import UOICalculationService
 from app.services.decision_support_service import DecisionSupportService
+from app.repositories.district_geometry_repository import DistrictGeometryRepository
+from app.repositories.facility_location_repository import FacilityLocationRepository
+from app.repositories.project_location_repository import ProjectLocationRepository
+from app.repositories.road_geometry_repository import RoadGeometryRepository
+from app.services.geo_service import GeoService
 
 
 @lru_cache
@@ -168,4 +173,41 @@ def get_decision_support_service() -> DecisionSupportService:
         uii_calculation_service=get_uii_calculation_service(),
         uoi_calculation_service=get_uoi_calculation_service(),
         graph_store=get_graph_store(),
+    )
+
+
+@lru_cache
+def get_road_geometry_repository() -> RoadGeometryRepository:
+    """Return a road geometry repository."""
+    return RoadGeometryRepository()
+
+
+@lru_cache
+def get_project_location_repository() -> ProjectLocationRepository:
+    """Return a project location repository."""
+    return ProjectLocationRepository()
+
+
+@lru_cache
+def get_facility_location_repository() -> FacilityLocationRepository:
+    """Return a facility location repository."""
+    return FacilityLocationRepository()
+
+
+@lru_cache
+def get_district_geometry_repository() -> DistrictGeometryRepository:
+    """Return a district geometry repository."""
+    return DistrictGeometryRepository()
+
+
+def get_geo_service() -> GeoService:
+    """Return a geospatial presentation service."""
+    return GeoService(
+        road_geometry_repository=get_road_geometry_repository(),
+        project_location_repository=get_project_location_repository(),
+        facility_location_repository=get_facility_location_repository(),
+        district_geometry_repository=get_district_geometry_repository(),
+        road_service=get_road_service(),
+        project_service=get_project_service(),
+        facility_service=get_facility_service(),
     )

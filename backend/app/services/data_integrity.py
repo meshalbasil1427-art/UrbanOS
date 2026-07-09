@@ -10,6 +10,12 @@ from pydantic import BaseModel
 from app.core.exceptions import DataIntegrityError
 from app.models.complaint import Complaint
 from app.models.facility import Facility
+from app.models.geo import (
+    DistrictGeometry,
+    FacilityLocation,
+    ProjectLocation,
+    RoadGeometry,
+)
 from app.models.project import Project
 from app.models.road import Road
 from app.models.road_adjacency import RoadAdjacency
@@ -59,8 +65,173 @@ class DataIntegrityService:
             records=load_csv_records("road_adjacency.csv", RoadAdjacency),
             valid_road_ids=road_ids,
         )
+        self._validate_geo_datasets(roads, road_ids)
 
         logger.info("Data integrity validation passed for all datasets")
+
+    def _validate_geo_datasets(self, roads: list[Road], valid_road_ids: set[str]) -> None:
+        """Validate geospatial sidecar datasets and one-to-one coverage."""
+        projects = load_csv_records("projects.csv", Project)
+        facilities = load_csv_records("facilities.csv", Facility)
+        project_by_id = {project.project_id: project for project in projects}
+        facility_by_id = {facility.facility_id: facility for facility in facilities}
+        district_names = {road.district for road in roads if road.district}
+
+        road_geometries = load_csv_records("road_geometry.csv", RoadGeometry)
+        project_locations = load_csv_records("project_locations.csv", ProjectLocation)
+        facility_locations = load_csv_records("facility_locations.csv", FacilityLocation)
+        district_geometries = load_csv_records("district_geometries.csv", DistrictGeometry)
+
+        self._validate_unique_geo_keys(
+            dataset_name="road_geometry.csv",
+            records=road_geometries,
+            key_getter=lambda record: record.road_id,
+            expected_ids=valid_road_ids,
+            entity_label="road",
+        )
+        self._validate_unique_geo_keys(
+            dataset_name="project_locations.csv",
+            records=project_locations,
+            key_getter=lambda record: record.project_id,
+            expected_ids=set(project_by_id),
+            entity_label="project",
+        )
+        self._validate_unique_geo_keys(
+            dataset_name="facility_locations.csv",
+            records=facility_locations,
+            key_getter=lambda record: record.facility_id,
+            expected_ids=set(facility_by_id),
+            entity_label="facility",
+        )
+        self._validate_unique_geo_keys(
+            dataset_name="district_geometries.csv",
+            records=district_geometries,
+            key_getter=lambda record: record.district_name,
+            expected_ids=district_names,
+            entity_label="district",
+        )
+
+        for record in road_geometries:
+            if record.road_id not in valid_road_ids:
+                raise DataIntegrityError(
+                    dataset_name="road_geometry.csv",
+                    record_id=record.road_id,
+                    invalid_road_id=record.road_id,
+                    message=(
+                        f"road_geometry.csv record '{record.road_id}' references unknown road_id."
+                    ),
+                )
+
+        for record in project_locations:
+            project = project_by_id.get(record.project_id)
+            if project is None:
+                raise DataIntegrityError(
+                    dataset_name="project_locations.csv",
+                    record_id=record.project_id,
+                    invalid_road_id=record.road_id,
+                    message=(
+                        f"project_locations.csv record '{record.project_id}' references "
+                        "unknown project_id."
+                    ),
+                )
+            if record.road_id != project.road_id:
+                raise DataIntegrityError(
+                    dataset_name="project_locations.csv",
+                    record_id=record.project_id,
+                    invalid_road_id=record.road_id,
+                    message=(
+                        f"project_locations.csv record '{record.project_id}' road_id "
+                        f"'{record.road_id}' does not match projects.csv road_id "
+                        f"'{project.road_id}'."
+                    ),
+                )
+
+        for record in facility_locations:
+            facility = facility_by_id.get(record.facility_id)
+            if facility is None:
+                raise DataIntegrityError(
+                    dataset_name="facility_locations.csv",
+                    record_id=record.facility_id,
+                    invalid_road_id=record.road_id,
+                    message=(
+                        f"facility_locations.csv record '{record.facility_id}' references "
+                        "unknown facility_id."
+                    ),
+                )
+            if record.road_id != facility.road_id:
+                raise DataIntegrityError(
+                    dataset_name="facility_locations.csv",
+                    record_id=record.facility_id,
+                    invalid_road_id=record.road_id,
+                    message=(
+                        f"facility_locations.csv record '{record.facility_id}' road_id "
+                        f"'{record.road_id}' does not match facilities.csv road_id "
+                        f"'{facility.road_id}'."
+                    ),
+                )
+
+        for record in district_geometries:
+            if record.district_name not in district_names:
+                raise DataIntegrityError(
+                    dataset_name="district_geometries.csv",
+                    record_id=record.district_name,
+                    invalid_road_id="",
+                    message=(
+                        f"district_geometries.csv record '{record.district_name}' is not a "
+                        "district value from roads.csv."
+                    ),
+                )
+
+    @staticmethod
+    def _validate_unique_geo_keys(
+        dataset_name: str,
+        records: list[BaseModel],
+        key_getter: Callable[[BaseModel], str],
+        expected_ids: set[str],
+        entity_label: str,
+    ) -> None:
+        """Ensure one geo sidecar row per expected ID with no duplicate keys."""
+        keys = [key_getter(record) for record in records]
+        actual_ids = set(keys)
+
+        if len(keys) != len(expected_ids):
+            raise DataIntegrityError(
+                dataset_name=dataset_name,
+                record_id=dataset_name,
+                invalid_road_id="",
+                message=(
+                    f"{dataset_name} row count mismatch: expected {len(expected_ids)} "
+                    f"{entity_label} rows, found {len(keys)}."
+                ),
+            )
+
+        if len(keys) != len(actual_ids):
+            duplicate_ids = sorted(
+                key for key in actual_ids if keys.count(key) > 1
+            )
+            raise DataIntegrityError(
+                dataset_name=dataset_name,
+                record_id=dataset_name,
+                invalid_road_id="",
+                message=(
+                    f"{dataset_name} duplicate {entity_label} ids: {duplicate_ids}."
+                ),
+            )
+
+        missing = expected_ids - actual_ids
+        extra = actual_ids - expected_ids
+        if missing or extra:
+            detail_parts = []
+            if missing:
+                detail_parts.append(f"missing {entity_label} ids: {sorted(missing)}")
+            if extra:
+                detail_parts.append(f"unexpected {entity_label} ids: {sorted(extra)}")
+            raise DataIntegrityError(
+                dataset_name=dataset_name,
+                record_id=dataset_name,
+                invalid_road_id="",
+                message=f"{dataset_name} coverage mismatch: {'; '.join(detail_parts)}.",
+            )
 
     def _validate_road_adjacency(
         self,

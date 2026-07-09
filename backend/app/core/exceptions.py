@@ -31,3 +31,19 @@ class DataIntegrityError(DataLayerError):
             f"record '{record_id}' references unknown road_id '{invalid_road_id}'"
         )
         super().__init__(detail)
+
+
+class GeoRoadNotFoundError(DataLayerError):
+    """Raised when a requested road geometry record is not present."""
+
+
+class GeoProjectNotFoundError(DataLayerError):
+    """Raised when a requested project location record is not present."""
+
+
+class GeoFacilityNotFoundError(DataLayerError):
+    """Raised when a requested facility location record is not present."""
+
+
+class GeoDistrictNotFoundError(DataLayerError):
+    """Raised when a requested district geometry record is not present."""

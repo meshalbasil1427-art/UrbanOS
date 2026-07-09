@@ -180,6 +180,30 @@ The Municipal Decision Support Layer applies deterministic rules to existing URI
 - The overview endpoint supports operational awareness; it is not a final decision list.
 - Batch `get_decision_overview` captures one graph snapshot at batch start and threads it through nested URI/UII/UOI reads.
 
+## Chapter 8 — Geospatial & Presentation Readiness
+
+```
+Urban OS Data Layer
+ ↓
+Sidecar Geospatial CSVs
+ ↓
+Geo Repositories / GeoService
+ ↓
+/api/geo/*
+```
+
+- Chapter 8 adds sidecar geospatial CSVs and read-only `/api/geo/*` endpoints for future Riyadh Map MVP readiness.
+- Existing operational CSVs (`roads.csv`, `projects.csv`, `facilities.csv`, etc.) are unchanged.
+- URI, UII, UOI, and Decision Support layers are unchanged.
+- Geometry is not added to Knowledge Graph node schemas (`RoadNode`, `ProjectNode`, `FacilityNode`, `DistrictNode`).
+- All geospatial data uses `source_type = prototype_mock` and `accuracy_level = approximate`; this is not survey-grade GIS.
+- Road LineString coordinate order is **[longitude, latitude]** (GeoJSON-compatible).
+- Project and facility points use explicit `lat` / `lng` columns in sidecar CSVs (not derived at runtime).
+- District geometry in Chapter 8 is **centroid-only** (no polygons).
+- `source_type` and `accuracy_level` are enum-constrained at CSV load time.
+- Future official or open data can replace sidecar CSV contents without changing `geo_service.py`, `schemas/geo.py`, or `/api/geo/*` contracts.
+- External ID mapping CSVs and Open Data Adapter integration are deferred to a later chapter.
+
 ## Run
 
 ```bash
@@ -218,5 +242,14 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | GET    | /api/decision/road/{road_id} | Municipal review flags for one road |
 | GET    | /api/decision/coordination | Municipal review flags for one project pair |
 | GET    | /api/decision/overview | Municipal review overview across projects, roads, and coordination pairs |
+| GET    | /api/geo/roads | Map-ready geometry for all roads |
+| GET    | /api/geo/road/{road_id} | Map-ready geometry for one road |
+| GET    | /api/geo/projects | Map-ready locations for all projects |
+| GET    | /api/geo/project/{project_id} | Map-ready location for one project |
+| GET    | /api/geo/facilities | Map-ready locations for all facilities |
+| GET    | /api/geo/facility/{facility_id} | Map-ready location for one facility |
+| GET    | /api/geo/districts | Map-ready centroids for all districts |
+| GET    | /api/geo/district/{district_name} | Map-ready centroid for one district |
+| GET    | /api/geo/overview | Combined map-ready geospatial layers |
 | GET    | /docs            | Swagger UI         |
 | GET    | /redoc           | ReDoc              |

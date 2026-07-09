@@ -15,6 +15,7 @@ from app.services.uri_calculation_service import URICalculationService
 from app.services.uii_calculation_service import UIICalculationService
 from app.services.uoi_calculation_service import UOICalculationService
 from app.services.decision_support_service import DecisionSupportService
+from app.services.geo_service import GeoService
 
 __all__ = [
     "ComplaintService",
@@ -32,4 +33,5 @@ __all__ = [
     "UIICalculationService",
     "UOICalculationService",
     "DecisionSupportService",
+    "GeoService",
 ]

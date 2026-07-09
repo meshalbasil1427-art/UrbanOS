@@ -1,0 +1,9 @@
+district_name,centroid_lat,centroid_lng,source_type,accuracy_level,geometry_source_note
+Al Aqiq,24.828,46.67,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Ghadeer,24.775,46.655,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Malqa,24.803,46.626,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Narjis,24.813,46.648,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Rabie,24.818,46.618,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Sahafa,24.795,46.663,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Al Yasmin,24.823,46.639,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+Hittin,24.788,46.635,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
