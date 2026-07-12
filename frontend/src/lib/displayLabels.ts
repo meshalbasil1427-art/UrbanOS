@@ -16,6 +16,19 @@ export const PROTOTYPE_DATA_BADGE_AR = 'بيانات نموذجية'
 export const MAP_ROAD_EMPTY_SPATIAL_AR =
   'لا تتوفر نقاط مكانية تقريبية مرتبطة بهذا الطريق في بيانات النموذج الحالية.'
 
+/** Stage G1 — temporary diagnostic layer (off by default). */
+export const MAP_TEMPORARY_LAYER_TOGGLE_AR = 'طبقة البيانات النموذجية المؤقتة'
+
+export const MAP_TEMPORARY_POSITION_BADGE_AR = 'تموضع مؤقت — قيد المراجعة المكانية'
+
+export const MAP_SPATIAL_PREP_NOTE_AR =
+  'يجري تجهيز الطبقات المكانية وربطها بمسارات الطرق والأحياء الصحيحة للعرض النموذجي.'
+
+export const GOOGLE_MAPS_CONFIG_MISSING_TITLE_AR = 'إعدادات خرائط Google غير مكتملة'
+
+export const GOOGLE_MAPS_CONFIG_MISSING_BODY_AR =
+  'أضف مفتاح Maps JavaScript API ومعرّف الخريطة إلى ملف البيئة المحلي ثم أعد تشغيل خادم الواجهة.'
+
 export const MODEL_REFERENCE_CONTEXT_NOTE_AR =
   'تُحسب المؤشرات والقرارات وفق التاريخ المرجعي لبيانات النموذج، وليست بيانات تشغيل لحظية.'
 

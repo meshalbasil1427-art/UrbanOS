@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 
 import {
-  APPROXIMATE_POSITION_BADGE_AR,
   MAP_ROAD_EMPTY_SPATIAL_AR,
+  MAP_SPATIAL_PREP_NOTE_AR,
+  MAP_TEMPORARY_LAYER_TOGGLE_AR,
+  MAP_TEMPORARY_POSITION_BADGE_AR,
   MAP_TRUST_DISCLAIMER_AR,
   MAP_TRUST_TITLE_AR,
   PROTOTYPE_DATA_BADGE_AR,
@@ -82,8 +84,8 @@ function CompactSummary({
   if (!selection) {
     return (
       <p className="text-sm text-slate-500">
-        اختر طريقًا من القائمة لمراجعة النقاط التقريبية المرتبطة به، أو انقر على
-        مشروع أو مرفق أو حي على الخريطة.
+        اختر طريقًا من القائمة لمراجعة السياق المرتبط، أو فعّل الطبقة المؤقتة وانقر
+        على نقطة نموذجية عند الحاجة للتحقق من التكامل.
       </p>
     )
   }
@@ -127,7 +129,7 @@ function CompactSummary({
           <p className="font-semibold text-slate-100">
             {projectTypeLabelAr(selection.project.project_type)}
           </p>
-          <TrustBadge label={APPROXIMATE_POSITION_BADGE_AR} />
+          <TrustBadge label={MAP_TEMPORARY_POSITION_BADGE_AR} />
         </div>
         <p className="font-mono text-xs text-slate-500">{selection.project.project_id}</p>
         <p className="text-xs text-slate-400">
@@ -154,7 +156,7 @@ function CompactSummary({
           <p className="font-semibold text-slate-100">
             {selection.facility.facility_name ?? selection.facility.facility_id}
           </p>
-          <TrustBadge label={APPROXIMATE_POSITION_BADGE_AR} />
+          <TrustBadge label={MAP_TEMPORARY_POSITION_BADGE_AR} />
         </div>
         <p className="font-mono text-xs text-slate-500">{selection.facility.facility_id}</p>
         <p className="text-xs text-slate-400">
@@ -171,9 +173,9 @@ function CompactSummary({
         <p className="font-semibold text-slate-100">
           {districtLabelAr(selection.district.district_name)}
         </p>
-        <TrustBadge label={APPROXIMATE_POSITION_BADGE_AR} />
+        <TrustBadge label={MAP_TEMPORARY_POSITION_BADGE_AR} />
       </div>
-      <p className="text-xs text-slate-500">حي — نقطة مرجعية تقريبية</p>
+      <p className="text-xs text-slate-500">حي — نقطة مرجعية مؤقتة قيد المراجعة</p>
     </div>
   )
 }
@@ -196,6 +198,7 @@ export function MapEvidenceView({
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY)
+  const [temporaryLayerEnabled, setTemporaryLayerEnabled] = useState(false)
   const [localSelection, setLocalSelection] = useState<MapSelection | null>(null)
   const roadLookup = useMemo(
     () => new Map(roads.map((road) => [road.road_id, road])),
@@ -208,7 +211,6 @@ export function MapEvidenceView({
 
   const activeSelection = localSelection ?? selection
 
-  // Prefer explicit road selection for filtering; project/facility keep their road context.
   const selectedRoadIdForContext =
     activeSelection?.type === 'road'
       ? activeSelection.road.road_id
@@ -234,7 +236,10 @@ export function MapEvidenceView({
     relatedProjects.length > 0 || relatedFacilities.length > 0
 
   const showRoadEmptySpatial =
-    selectedRoadIdForContext != null && !hasRelatedSpatialPoints && !spatialLoading
+    temporaryLayerEnabled &&
+    selectedRoadIdForContext != null &&
+    !hasRelatedSpatialPoints &&
+    !spatialLoading
 
   const hasAnySpatialMarkers =
     projects.length > 0 || facilities.length > 0 || districts.length > 0
@@ -274,60 +279,65 @@ export function MapEvidenceView({
 
   return (
     <div className="mx-auto flex h-full min-h-[calc(100vh-8rem)] max-w-7xl flex-col gap-4 p-4 lg:flex-row md:p-6">
-      <div className="relative min-h-[360px] flex-1 lg:min-h-0">
-        <header className="mb-4 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+      <div className="relative flex min-h-[420px] flex-1 flex-col lg:min-h-0">
+        <header className="mb-3 shrink-0">
           <p className="text-sm font-semibold text-slate-400">5 · الخريطة المكانية</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-50">{MAP_TRUST_TITLE_AR}</h1>
         </header>
 
         <div
           role="note"
-          className="mb-4 rounded-xl border border-sky-900/40 bg-gradient-to-l from-slate-900/80 via-slate-900/60 to-sky-950/20 px-4 py-3"
+          className="mb-3 shrink-0 border-r-2 border-sky-700/50 pr-3"
         >
-          <p className="text-sm leading-relaxed text-slate-200">{MAP_TRUST_DISCLAIMER_AR}</p>
+          <p className="text-sm leading-relaxed text-slate-300">{MAP_TRUST_DISCLAIMER_AR}</p>
         </div>
 
-        {spatialLoading ? (
-          <div className="absolute inset-0 z-[1000] flex items-center justify-center rounded-xl bg-[#070d18]/70">
-            <LoadingState message="جاري تحديث الطبقة المكانية..." />
-          </div>
-        ) : null}
+        <p className="mb-3 shrink-0 text-sm leading-relaxed text-slate-400">
+          {MAP_SPATIAL_PREP_NOTE_AR}
+        </p>
 
-        <div className="relative h-[min(520px,calc(100vh-16rem))] overflow-hidden rounded-xl border border-slate-800">
-          {!hasAnySpatialMarkers && !spatialLoading ? (
-            <div className="flex h-full items-center justify-center bg-slate-950/80 p-6 text-center">
-              <p className="max-w-md text-sm leading-relaxed text-slate-400">
-                لا تتوفر نقاط مكانية تقريبية في بيانات النموذج الحالية.
-              </p>
+        <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-xl border border-slate-800 bg-[#0b1220]">
+          {spatialLoading ? (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#070d18]/70">
+              <LoadingState message="جاري تحديث الطبقة المكانية..." />
             </div>
-          ) : (
-            <MapView
-              projects={projects}
-              facilities={facilities}
-              districts={districts}
-              uiiByProjectId={uiiByProjectId}
-              visibility={visibility}
-              selection={activeSelection}
-              focusRoadId={selectedRoadIdForContext}
-              relatedProjects={relatedProjects}
-              relatedFacilities={relatedFacilities}
-              onProjectSelect={(project) => {
-                onProjectSelect(project)
-                setLocalSelection({ type: 'project', project })
-              }}
-              onFacilitySelect={(facility) => {
-                onFacilitySelect(facility)
-                setLocalSelection({ type: 'facility', facility })
-              }}
-              onDistrictSelect={(district) => {
-                onDistrictSelect(district)
-                setLocalSelection({ type: 'district', district })
-              }}
-            />
-          )}
+          ) : null}
+
+          <MapView
+            projects={projects}
+            facilities={facilities}
+            districts={districts}
+            uiiByProjectId={uiiByProjectId}
+            visibility={visibility}
+            temporaryLayerEnabled={temporaryLayerEnabled}
+            selection={activeSelection}
+            focusRoadId={selectedRoadIdForContext}
+            relatedProjects={relatedProjects}
+            relatedFacilities={relatedFacilities}
+            onProjectSelect={(project) => {
+              onProjectSelect(project)
+              setLocalSelection({ type: 'project', project })
+            }}
+            onFacilitySelect={(facility) => {
+              onFacilitySelect(facility)
+              setLocalSelection({ type: 'facility', facility })
+            }}
+            onDistrictSelect={(district) => {
+              onDistrictSelect(district)
+              setLocalSelection({ type: 'district', district })
+            }}
+          />
+
+          {temporaryLayerEnabled ? (
+            <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-start">
+              <span className="rounded-md border border-amber-700/50 bg-slate-950/90 px-3 py-1.5 text-xs font-medium text-amber-100 shadow-lg">
+                {MAP_TEMPORARY_POSITION_BADGE_AR}
+              </span>
+            </div>
+          ) : null}
 
           {showRoadEmptySpatial ? (
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[500] rounded-lg border border-amber-800/40 bg-slate-950/90 px-4 py-3 text-sm leading-relaxed text-amber-100/90 shadow-lg">
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10 rounded-lg border border-amber-800/40 bg-slate-950/90 px-4 py-3 text-sm leading-relaxed text-amber-100/90 shadow-lg">
               {MAP_ROAD_EMPTY_SPATIAL_AR}
             </div>
           ) : null}
@@ -411,7 +421,14 @@ export function MapEvidenceView({
 
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
           <p className="mb-3 text-sm font-semibold text-slate-400">طبقات الخريطة</p>
-          <LayerToggle visibility={visibility} counts={counts} onChange={setVisibility} />
+          <LayerToggle
+            temporaryLayerEnabled={temporaryLayerEnabled}
+            onTemporaryLayerChange={setTemporaryLayerEnabled}
+            temporaryLayerLabel={MAP_TEMPORARY_LAYER_TOGGLE_AR}
+            visibility={visibility}
+            counts={counts}
+            onChange={setVisibility}
+          />
         </div>
 
         <ArabicLegend />

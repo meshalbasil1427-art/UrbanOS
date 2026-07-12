@@ -1,20 +1,15 @@
-import { Fragment, useState } from 'react'
-import { CircleMarker, Tooltip } from 'react-leaflet'
-import type { LeafletMouseEvent } from 'leaflet'
+import type { CSSProperties } from 'react'
+import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
-  APPROXIMATE_POSITION_BADGE_AR,
+  MAP_TEMPORARY_POSITION_BADGE_AR,
   projectTypeLabelAr,
   uiiBandLabelAr,
   unavailableLabel,
 } from '../../lib/displayLabels'
-import { pointToLeaflet } from '../../lib/geoUtils'
 import {
   SELECTION_HIGHLIGHT,
   isElevatedUiiBand,
-  projectMarkerFillOpacity,
-  projectMarkerRadius,
-  projectMarkerStrokeWeight,
   uiiBandColor,
 } from '../../lib/mapStyles'
 import type { ProjectGeoResponse, UIIResult } from '../../types/api'
@@ -29,21 +24,6 @@ interface ProjectLayerProps {
   onSelect: (project: ProjectGeoResponse) => void
 }
 
-function projectTooltip(
-  project: ProjectGeoResponse,
-  uii: UIIResult | undefined,
-): string {
-  const type = projectTypeLabelAr(project.project_type)
-  const band = uii ? uiiBandLabelAr(uii.band) : unavailableLabel()
-  const score = uii ? String(uii.final_score) : unavailableLabel()
-  return [
-    `<strong>${project.project_id}</strong>`,
-    type,
-    `UII ${score} · ${band}`,
-    `<span style="opacity:0.8">${APPROXIMATE_POSITION_BADGE_AR}</span>`,
-  ].join('<br/>')
-}
-
 export function ProjectLayer({
   projects,
   uiiByProjectId,
@@ -53,8 +33,6 @@ export function ProjectLayer({
   dimUnrelated = false,
   onSelect,
 }: ProjectLayerProps) {
-  const [hoveredProjectId, setHoveredProjectId] = useState<string | null>(null)
-
   if (!visible) {
     return null
   }
@@ -66,73 +44,42 @@ export function ProjectLayer({
         const band = uii?.band
         const color = uiiBandColor(band)
         const isSelected = selectedProjectId === project.project_id
-        const isHovered = hoveredProjectId === project.project_id
         const elevated = isElevatedUiiBand(band)
         const isEmphasized =
           !emphasizedProjectIds || emphasizedProjectIds.has(project.project_id)
         const isDimmed = dimUnrelated && emphasizedProjectIds && !isEmphasized
-        const radius = projectMarkerRadius(band, isSelected, isHovered)
-        const strokeWeight = projectMarkerStrokeWeight(band, isSelected)
-        const fillOpacity = isDimmed
-          ? 0.18
-          : isSelected
-            ? 1
-            : projectMarkerFillOpacity(band)
+        const title = [
+          project.project_id,
+          projectTypeLabelAr(project.project_type),
+          uii
+            ? `UII ${uii.final_score} · ${uiiBandLabelAr(uii.band)}`
+            : unavailableLabel(),
+          MAP_TEMPORARY_POSITION_BADGE_AR,
+        ].join(' — ')
+
+        const style = {
+          '--marker-fill': color,
+          '--marker-ring': isSelected ? SELECTION_HIGHLIGHT : color,
+        } as CSSProperties
 
         return (
-          <Fragment key={project.project_id}>
-            {elevated && !isSelected && isEmphasized ? (
-              <CircleMarker
-                center={pointToLeaflet(project.location.lat, project.location.lng)}
-                radius={radius + 2}
-                pathOptions={{
-                  color,
-                  weight: 1,
-                  fillColor: color,
-                  fillOpacity: 0.22,
-                }}
-                interactive={false}
-              />
-            ) : null}
-            <CircleMarker
-              center={pointToLeaflet(project.location.lat, project.location.lng)}
-              radius={radius}
-              pathOptions={{
-                color: isSelected
-                  ? SELECTION_HIGHLIGHT
-                  : elevated && isEmphasized
-                    ? '#e2e8f0'
-                    : '#0f172a',
-                weight: strokeWeight,
-                fillColor: color,
-                fillOpacity,
-                opacity: isDimmed ? 0.35 : 1,
-              }}
-              eventHandlers={{
-                click: () => onSelect(project),
-                mouseover: (event: LeafletMouseEvent) => {
-                  setHoveredProjectId(project.project_id)
-                  event.target.setStyle({
-                    radius: projectMarkerRadius(band, isSelected, true),
-                  })
-                },
-                mouseout: (event: LeafletMouseEvent) => {
-                  setHoveredProjectId(null)
-                  event.target.setStyle({
-                    radius: projectMarkerRadius(band, isSelected, false),
-                  })
-                },
-              }}
-            >
-              <Tooltip sticky className="map-tooltip">
-                <span
-                  dangerouslySetInnerHTML={{
-                    __html: projectTooltip(project, uii),
-                  }}
-                />
-              </Tooltip>
-            </CircleMarker>
-          </Fragment>
+          <AdvancedMarker
+            key={project.project_id}
+            position={{
+              lat: project.location.lat,
+              lng: project.location.lng,
+            }}
+            title={title}
+            zIndex={isSelected ? 40 : elevated ? 30 : 20}
+            onClick={() => onSelect(project)}
+          >
+            <button
+              type="button"
+              aria-label={title}
+              className={`map-gmarker map-gmarker--project ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${elevated ? 'is-elevated' : ''}`}
+              style={style}
+            />
+          </AdvancedMarker>
         )
       })}
     </>

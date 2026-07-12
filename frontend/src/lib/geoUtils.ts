@@ -1,5 +1,3 @@
-import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet'
-
 import type {
   FacilityGeoResponse,
   GeoLineString,
@@ -8,31 +6,33 @@ import type {
   RoadGeoResponse,
 } from '../types/api'
 
-/** GeoJSON [lng, lat] → Leaflet [lat, lng] */
-export function geoJsonToLeaflet(coordinate: number[]): LatLngExpression {
-  const [lng, lat] = coordinate
-  return [lat, lng]
-}
-
-/** Convert a GeoJSON LineString to Leaflet polyline positions. */
-export function lineStringToLeaflet(geometry: GeoLineString): LatLngExpression[] {
-  return geometry.coordinates.map(geoJsonToLeaflet)
-}
-
-export function pointToLeaflet(lat: number, lng: number): LatLngExpression {
-  return [lat, lng]
-}
-
-export const RIYADH_FALLBACK_CENTER: LatLngExpression = [24.7136, 46.6753]
-
 export interface LatLngPoint {
   lat: number
   lng: number
 }
 
-function accumulatePointBounds(
-  points: LatLngPoint[],
-): LatLngBoundsExpression | null {
+export interface LatLngBoundsLiteral {
+  south: number
+  west: number
+  north: number
+  east: number
+}
+
+/** GeoJSON [lng, lat] → { lat, lng } */
+export function geoJsonToLatLng(coordinate: number[]): LatLngPoint {
+  const [lng, lat] = coordinate
+  return { lat, lng }
+}
+
+/** Convert a GeoJSON LineString to lat/lng points (not rendered in G1). */
+export function lineStringToLatLng(geometry: GeoLineString): LatLngPoint[] {
+  return geometry.coordinates.map(geoJsonToLatLng)
+}
+
+export const RIYADH_FALLBACK_CENTER: LatLngPoint = { lat: 24.7136, lng: 46.6753 }
+export const RIYADH_DEFAULT_ZOOM = 12
+
+function accumulatePointBounds(points: LatLngPoint[]): LatLngBoundsLiteral | null {
   let minLat = Infinity
   let maxLat = -Infinity
   let minLng = Infinity
@@ -54,17 +54,19 @@ function accumulatePointBounds(
     return paddedPointBounds(minLat, minLng)
   }
 
-  return [
-    [minLat, minLng],
-    [maxLat, maxLng],
-  ]
+  return {
+    south: minLat,
+    west: minLng,
+    north: maxLat,
+    east: maxLng,
+  }
 }
 
 /**
  * Bounds from approximate point markers only.
  * Do not use synthetic road polylines for map framing.
  */
-export function boundsFromPoints(points: LatLngPoint[]): LatLngBoundsExpression | null {
+export function boundsFromPoints(points: LatLngPoint[]): LatLngBoundsLiteral | null {
   return accumulatePointBounds(points)
 }
 
@@ -72,7 +74,7 @@ export function boundsFromPoints(points: LatLngPoint[]): LatLngBoundsExpression 
 export function boundsFromRoadRelatedPoints(
   projects: ProjectGeoResponse[],
   facilities: FacilityGeoResponse[],
-): LatLngBoundsExpression | null {
+): LatLngBoundsLiteral | null {
   const points: LatLngPoint[] = [
     ...projects.map((project) => project.location),
     ...facilities.map((facility) => facility.location),
@@ -88,7 +90,7 @@ export function boundsFromTrustedMarkers(input: {
   projects: ProjectGeoResponse[]
   facilities: FacilityGeoResponse[]
   districts: { centroid: LatLngPoint }[]
-}): LatLngBoundsExpression | null {
+}): LatLngBoundsLiteral | null {
   const points: LatLngPoint[] = [
     ...input.projects.map((project) => project.location),
     ...input.facilities.map((facility) => facility.location),
@@ -98,7 +100,7 @@ export function boundsFromTrustedMarkers(input: {
 }
 
 /** @deprecated Prefer boundsFromTrustedMarkers — road polylines are not trusted. */
-export function boundsFromRoads(roads: RoadGeoResponse[]): LatLngBoundsExpression | null {
+export function boundsFromRoads(roads: RoadGeoResponse[]): LatLngBoundsLiteral | null {
   let minLat = Infinity
   let maxLat = -Infinity
   let minLng = Infinity
@@ -118,24 +120,28 @@ export function boundsFromRoads(roads: RoadGeoResponse[]): LatLngBoundsExpressio
     return null
   }
 
-  return [
-    [minLat, minLng],
-    [maxLat, maxLng],
-  ]
+  return {
+    south: minLat,
+    west: minLng,
+    north: maxLat,
+    east: maxLng,
+  }
 }
 
-function paddedPointBounds(lat: number, lng: number, pad = 0.006): LatLngBoundsExpression {
-  return [
-    [lat - pad, lng - pad],
-    [lat + pad, lng + pad],
-  ]
+function paddedPointBounds(lat: number, lng: number, pad = 0.006): LatLngBoundsLiteral {
+  return {
+    south: lat - pad,
+    west: lng - pad,
+    north: lat + pad,
+    east: lng + pad,
+  }
 }
 
 /**
  * Bounds for the current map selection.
- * Road selections do not use polyline geometry — callers should pass related points via MapFocus.
+ * Road selections do not use polyline geometry — callers should pass related points via camera controller.
  */
-export function boundsFromSelection(selection: MapSelection): LatLngBoundsExpression | null {
+export function boundsFromSelection(selection: MapSelection): LatLngBoundsLiteral | null {
   if (selection.type === 'road') {
     return null
   }

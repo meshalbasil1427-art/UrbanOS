@@ -24,6 +24,7 @@ frontend/dist/
 # Environment
 .env
 .env.*
+!frontend/.env.example
 
 # IDE
 .idea/
