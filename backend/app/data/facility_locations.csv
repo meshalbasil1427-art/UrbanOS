@@ -1,21 +1,21 @@
 facility_id,road_id,lat,lng,source_type,accuracy_level,geometry_source_note
-F001,R001,24.8118,46.6519,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F002,R001,24.8115,46.6516,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F003,R002,24.8031,46.6254,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F004,R002,24.8027,46.6251,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F005,R003,24.7978,46.6639,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F006,R003,24.7975,46.6636,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F007,R004,24.8241,46.6394,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F008,R004,24.8238,46.6391,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F009,R005,24.8178,46.6179,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F010,R005,24.8175,46.6176,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F011,R006,24.7871,46.6344,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F012,R006,24.7868,46.6341,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F013,R007,24.8278,46.6699,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F014,R008,24.8145,46.6446,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F015,R008,24.8141,46.6444,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F016,R009,24.7997,46.6221,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F017,R009,24.8008,46.6229,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F018,R010,24.7744,46.6546,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F019,R010,24.7741,46.6544,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-F020,R011,24.7908,46.6611,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+F001,R001,24.847643,46.662912,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F002,R001,24.847177,46.662269,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F003,R002,24.794772,46.650795,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F004,R002,24.794157,46.650493,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F005,R003,24.867264,46.641543,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F006,R003,24.895795,46.625844,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F007,R004,24.781768,46.651715,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F008,R004,24.788454,46.664650,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F009,R005,24.763965,46.649141,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F010,R005,24.768757,46.646755,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F011,R006,24.748214,46.584888,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F012,R006,24.760010,46.578308,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F013,R007,24.778507,46.638008,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F014,R008,24.796770,46.637723,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F015,R008,24.796231,46.637231,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F016,R009,24.750714,46.616056,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F017,R009,24.758233,46.645293,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F018,R010,24.780608,46.663509,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F019,R010,24.774958,46.665594,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.
+F020,R011,24.818943,46.641033,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry and model distance_m; not an official facility coordinate.

@@ -29,6 +29,13 @@ export function lineStringToLatLng(geometry: GeoLineString): LatLngPoint[] {
   return geometry.coordinates.map(geoJsonToLatLng)
 }
 
+function flattenRoadCoordinates(road: RoadGeoResponse): number[][] {
+  if (road.geometry.type === 'MultiLineString') {
+    return (road.geometry.coordinates as number[][][]).flat()
+  }
+  return road.geometry.coordinates as number[][]
+}
+
 export const RIYADH_FALLBACK_CENTER: LatLngPoint = { lat: 24.7136, lng: 46.6753 }
 export const RIYADH_DEFAULT_ZOOM = 12
 
@@ -107,7 +114,7 @@ export function boundsFromRoads(roads: RoadGeoResponse[]): LatLngBoundsLiteral |
   let maxLng = -Infinity
 
   for (const road of roads) {
-    for (const coord of road.geometry.coordinates) {
+    for (const coord of flattenRoadCoordinates(road)) {
       const [lng, lat] = coord
       minLat = Math.min(minLat, lat)
       maxLat = Math.max(maxLat, lat)

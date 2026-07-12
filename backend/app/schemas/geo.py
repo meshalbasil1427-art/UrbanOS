@@ -24,12 +24,35 @@ class GeoLineString(BaseModel):
     )
 
 
+class GeoMultiLineString(BaseModel):
+    type: str = "MultiLineString"
+    coordinates: list[list[list[float]]] = Field(
+        ...,
+        description="Coordinate order is [longitude, latitude], GeoJSON-compatible.",
+    )
+
+
+class GeoPolygon(BaseModel):
+    type: str = "Polygon"
+    coordinates: list[list[list[float]]]
+
+
+class GeoMultiPolygon(BaseModel):
+    type: str = "MultiPolygon"
+    coordinates: list[list[list[list[float]]]]
+
+
+class GeoPointGeometry(BaseModel):
+    type: str = "Point"
+    coordinates: list[float]
+
+
 class RoadGeoResponse(BaseModel):
     road_id: str
     road_name: str | None = None
     district: str | None = None
     road_type: str | None = None
-    geometry: GeoLineString
+    geometry: GeoLineString | GeoMultiLineString
     metadata: GeoMetadata
 
 
@@ -55,6 +78,7 @@ class FacilityGeoResponse(BaseModel):
 class DistrictGeoResponse(BaseModel):
     district_name: str
     centroid: GeoPoint
+    geometry: GeoPointGeometry | GeoPolygon | GeoMultiPolygon | None = None
     metadata: GeoMetadata
 
 

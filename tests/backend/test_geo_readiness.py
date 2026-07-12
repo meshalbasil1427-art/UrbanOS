@@ -185,10 +185,16 @@ def test_invalid_enum_row_fails_model_validation():
 
 def test_coordinate_bounds_and_lng_lat_order():
     for record in load_csv_records("road_geometry.csv", RoadGeometry):
-        for lng, lat in record.coordinates:
-            assert RIYADH_LAT_MIN <= lat <= RIYADH_LAT_MAX
-            assert RIYADH_LNG_MIN <= lng <= RIYADH_LNG_MAX
-            assert lng > lat, "Road coordinates must be [lng, lat], not [lat, lng]."
+        lines = (
+            [record.coordinates]
+            if record.geometry_type == "LineString"
+            else record.coordinates
+        )
+        for line in lines:
+            for lng, lat in line:
+                assert RIYADH_LAT_MIN <= lat <= RIYADH_LAT_MAX
+                assert RIYADH_LNG_MIN <= lng <= RIYADH_LNG_MAX
+                assert lng > lat, "Road coordinates must be [lng, lat], not [lat, lng]."
 
     for row in _csv_rows("project_locations.csv"):
         lat = float(row["lat"])

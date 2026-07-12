@@ -28,8 +28,12 @@ from app.schemas.geo import (
     FacilityGeoResponse,
     GeoLineString,
     GeoMetadata,
+    GeoMultiLineString,
+    GeoMultiPolygon,
     GeoOverviewResponse,
     GeoPoint,
+    GeoPointGeometry,
+    GeoPolygon,
     ProjectGeoResponse,
     RoadGeoResponse,
 )
@@ -173,12 +177,16 @@ class GeoService:
     def _road_response(
         self, record: RoadGeometry, road: Road | None
     ) -> RoadGeoResponse:
+        if record.geometry_type == "MultiLineString":
+            geometry = GeoMultiLineString(coordinates=record.coordinates)
+        else:
+            geometry = GeoLineString(coordinates=record.coordinates)
         return RoadGeoResponse(
             road_id=record.road_id,
             road_name=road.road_name if road else None,
             district=road.district if road else None,
             road_type=road.road_type if road else None,
-            geometry=GeoLineString(coordinates=record.coordinates),
+            geometry=geometry,
             metadata=self._metadata(record),
         )
 
@@ -209,9 +217,19 @@ class GeoService:
 
     @staticmethod
     def _district_response(record: DistrictGeometry) -> DistrictGeoResponse:
+        geometry = None
+        if record.geometry_type == "Polygon" and record.coordinates_json:
+            geometry = GeoPolygon(coordinates=record.coordinates)
+        elif record.geometry_type == "MultiPolygon" and record.coordinates_json:
+            geometry = GeoMultiPolygon(coordinates=record.coordinates)
+        elif record.geometry_type == "Point":
+            geometry = GeoPointGeometry(
+                coordinates=[record.centroid_lng, record.centroid_lat]
+            )
         return DistrictGeoResponse(
             district_name=record.district_name,
             centroid=GeoPoint(lat=record.centroid_lat, lng=record.centroid_lng),
+            geometry=geometry,
             metadata=GeoMetadata(
                 source_type=record.source_type.value,
                 accuracy_level=record.accuracy_level.value,

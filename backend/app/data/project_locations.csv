@@ -1,31 +1,31 @@
 project_id,road_id,lat,lng,source_type,accuracy_level,geometry_source_note
-P001,R001,24.812,46.652,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P002,R001,24.8124,46.6523,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P003,R001,24.8128,46.6526,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P004,R002,24.8052,46.627,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P005,R002,24.8056,46.6273,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P006,R002,24.804,46.626,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P007,R003,24.7984,46.6643,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P008,R003,24.7988,46.6646,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P009,R003,24.7992,46.665,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P010,R004,24.8266,46.6413,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P011,R004,24.825,46.64,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P012,R004,24.8254,46.6403,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P013,R005,24.8188,46.6186,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P014,R005,24.8192,46.619,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P015,R005,24.8196,46.6193,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P016,R006,24.788,46.635,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P017,R006,24.7884,46.6353,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P018,R007,24.8288,46.6706,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P019,R007,24.8292,46.671,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P020,R008,24.8166,46.6463,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P021,R008,24.815,46.645,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P022,R008,24.8154,46.6453,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P023,R009,24.8018,46.6236,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P024,R009,24.8022,46.624,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P025,R010,24.7766,46.6563,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P026,R010,24.775,46.655,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P027,R011,24.7924,46.6623,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P028,R011,24.7928,46.6626,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P029,R012,24.8232,46.639,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
-P030,R012,24.8236,46.6393,prototype_mock,approximate,Prototype approximate geometry for North Riyadh map readiness; not survey-grade GIS.
+P001,R001,24.849514,46.668115,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P002,R001,24.842978,46.652975,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P003,R001,24.849007,46.667495,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P004,R002,24.791996,46.648980,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P005,R002,24.800175,46.652807,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P006,R002,24.791430,46.648545,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P007,R003,24.859860,46.644810,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P008,R003,24.881679,46.634054,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P009,R003,24.903426,46.623125,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P010,R004,24.780338,46.647969,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P011,R004,24.785159,46.658090,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P012,R004,24.789632,46.668316,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P013,R005,24.766769,46.648049,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P014,R005,24.763545,46.649868,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P015,R005,24.771677,46.645929,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P016,R006,24.748146,46.584632,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P017,R006,24.760454,46.579368,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P018,R007,24.784540,46.635211,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P019,R007,24.772694,46.641331,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P020,R008,24.798338,46.641248,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P021,R008,24.793775,46.630758,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P022,R008,24.797760,46.640775,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P023,R009,24.748202,46.617332,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P024,R009,24.759764,46.644508,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P025,R010,24.780385,46.663001,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P026,R010,24.775062,46.665846,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P027,R011,24.819878,46.645416,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P028,R011,24.821411,46.649015,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P029,R012,24.758027,46.605716,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P030,R012,24.750866,46.614188,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.

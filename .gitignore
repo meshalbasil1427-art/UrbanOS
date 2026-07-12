@@ -39,3 +39,7 @@ Thumbs.db
 # Data (keep structure, ignore contents)
 data/*
 !data/.gitkeep
+
+# OSM spatial build cache
+backend/app/data/spatial_cache/
+

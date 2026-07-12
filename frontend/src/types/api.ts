@@ -14,12 +14,17 @@ export interface GeoLineString {
   coordinates: number[][]
 }
 
+export interface GeoMultiLineString {
+  type: string
+  coordinates: number[][][]
+}
+
 export interface RoadGeoResponse {
   road_id: string
   road_name: string | null
   district: string | null
   road_type: string | null
-  geometry: GeoLineString
+  geometry: GeoLineString | GeoMultiLineString
   metadata: GeoMetadata
 }
 
@@ -45,6 +50,10 @@ export interface FacilityGeoResponse {
 export interface DistrictGeoResponse {
   district_name: string
   centroid: GeoPoint
+  geometry?: {
+    type: string
+    coordinates: unknown
+  } | null
   metadata: GeoMetadata
 }
 
