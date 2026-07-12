@@ -78,6 +78,11 @@ body {
   box-shadow: 0 0 0 1px rgb(15 23 42 / 70%);
 }
 
+.map-gmarker--facility.is-sensitive {
+  background: #fb923c;
+  border-color: #ffedd5;
+}
+
 .map-gmarker--facility.is-selected {
   background: #38bdf8;
   border-color: #f8fafc;

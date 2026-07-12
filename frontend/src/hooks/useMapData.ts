@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ApiError,
   fetchComplaints,
+  fetchFacilities,
   fetchGeoOverview,
   fetchProjects,
   fetchRoadAdjacency,
@@ -14,6 +15,7 @@ import {
 } from '../lib/api'
 import type {
   ComplaintResponse,
+  FacilityResponse,
   GeoOverviewResponse,
   ProjectResponse,
   RoadAdjacencyResponse,
@@ -29,10 +31,12 @@ export interface MapDataState {
   uriByRoadId: Map<string, URIResult>
   uiiByProjectId: Map<string, UIIResult>
   projectsById: Map<string, ProjectResponse>
+  facilitiesById: Map<string, FacilityResponse>
   roadsById: Map<string, RoadResponse>
   roadsAvailable: boolean
   uoiPairs: UOIPairResult[]
   uoiAvailable: boolean
+  uoiLoading: boolean
   roadAdjacency: RoadAdjacencyResponse[]
   roadAdjacencyAvailable: boolean
   trafficByRoadId: Map<string, TrafficRecordResponse[]>
@@ -73,6 +77,9 @@ export function useMapData(): MapDataState {
   const [projectsById, setProjectsById] = useState<Map<string, ProjectResponse>>(
     () => new Map(),
   )
+  const [facilitiesById, setFacilitiesById] = useState<Map<string, FacilityResponse>>(
+    () => new Map(),
+  )
   const [complaintsByRoadId, setComplaintsByRoadId] = useState<
     Map<string, ComplaintResponse[]>
   >(() => new Map())
@@ -81,6 +88,7 @@ export function useMapData(): MapDataState {
   const [roadsAvailable, setRoadsAvailable] = useState(false)
   const [uoiPairs, setUoiPairs] = useState<UOIPairResult[]>([])
   const [uoiAvailable, setUoiAvailable] = useState(false)
+  const [uoiLoading, setUoiLoading] = useState(true)
   const [roadAdjacency, setRoadAdjacency] = useState<RoadAdjacencyResponse[]>([])
   const [roadAdjacencyAvailable, setRoadAdjacencyAvailable] = useState(false)
   const [trafficByRoadId, setTrafficByRoadId] = useState<Map<string, TrafficRecordResponse[]>>(
@@ -95,10 +103,11 @@ export function useMapData(): MapDataState {
   const load = useCallback(async () => {
     setLoading(true)
     setGeoLoading(true)
+    setUoiLoading(true)
     setGeoError(null)
     setErrors([])
 
-    let pending = 9
+    let pending = 10
 
     const finishOne = () => {
       pending -= 1
@@ -151,6 +160,17 @@ export function useMapData(): MapDataState {
       })
       .finally(finishOne)
 
+    void fetchFacilities()
+      .then((result) => {
+        setFacilitiesById(
+          new Map(result.map((item) => [item.facility_id, item])),
+        )
+      })
+      .catch((error: unknown) => {
+        setErrors((prev) => appendError(prev, errorMessage(error, 'Facilities')))
+      })
+      .finally(finishOne)
+
     void fetchComplaints()
       .then((result) => {
         const grouped = new Map<string, ComplaintResponse[]>()
@@ -193,7 +213,10 @@ export function useMapData(): MapDataState {
         setUoiAvailable(false)
         setErrors((prev) => appendError(prev, errorMessage(error, 'UOI scores')))
       })
-      .finally(finishOne)
+      .finally(() => {
+        setUoiLoading(false)
+        finishOne()
+      })
 
     void fetchRoadAdjacency()
       .then((result) => {
@@ -231,7 +254,7 @@ export function useMapData(): MapDataState {
   }, [load])
 
   const disclaimer =
-    'تموضع الطرق والمشاريع والمرافق في هذه الخريطة تقريبي لأغراض النموذج الأولي، وليس إحداثيات تنفيذ رسمية أو بيانات GIS معتمدة.'
+    'هندسة مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج، وليست بيانات GIS بلدية رسمية.'
 
   return useMemo(
     () => ({
@@ -239,10 +262,12 @@ export function useMapData(): MapDataState {
       uriByRoadId,
       uiiByProjectId,
       projectsById,
+      facilitiesById,
       roadsById,
       roadsAvailable,
       uoiPairs,
       uoiAvailable,
+      uoiLoading,
       roadAdjacency,
       roadAdjacencyAvailable,
       trafficByRoadId,
@@ -261,10 +286,12 @@ export function useMapData(): MapDataState {
       uriByRoadId,
       uiiByProjectId,
       projectsById,
+      facilitiesById,
       roadsById,
       roadsAvailable,
       uoiPairs,
       uoiAvailable,
+      uoiLoading,
       roadAdjacency,
       roadAdjacencyAvailable,
       trafficByRoadId,

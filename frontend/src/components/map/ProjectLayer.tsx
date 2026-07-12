@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
-  MAP_TEMPORARY_POSITION_BADGE_AR,
+  MAP_DERIVED_POSITION_NOTE_AR,
   projectTypeLabelAr,
   uiiBandLabelAr,
   unavailableLabel,
@@ -54,7 +54,7 @@ export function ProjectLayer({
           uii
             ? `UII ${uii.final_score} · ${uiiBandLabelAr(uii.band)}`
             : unavailableLabel(),
-          MAP_TEMPORARY_POSITION_BADGE_AR,
+          MAP_DERIVED_POSITION_NOTE_AR,
         ].join(' — ')
 
         const style = {
@@ -70,7 +70,7 @@ export function ProjectLayer({
               lng: project.location.lng,
             }}
             title={title}
-            zIndex={isSelected ? 40 : elevated ? 30 : 20}
+            zIndex={isSelected ? 55 : elevated ? 45 : 35}
             onClick={() => onSelect(project)}
           >
             <button

@@ -18,30 +18,67 @@ import type { ProductStep } from './lib/productSteps'
 
 function ProductApp() {
   const mapData = useMapData()
-  const { selectedRoadId, selectedProjectId, selectRoad, selectProject } = useProductContext()
+  const { selectedRoadId, selectedProjectId, selectRoad, selectProject } =
+    useProductContext()
   const [step, setStep] = useState<ProductStep>('overview')
+  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
+    null,
+  )
+  const [selectedDistrictName, setSelectedDistrictName] = useState<string | null>(
+    null,
+  )
 
   const geo = mapData.geo
   const apiConnected = geo !== null
 
   const mapSelection = useMemo(() => {
     if (!geo) return null
+    if (selectedFacilityId) {
+      const facility = geo.facilities.find(
+        (item) => item.facility_id === selectedFacilityId,
+      )
+      if (facility) return { type: 'facility' as const, facility }
+    }
+    if (selectedDistrictName) {
+      const district = geo.districts.find(
+        (item) => item.district_name === selectedDistrictName,
+      )
+      if (district) return { type: 'district' as const, district }
+    }
     return resolveMapSelection({
       selectedRoadId,
       selectedProjectId,
       roads: geo.roads,
       projects: geo.projects,
     })
-  }, [geo, selectedRoadId, selectedProjectId])
+  }, [
+    geo,
+    selectedRoadId,
+    selectedProjectId,
+    selectedFacilityId,
+    selectedDistrictName,
+  ])
 
   const handleSelectRoad = (roadId: string) => {
     selectRoad(roadId)
+    selectProject(null)
+    setSelectedFacilityId(null)
+    setSelectedDistrictName(null)
   }
 
   const handleSelectProject = (projectId: string) => {
     selectProject(projectId)
     const project = geo?.projects.find((item) => item.project_id === projectId)
     if (project) selectRoad(project.road_id)
+    setSelectedFacilityId(null)
+    setSelectedDistrictName(null)
+  }
+
+  const handleClearSelection = () => {
+    selectRoad(null)
+    selectProject(null)
+    setSelectedFacilityId(null)
+    setSelectedDistrictName(null)
   }
 
   if (mapData.loading && !geo) {
@@ -128,17 +165,32 @@ function ProductApp() {
             districts={geo.districts}
             uriByRoadId={mapData.uriByRoadId}
             uiiByProjectId={mapData.uiiByProjectId}
+            projectsById={mapData.projectsById}
+            facilitiesById={mapData.facilitiesById}
+            complaintsByRoadId={mapData.complaintsByRoadId}
+            complaintsAvailable={mapData.complaintsAvailable}
+            uoiPairs={mapData.uoiPairs}
+            uoiAvailable={mapData.uoiAvailable}
+            uoiLoading={mapData.uoiLoading}
             selection={mapSelection}
             spatialLoading={mapData.geoLoading}
             spatialError={mapData.geoError}
             onRetrySpatial={mapData.reload}
-            onRoadSelect={(road) => {
-              selectRoad(road.road_id)
-              selectProject(null)
-            }}
+            onRoadSelect={(road) => handleSelectRoad(road.road_id)}
             onProjectSelect={(project) => handleSelectProject(project.project_id)}
-            onFacilitySelect={() => undefined}
-            onDistrictSelect={() => undefined}
+            onFacilitySelect={(facility) => {
+              selectProject(null)
+              selectRoad(facility.road_id)
+              setSelectedDistrictName(null)
+              setSelectedFacilityId(facility.facility_id)
+            }}
+            onDistrictSelect={(district) => {
+              selectProject(null)
+              selectRoad(null)
+              setSelectedFacilityId(null)
+              setSelectedDistrictName(district.district_name)
+            }}
+            onClearSelection={handleClearSelection}
             onNavigate={setStep}
           />
         )}

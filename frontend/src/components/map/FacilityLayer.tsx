@@ -1,7 +1,7 @@
 import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
-  MAP_TEMPORARY_POSITION_BADGE_AR,
+  MAP_DERIVED_POSITION_NOTE_AR,
   facilityTypeLabelAr,
 } from '../../lib/displayLabels'
 import type { FacilityGeoResponse } from '../../types/api'
@@ -14,6 +14,8 @@ interface FacilityLayerProps {
   dimUnrelated?: boolean
   onSelect: (facility: FacilityGeoResponse) => void
 }
+
+const SENSITIVE_TYPES = new Set(['hospital', 'school', 'fire_station', 'police'])
 
 export function FacilityLayer({
   facilities,
@@ -32,13 +34,14 @@ export function FacilityLayer({
       {facilities.map((facility) => {
         const isSelected = selectedFacilityId === facility.facility_id
         const isEmphasized =
-          !emphasizedFacilityIds || emphasizedFacilityIds.has(facility.facility_id)
+          !emphasizedFacilityIds ||
+          emphasizedFacilityIds.has(facility.facility_id)
         const isDimmed = dimUnrelated && emphasizedFacilityIds && !isEmphasized
-        const label = facility.facility_name ?? facility.facility_id
+        const sensitive = SENSITIVE_TYPES.has(facility.facility_type ?? '')
         const title = [
-          label,
+          facility.facility_name,
           facilityTypeLabelAr(facility.facility_type),
-          MAP_TEMPORARY_POSITION_BADGE_AR,
+          MAP_DERIVED_POSITION_NOTE_AR,
         ].join(' — ')
 
         return (
@@ -49,13 +52,13 @@ export function FacilityLayer({
               lng: facility.location.lng,
             }}
             title={title}
-            zIndex={isSelected ? 35 : 15}
+            zIndex={isSelected ? 50 : sensitive ? 38 : 32}
             onClick={() => onSelect(facility)}
           >
             <button
               type="button"
               aria-label={title}
-              className={`map-gmarker map-gmarker--facility ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''}`}
+              className={`map-gmarker map-gmarker--facility ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${sensitive ? 'is-sensitive' : ''}`}
             />
           </AdvancedMarker>
         )

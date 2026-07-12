@@ -3,20 +3,41 @@
 export const PROTOTYPE_DISCLAIMER_AR =
   'بيانات مكانية تقريبية للنموذج الأولي وليست بيانات GIS رسمية.'
 
-/** Stage M — map trust title and notice (exact product wording). */
-export const MAP_TRUST_TITLE_AR = 'الخريطة المكانية — دليل تقريبي'
+/** Stage G2-C — operational decision map trust wording. */
+export const MAP_TRUST_TITLE_AR = 'خريطة القرار التشغيلية — الرياض'
 
-export const MAP_TRUST_DISCLAIMER_AR =
-  'تموضع الطرق والمشاريع والمرافق في هذه الخريطة تقريبي لأغراض النموذج الأولي، وليس إحداثيات تنفيذ رسمية أو بيانات GIS معتمدة.'
+export const MAP_OSM_GEOMETRY_TRUST_AR =
+  'هندسة مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج، وليست بيانات GIS بلدية رسمية.'
+
+export const MAP_DISTRICT_OSM_BOUNDARY_NOTE_AR =
+  'حدود مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج.'
+
+export const MAP_DERIVED_POSITION_NOTE_AR =
+  'تموضع نموذجي مشتق من ارتباط العنصر بالطريق، وليس إحداثيات تنفيذ رسمية.'
+
+export const MAP_MODEL_TIME_TRUST_AR =
+  'تُحسب المؤشرات وفق تاريخ مرجع بيانات النموذج: 15 يونيو 2025، وليست بيانات تشغيل لحظية.'
+
+export const MAP_OSM_ATTRIBUTION_AR =
+  'بيانات هندسة الطرق والأحياء في طبقة UrbanOS مستمدة من منهجية متوافقة مع OpenStreetMap؛ خرائط Google تعرض الطبقة الأساسية فقط ولا توفّر هندسة UrbanOS.'
+
+export const MAP_BEFORE_YOU_DIG_CTA_AR = 'قبل أن تحفر'
+
+export const MAP_BEFORE_YOU_DIG_NEXT_AR = 'بدء فحص مشروع افتراضي'
+
+export const MAP_BEFORE_YOU_DIG_NEXT_HINT_AR =
+  'الخطوة التالية (الفصل 10) — غير مفعّلة في هذه المرحلة.'
+
+export const MAP_ROAD_EMPTY_SPATIAL_AR =
+  'لا تتوفر مشاريع أو مرافق مرتبطة بهذا الطريق في نطاق النموذج الحالي.'
 
 export const APPROXIMATE_POSITION_BADGE_AR = 'تموضع تقريبي'
 
 export const PROTOTYPE_DATA_BADGE_AR = 'بيانات نموذجية'
 
-export const MAP_ROAD_EMPTY_SPATIAL_AR =
-  'لا تتوفر نقاط مكانية تقريبية مرتبطة بهذا الطريق في بيانات النموذج الحالية.'
+/** Retained for legacy screens outside the active map experience. */
+export const MAP_TRUST_DISCLAIMER_AR = MAP_OSM_GEOMETRY_TRUST_AR
 
-/** Stage G1 — temporary diagnostic layer (off by default). */
 export const MAP_TEMPORARY_LAYER_TOGGLE_AR = 'طبقة البيانات النموذجية المؤقتة'
 
 export const MAP_TEMPORARY_POSITION_BADGE_AR = 'تموضع مؤقت — قيد المراجعة المكانية'

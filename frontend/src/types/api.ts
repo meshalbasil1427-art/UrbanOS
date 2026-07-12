@@ -169,6 +169,14 @@ export interface RoadResponse {
   road_type: string
 }
 
+export interface FacilityResponse {
+  facility_id: string
+  road_id: string
+  facility_name: string
+  facility_type: string
+  distance_m: number
+}
+
 export interface TrafficRecordResponse {
   road_id: string
   hour: number

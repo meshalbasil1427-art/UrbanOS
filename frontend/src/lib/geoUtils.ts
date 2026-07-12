@@ -144,13 +144,61 @@ function paddedPointBounds(lat: number, lng: number, pad = 0.006): LatLngBoundsL
   }
 }
 
+/** Bounds from a road's real LineString / MultiLineString components. */
+export function boundsFromRoadGeometry(road: RoadGeoResponse): LatLngBoundsLiteral | null {
+  const points: LatLngPoint[] = []
+  for (const coord of flattenRoadCoordinates(road)) {
+    const [lng, lat] = coord
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      points.push({ lat, lng })
+    }
+  }
+  return accumulatePointBounds(points)
+}
+
+/** Bounds from district polygon rings (or centroid fallback). */
+export function boundsFromDistrictGeometry(district: {
+  centroid: LatLngPoint
+  geometry?: { type: string; coordinates: unknown } | null
+}): LatLngBoundsLiteral | null {
+  const geometry = district.geometry
+  if (!geometry) {
+    return paddedPointBounds(district.centroid.lat, district.centroid.lng, 0.012)
+  }
+  const points: LatLngPoint[] = []
+  if (geometry.type === 'Polygon') {
+    for (const ring of geometry.coordinates as number[][][]) {
+      for (const coord of ring) {
+        const [lng, lat] = coord
+        if (Number.isFinite(lat) && Number.isFinite(lng)) points.push({ lat, lng })
+      }
+    }
+  } else if (geometry.type === 'MultiPolygon') {
+    for (const polygon of geometry.coordinates as number[][][][]) {
+      for (const ring of polygon) {
+        for (const coord of ring) {
+          const [lng, lat] = coord
+          if (Number.isFinite(lat) && Number.isFinite(lng)) points.push({ lat, lng })
+        }
+      }
+    }
+  } else if (geometry.type === 'Point') {
+    const [lng, lat] = geometry.coordinates as number[]
+    return paddedPointBounds(lat, lng, 0.012)
+  }
+  return accumulatePointBounds(points) ?? paddedPointBounds(
+    district.centroid.lat,
+    district.centroid.lng,
+    0.012,
+  )
+}
+
 /**
- * Bounds for the current map selection.
- * Road selections do not use polyline geometry — callers should pass related points via camera controller.
+ * Bounds for the current map selection using real geometries when available.
  */
 export function boundsFromSelection(selection: MapSelection): LatLngBoundsLiteral | null {
   if (selection.type === 'road') {
-    return null
+    return boundsFromRoadGeometry(selection.road)
   }
   if (selection.type === 'project') {
     const { lat, lng } = selection.project.location
@@ -160,6 +208,29 @@ export function boundsFromSelection(selection: MapSelection): LatLngBoundsLitera
     const { lat, lng } = selection.facility.location
     return paddedPointBounds(lat, lng)
   }
-  const { lat, lng } = selection.district.centroid
-  return paddedPointBounds(lat, lng, 0.012)
+  return boundsFromDistrictGeometry(selection.district)
+}
+
+/** Full UrbanOS coverage from repaired roads + markers + district centroids. */
+export function boundsFromUrbanOsCoverage(input: {
+  roads: RoadGeoResponse[]
+  projects: ProjectGeoResponse[]
+  facilities: FacilityGeoResponse[]
+  districts: { centroid: LatLngPoint }[]
+}): LatLngBoundsLiteral | null {
+  const roadBounds = boundsFromRoads(input.roads)
+  const markerBounds = boundsFromTrustedMarkers({
+    projects: input.projects,
+    facilities: input.facilities,
+    districts: input.districts,
+  })
+  if (!roadBounds && !markerBounds) return null
+  if (!roadBounds) return markerBounds
+  if (!markerBounds) return roadBounds
+  return {
+    south: Math.min(roadBounds.south, markerBounds.south),
+    west: Math.min(roadBounds.west, markerBounds.west),
+    north: Math.max(roadBounds.north, markerBounds.north),
+    east: Math.max(roadBounds.east, markerBounds.east),
+  }
 }

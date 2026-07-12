@@ -57,8 +57,12 @@ export function ArabicLegend() {
           <SquareSwatch color="#94a3b8" />
         </li>
         <li className="flex items-center justify-between gap-3">
-          <span>حي — نقطة مرجعية تقريبية</span>
+          <span>حي — حدود OSM للنموذج</span>
           <RingSwatch color="#64748b" />
+        </li>
+        <li className="flex items-center justify-between gap-3">
+          <span>طريق (تصنيف URI)</span>
+          <BandSwatch color={URI_BAND_COLORS.Fair} />
         </li>
       </ul>
 

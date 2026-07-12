@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useMap } from '@vis.gl/react-google-maps'
 
 import {
-  boundsFromRoadRelatedPoints,
+  boundsFromRoadGeometry,
   boundsFromSelection,
-  boundsFromTrustedMarkers,
+  boundsFromUrbanOsCoverage,
   type LatLngBoundsLiteral,
 } from '../../lib/geoUtils'
 import type { MapSelection } from '../../types/api'
@@ -12,6 +12,7 @@ import type {
   DistrictGeoResponse,
   FacilityGeoResponse,
   ProjectGeoResponse,
+  RoadGeoResponse,
 } from '../../types/api'
 
 interface MapCameraControllerProps {
@@ -19,11 +20,14 @@ interface MapCameraControllerProps {
   focusRoadId: string | null
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
+  roads: RoadGeoResponse[]
   projects: ProjectGeoResponse[]
   facilities: FacilityGeoResponse[]
   districts: DistrictGeoResponse[]
-  /** Only fit overview when temporary diagnostic markers are visible. */
-  temporaryLayerEnabled: boolean
+  /** Changes only when an intentional fit is requested (selection / reset). */
+  cameraToken: string
+  /** Changes when the coverage overview should be re-applied (reset / first load). */
+  overviewToken: string
 }
 
 function applyBounds(map: google.maps.Map, bounds: LatLngBoundsLiteral, maxZoom = 15) {
@@ -31,7 +35,7 @@ function applyBounds(map: google.maps.Map, bounds: LatLngBoundsLiteral, maxZoom 
     { lat: bounds.south, lng: bounds.west },
     { lat: bounds.north, lng: bounds.east },
   )
-  map.fitBounds(googleBounds, 48)
+  map.fitBounds(googleBounds, 56)
   const listener = google.maps.event.addListenerOnce(map, 'idle', () => {
     const zoom = map.getZoom()
     if (zoom != null && zoom > maxZoom) {
@@ -44,64 +48,71 @@ function applyBounds(map: google.maps.Map, bounds: LatLngBoundsLiteral, maxZoom 
 }
 
 /**
- * Camera / bounds controller — keeps framing logic out of the map canvas.
- * Does not invent road polyline locations.
+ * Camera controller — fits once per intentional token change.
+ * Filter/toggle updates must not pass a new cameraToken.
  */
 export function MapCameraController({
   selection,
   focusRoadId,
   relatedProjects,
   relatedFacilities,
+  roads,
   projects,
   facilities,
   districts,
-  temporaryLayerEnabled,
+  cameraToken,
+  overviewToken,
 }: MapCameraControllerProps) {
   const map = useMap()
+  const lastOverviewToken = useRef<string | null>(null)
+  const lastCameraToken = useRef<string | null>(null)
 
   useEffect(() => {
     if (!map) return undefined
+    if (lastOverviewToken.current === overviewToken) return undefined
+    lastOverviewToken.current = overviewToken
 
-    if (focusRoadId && temporaryLayerEnabled) {
-      const relatedBounds = boundsFromRoadRelatedPoints(
-        relatedProjects,
-        relatedFacilities,
-      )
-      if (relatedBounds) {
-        return applyBounds(map, relatedBounds, 15)
+    const overviewBounds = boundsFromUrbanOsCoverage({
+      roads,
+      projects,
+      facilities,
+      districts,
+    })
+    if (!overviewBounds) return undefined
+    return applyBounds(map, overviewBounds, 13)
+  }, [map, overviewToken, roads, projects, facilities, districts])
+
+  useEffect(() => {
+    if (!map) return undefined
+    if (!cameraToken) return undefined
+    if (lastCameraToken.current === cameraToken) return undefined
+    lastCameraToken.current = cameraToken
+
+    if (selection?.type === 'road' || (focusRoadId && selection?.type !== 'project')) {
+      const road =
+        selection?.type === 'road'
+          ? selection.road
+          : roads.find((item) => item.road_id === focusRoadId)
+      if (road) {
+        const roadBounds = boundsFromRoadGeometry(road)
+        if (roadBounds) return applyBounds(map, roadBounds, 15)
       }
-      return undefined
     }
 
-    if (selection && temporaryLayerEnabled) {
+    if (selection) {
       const selectionBounds = boundsFromSelection(selection)
-      if (selectionBounds) {
-        return applyBounds(map, selectionBounds, 15)
-      }
-    }
-
-    if (temporaryLayerEnabled) {
-      const overviewBounds = boundsFromTrustedMarkers({
-        projects,
-        facilities,
-        districts,
-      })
-      if (overviewBounds) {
-        return applyBounds(map, overviewBounds, 13)
-      }
+      if (selectionBounds) return applyBounds(map, selectionBounds, 15)
     }
 
     return undefined
   }, [
     map,
+    cameraToken,
     selection,
     focusRoadId,
     relatedProjects,
     relatedFacilities,
-    projects,
-    facilities,
-    districts,
-    temporaryLayerEnabled,
+    roads,
   ])
 
   return null

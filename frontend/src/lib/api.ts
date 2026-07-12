@@ -1,5 +1,6 @@
 import type {
   ComplaintResponse,
+  FacilityResponse,
   GeoOverviewResponse,
   ModelContextResponse,
   ProjectDecisionInsight,
@@ -94,6 +95,10 @@ export function fetchRoadAdjacency(): Promise<RoadAdjacencyResponse[]> {
 
 export function fetchTraffic(): Promise<TrafficRecordResponse[]> {
   return fetchJson<TrafficRecordResponse[]>('/api/traffic')
+}
+
+export function fetchFacilities(): Promise<FacilityResponse[]> {
+  return fetchJson<FacilityResponse[]>('/api/facilities')
 }
 
 export function fetchRoadDecision(roadId: string): Promise<RoadDecisionInsight> {
