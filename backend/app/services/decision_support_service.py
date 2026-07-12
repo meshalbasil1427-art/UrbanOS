@@ -9,6 +9,7 @@ from itertools import combinations
 import networkx as nx
 
 from app.core import decision_config as cfg
+from app.core.config import resolve_reference_date
 from app.graph.constants import EDGE_LOCATED_ON
 from app.graph.exceptions import UIIProjectNoAffectedRoadsError, UOIPairGatedOutError
 from app.graph.ids import project_node_id, road_node_id
@@ -56,7 +57,7 @@ class DecisionSupportService:
         """Return municipal review flags for one infrastructure project."""
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "DecisionSupportService.get_project_decision_insight"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             uii_result = self._uii_service.calculate_uii_for_project(
                 project_id, reference_date=ref_date, graph_snapshot=graph
@@ -93,7 +94,7 @@ class DecisionSupportService:
         """Return municipal review flags for one road segment."""
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "DecisionSupportService.get_road_decision_insight"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             uri_result = self._uri_service.calculate_uri_for_road(
                 road_id, reference_date=ref_date, graph_snapshot=graph
@@ -139,7 +140,7 @@ class DecisionSupportService:
         with read_only_graph(
             graph, "DecisionSupportService.get_coordination_decision_insight"
         ):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             uoi_result = self._uoi_service.calculate_uoi_pair(
                 project_a, project_b, reference_date=ref_date, graph_snapshot=graph
@@ -176,7 +177,7 @@ class DecisionSupportService:
         """Return municipal review flags across projects, roads, and coordination pairs."""
         graph_snapshot = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "DecisionSupportService.get_decision_overview"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
 
             project_insights: list[ProjectDecisionInsight] = []

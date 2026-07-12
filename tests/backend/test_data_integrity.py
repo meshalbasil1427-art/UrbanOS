@@ -6,10 +6,21 @@ from app.core.exceptions import DataIntegrityError
 from app.models.project import Project
 from app.models.road import Road
 from app.services.data_integrity import DataIntegrityService
+from app.utils.csv_loader import load_csv_records
 
 
 def test_data_integrity_service_passes_for_valid_datasets():
     DataIntegrityService().validate_all()
+
+
+def test_projects_planned_end_not_before_planned_start():
+    projects = load_csv_records("projects.csv", Project)
+    invalid = [
+        (project.project_id, project.planned_start, project.planned_end)
+        for project in projects
+        if project.planned_end < project.planned_start
+    ]
+    assert not invalid, f"projects.csv has invalid date order: {invalid}"
 
 
 def test_data_integrity_service_rejects_invalid_road_reference(monkeypatch):

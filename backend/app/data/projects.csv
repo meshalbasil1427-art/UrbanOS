@@ -1,6 +1,6 @@
 project_id,road_id,agency,project_type,planned_start,planned_end,priority,status,estimated_cost
 P001,R001,Municipality,road_resurfacing,2025-03-01,2025-06-30,high,in_progress,4200000
-P002,R001,Water,pipeline_replacement,2025-04-15,2025-08-15,critical,planned,6800000
+P002,R001,Water,pipeline_replacement,2025-04-15,2025-10-12,critical,in_progress,6800000
 P003,R001,Electricity,cable_upgrade,2025-05-01,2025-07-31,medium,planned,3100000
 P004,R002,Municipality,sidewalk_expansion,2025-02-10,2025-05-10,medium,in_progress,1900000
 P005,R002,Telecom,fiber_installation,2025-03-20,2025-04-20,low,completed,850000
@@ -8,7 +8,7 @@ P006,R002,Sewage,drainage_upgrade,2025-06-01,2025-10-31,high,planned,5400000
 P007,R003,Municipality,intersection_improvement,2025-01-15,2025-04-15,high,in_progress,2700000
 P008,R003,Water,main_line_repair,2025-02-01,2025-03-15,critical,completed,1200000
 P009,R003,Electricity,streetlight_upgrade,2025-04-01,2025-05-30,medium,planned,980000
-P010,R004,Municipality,road_widening,2025-05-15,2025-12-31,critical,planned,12500000
+P010,R004,Municipality,road_widening,2025-05-15,2025-12-31,critical,in_progress,12500000
 P011,R004,Telecom,5g_tower_installation,2025-03-01,2025-03-31,low,completed,650000
 P012,R004,Sewage,manhole_rehabilitation,2025-06-15,2025-09-15,high,planned,3800000
 P013,R005,Municipality,pavement_marking,2025-02-20,2025-03-20,low,completed,320000
@@ -19,7 +19,7 @@ P017,R006,Sewage,pipeline_replacement,2025-04-01,2025-07-01,critical,planned,490
 P018,R007,Municipality,speed_bump_installation,2025-01-10,2025-02-10,low,completed,180000
 P019,R007,Telecom,fiber_installation,2025-05-01,2025-06-01,low,planned,420000
 P020,R008,Municipality,median_landscaping,2025-04-01,2025-07-31,medium,in_progress,1500000
-P021,R008,Water,pipeline_replacement,2025-03-01,2025-08-31,high,planned,5600000
+P021,R008,Water,pipeline_replacement,2025-03-01,2025-08-31,high,in_progress,5600000
 P022,R008,Electricity,cable_upgrade,2025-05-15,2025-08-15,medium,planned,2900000
 P023,R009,Municipality,bridge_maintenance,2025-06-01,2025-11-30,critical,planned,8900000
 P024,R009,Sewage,storm_drain_cleaning,2025-02-01,2025-03-31,medium,completed,760000

@@ -8,6 +8,7 @@ from typing import Any
 import networkx as nx
 
 from app.core import uii_config as cfg
+from app.core.config import resolve_reference_date
 from app.graph.constants import (
     EDGE_ADJACENT_TO,
     EDGE_LOCATED_ON,
@@ -59,7 +60,7 @@ class UIICalculationService:
         with read_only_graph(graph, "UIICalculationService.calculate_uii_for_project"):
             return self._calculate_uii_for_project(
                 project_id,
-                reference_date or date.today(),
+                resolve_reference_date(reference_date),
                 graph,
             )
 
@@ -67,7 +68,7 @@ class UIICalculationService:
         """Calculate UII for every project in the knowledge graph."""
         graph_snapshot = self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "UIICalculationService.calculate_uii_all"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             results: list[UIIResult] = []
             for project_id in self._list_project_ids(graph_snapshot):

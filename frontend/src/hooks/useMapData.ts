@@ -1,0 +1,282 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+
+import {
+  ApiError,
+  fetchComplaints,
+  fetchGeoOverview,
+  fetchProjects,
+  fetchRoadAdjacency,
+  fetchRoads,
+  fetchTraffic,
+  fetchUiiAll,
+  fetchUoiAll,
+  fetchUriAll,
+} from '../lib/api'
+import type {
+  ComplaintResponse,
+  GeoOverviewResponse,
+  ProjectResponse,
+  RoadAdjacencyResponse,
+  RoadResponse,
+  TrafficRecordResponse,
+  UIIResult,
+  UOIPairResult,
+  URIResult,
+} from '../types/api'
+
+export interface MapDataState {
+  geo: GeoOverviewResponse | null
+  uriByRoadId: Map<string, URIResult>
+  uiiByProjectId: Map<string, UIIResult>
+  projectsById: Map<string, ProjectResponse>
+  roadsById: Map<string, RoadResponse>
+  roadsAvailable: boolean
+  uoiPairs: UOIPairResult[]
+  uoiAvailable: boolean
+  roadAdjacency: RoadAdjacencyResponse[]
+  roadAdjacencyAvailable: boolean
+  trafficByRoadId: Map<string, TrafficRecordResponse[]>
+  trafficAvailable: boolean
+  complaintsByRoadId: Map<string, ComplaintResponse[]>
+  complaintsAvailable: boolean
+  loading: boolean
+  /** Geo overview in flight — map should key off this, not UOI. */
+  geoLoading: boolean
+  geoError: string | null
+  errors: string[]
+  disclaimer: string | null
+  reload: () => void
+}
+
+function errorMessage(error: unknown, label: string): string {
+  if (error instanceof ApiError) {
+    return `${label}: ${error.message}`
+  }
+  if (error instanceof Error) {
+    return `${label}: ${error.message}`
+  }
+  return `${label}: request failed`
+}
+
+function appendError(errors: string[], message: string): string[] {
+  return errors.includes(message) ? errors : [...errors, message]
+}
+
+export function useMapData(): MapDataState {
+  const [geo, setGeo] = useState<GeoOverviewResponse | null>(null)
+  const [uriByRoadId, setUriByRoadId] = useState<Map<string, URIResult>>(
+    () => new Map(),
+  )
+  const [uiiByProjectId, setUiiByProjectId] = useState<Map<string, UIIResult>>(
+    () => new Map(),
+  )
+  const [projectsById, setProjectsById] = useState<Map<string, ProjectResponse>>(
+    () => new Map(),
+  )
+  const [complaintsByRoadId, setComplaintsByRoadId] = useState<
+    Map<string, ComplaintResponse[]>
+  >(() => new Map())
+  const [complaintsAvailable, setComplaintsAvailable] = useState(false)
+  const [roadsById, setRoadsById] = useState<Map<string, RoadResponse>>(() => new Map())
+  const [roadsAvailable, setRoadsAvailable] = useState(false)
+  const [uoiPairs, setUoiPairs] = useState<UOIPairResult[]>([])
+  const [uoiAvailable, setUoiAvailable] = useState(false)
+  const [roadAdjacency, setRoadAdjacency] = useState<RoadAdjacencyResponse[]>([])
+  const [roadAdjacencyAvailable, setRoadAdjacencyAvailable] = useState(false)
+  const [trafficByRoadId, setTrafficByRoadId] = useState<Map<string, TrafficRecordResponse[]>>(
+    () => new Map(),
+  )
+  const [trafficAvailable, setTrafficAvailable] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [geoLoading, setGeoLoading] = useState(true)
+  const [geoError, setGeoError] = useState<string | null>(null)
+  const [errors, setErrors] = useState<string[]>([])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setGeoLoading(true)
+    setGeoError(null)
+    setErrors([])
+
+    let pending = 9
+
+    const finishOne = () => {
+      pending -= 1
+      if (pending <= 0) {
+        setLoading(false)
+      }
+    }
+
+    void fetchGeoOverview()
+      .then((result) => {
+        setGeo(result)
+        setGeoError(null)
+        setGeoLoading(false)
+        setLoading(false)
+      })
+      .catch((error: unknown) => {
+        const message = errorMessage(error, 'البيانات المكانية')
+        setGeoError(message)
+        setGeoLoading(false)
+        setErrors((prev) => appendError(prev, message))
+      })
+      .finally(finishOne)
+
+    void fetchUriAll()
+      .then((result) => {
+        setUriByRoadId(new Map(result.results.map((item) => [item.road_id, item])))
+      })
+      .catch((error: unknown) => {
+        setErrors((prev) => appendError(prev, errorMessage(error, 'URI scores')))
+      })
+      .finally(finishOne)
+
+    void fetchUiiAll()
+      .then((result) => {
+        setUiiByProjectId(
+          new Map(result.results.map((item) => [item.project_id, item])),
+        )
+      })
+      .catch((error: unknown) => {
+        setErrors((prev) => appendError(prev, errorMessage(error, 'UII scores')))
+      })
+      .finally(finishOne)
+
+    void fetchProjects()
+      .then((result) => {
+        setProjectsById(new Map(result.map((item) => [item.project_id, item])))
+      })
+      .catch((error: unknown) => {
+        setErrors((prev) => appendError(prev, errorMessage(error, 'Projects')))
+      })
+      .finally(finishOne)
+
+    void fetchComplaints()
+      .then((result) => {
+        const grouped = new Map<string, ComplaintResponse[]>()
+        for (const complaint of result) {
+          const list = grouped.get(complaint.road_id) ?? []
+          list.push(complaint)
+          grouped.set(complaint.road_id, list)
+        }
+        for (const list of grouped.values()) {
+          list.sort((a, b) => b.date.localeCompare(a.date))
+        }
+        setComplaintsByRoadId(grouped)
+        setComplaintsAvailable(true)
+      })
+      .catch((error: unknown) => {
+        setComplaintsAvailable(false)
+        setErrors((prev) =>
+          appendError(prev, errorMessage(error, 'Complaints')),
+        )
+      })
+      .finally(finishOne)
+
+    void fetchRoads()
+      .then((result) => {
+        setRoadsById(new Map(result.map((item) => [item.road_id, item])))
+        setRoadsAvailable(true)
+      })
+      .catch((error: unknown) => {
+        setRoadsAvailable(false)
+        setErrors((prev) => appendError(prev, errorMessage(error, 'Roads')))
+      })
+      .finally(finishOne)
+
+    void fetchUoiAll()
+      .then((result) => {
+        setUoiPairs(result.results)
+        setUoiAvailable(true)
+      })
+      .catch((error: unknown) => {
+        setUoiAvailable(false)
+        setErrors((prev) => appendError(prev, errorMessage(error, 'UOI scores')))
+      })
+      .finally(finishOne)
+
+    void fetchRoadAdjacency()
+      .then((result) => {
+        setRoadAdjacency(result)
+        setRoadAdjacencyAvailable(true)
+      })
+      .catch((error: unknown) => {
+        setRoadAdjacencyAvailable(false)
+        setErrors((prev) =>
+          appendError(prev, errorMessage(error, 'Road adjacency')),
+        )
+      })
+      .finally(finishOne)
+
+    void fetchTraffic()
+      .then((result) => {
+        const grouped = new Map<string, TrafficRecordResponse[]>()
+        for (const record of result) {
+          const list = grouped.get(record.road_id) ?? []
+          list.push(record)
+          grouped.set(record.road_id, list)
+        }
+        setTrafficByRoadId(grouped)
+        setTrafficAvailable(true)
+      })
+      .catch((error: unknown) => {
+        setTrafficAvailable(false)
+        setErrors((prev) => appendError(prev, errorMessage(error, 'Traffic')))
+      })
+      .finally(finishOne)
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const disclaimer =
+    'تموضع الطرق والمشاريع والمرافق في هذه الخريطة تقريبي لأغراض النموذج الأولي، وليس إحداثيات تنفيذ رسمية أو بيانات GIS معتمدة.'
+
+  return useMemo(
+    () => ({
+      geo,
+      uriByRoadId,
+      uiiByProjectId,
+      projectsById,
+      roadsById,
+      roadsAvailable,
+      uoiPairs,
+      uoiAvailable,
+      roadAdjacency,
+      roadAdjacencyAvailable,
+      trafficByRoadId,
+      trafficAvailable,
+      complaintsByRoadId,
+      complaintsAvailable,
+      loading,
+      geoLoading,
+      geoError,
+      errors,
+      disclaimer,
+      reload: load,
+    }),
+    [
+      geo,
+      uriByRoadId,
+      uiiByProjectId,
+      projectsById,
+      roadsById,
+      roadsAvailable,
+      uoiPairs,
+      uoiAvailable,
+      roadAdjacency,
+      roadAdjacencyAvailable,
+      trafficByRoadId,
+      trafficAvailable,
+      complaintsByRoadId,
+      complaintsAvailable,
+      loading,
+      geoLoading,
+      geoError,
+      errors,
+      disclaimer,
+      load,
+    ],
+  )
+}

@@ -1,10 +1,9 @@
 """URI API endpoints."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.dependencies import get_uri_calculation_service
 from app.graph.exceptions import URIRoadNotFoundError
 from app.schemas.uri import URIAllResponse, URIResult
@@ -20,7 +19,9 @@ async def get_uri_for_road(
 ) -> URIResult:
     """Return the Urban Reliability Index for a single road."""
     try:
-        return await run_in_threadpool(service.calculate_uri_for_road, road_id, date.today())
+        return await run_in_threadpool(
+            service.calculate_uri_for_road, road_id, settings.model_reference_date
+        )
     except URIRoadNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
@@ -30,4 +31,6 @@ async def get_uri_all(
     service: URICalculationService = Depends(get_uri_calculation_service),
 ) -> URIAllResponse:
     """Return the Urban Reliability Index for all roads."""
-    return await run_in_threadpool(service.calculate_uri_all, date.today())
+    return await run_in_threadpool(
+        service.calculate_uri_all, settings.model_reference_date
+    )

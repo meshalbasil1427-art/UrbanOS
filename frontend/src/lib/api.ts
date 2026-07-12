@@ -1,1 +1,111 @@
+import type {
+  ComplaintResponse,
+  GeoOverviewResponse,
+  ModelContextResponse,
+  ProjectDecisionInsight,
+  ProjectResponse,
+  RoadAdjacencyResponse,
+  RoadDecisionInsight,
+  RoadResponse,
+  TrafficRecordResponse,
+  UIIAllResponse,
+  UOIAllResponse,
+  URIAllResponse,
+} from '../types/api'
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
+
+export class ApiError extends Error {
+  status?: number
+  path?: string
+
+  constructor(message: string, status?: number, path?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.path = path
+  }
+}
+
+function buildUrl(path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  if (!API_BASE_URL) {
+    return normalizedPath
+  }
+  return `${API_BASE_URL.replace(/\/$/, '')}${normalizedPath}`
+}
+
+export async function fetchJson<T>(path: string): Promise<T> {
+  const url = buildUrl(path)
+  let response: Response
+
+  try {
+    response = await fetch(url)
+  } catch {
+    throw new ApiError(
+      `Cannot reach UrbanOS API at ${url}. Is the backend running?`,
+      undefined,
+      path,
+    )
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      `API request failed: ${path} (${response.status})`,
+      response.status,
+      path,
+    )
+  }
+
+  return response.json() as Promise<T>
+}
+
+export function fetchGeoOverview(): Promise<GeoOverviewResponse> {
+  return fetchJson<GeoOverviewResponse>('/api/geo/overview')
+}
+
+export function fetchUriAll(): Promise<URIAllResponse> {
+  return fetchJson<URIAllResponse>('/api/uri/all')
+}
+
+export function fetchUiiAll(): Promise<UIIAllResponse> {
+  return fetchJson<UIIAllResponse>('/api/uii/all')
+}
+
+export function fetchUoiAll(): Promise<UOIAllResponse> {
+  return fetchJson<UOIAllResponse>('/api/uoi/all')
+}
+
+export function fetchProjects(): Promise<ProjectResponse[]> {
+  return fetchJson<ProjectResponse[]>('/api/projects')
+}
+
+export function fetchComplaints(): Promise<ComplaintResponse[]> {
+  return fetchJson<ComplaintResponse[]>('/api/complaints')
+}
+
+export function fetchRoads(): Promise<RoadResponse[]> {
+  return fetchJson<RoadResponse[]>('/api/roads')
+}
+
+export function fetchRoadAdjacency(): Promise<RoadAdjacencyResponse[]> {
+  return fetchJson<RoadAdjacencyResponse[]>('/api/road-adjacency')
+}
+
+export function fetchTraffic(): Promise<TrafficRecordResponse[]> {
+  return fetchJson<TrafficRecordResponse[]>('/api/traffic')
+}
+
+export function fetchRoadDecision(roadId: string): Promise<RoadDecisionInsight> {
+  return fetchJson<RoadDecisionInsight>(`/api/decision/road/${roadId}`)
+}
+
+export function fetchProjectDecision(
+  projectId: string,
+): Promise<ProjectDecisionInsight> {
+  return fetchJson<ProjectDecisionInsight>(`/api/decision/project/${projectId}`)
+}
+
+export function fetchModelContext(): Promise<ModelContextResponse> {
+  return fetchJson<ModelContextResponse>('/api/meta/model-context')
+}

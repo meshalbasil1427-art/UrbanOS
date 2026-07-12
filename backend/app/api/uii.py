@@ -1,10 +1,9 @@
 """UII API endpoints."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.dependencies import get_uii_calculation_service
 from app.graph.exceptions import UIIProjectNotFoundError, UIIProjectNoAffectedRoadsError
 from app.schemas.uii import UIIAllResponse, UIIResult
@@ -21,7 +20,7 @@ async def get_uii_for_project(
     """Return the Urban Impact Index for a single infrastructure project."""
     try:
         return await run_in_threadpool(
-            service.calculate_uii_for_project, project_id, date.today()
+            service.calculate_uii_for_project, project_id, settings.model_reference_date
         )
     except UIIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -36,4 +35,6 @@ async def get_uii_all(
     service: UIICalculationService = Depends(get_uii_calculation_service),
 ) -> UIIAllResponse:
     """Return the Urban Impact Index for all infrastructure projects."""
-    return await run_in_threadpool(service.calculate_uii_all, date.today())
+    return await run_in_threadpool(
+        service.calculate_uii_all, settings.model_reference_date
+    )

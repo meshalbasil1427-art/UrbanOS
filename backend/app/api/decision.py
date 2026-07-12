@@ -1,10 +1,9 @@
 """Municipal Decision Support Layer API endpoints."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.dependencies import get_decision_support_service
 from app.graph.exceptions import (
     UIIProjectNotFoundError,
@@ -31,7 +30,9 @@ async def get_project_decision(
     """Return municipal review flags for one infrastructure project."""
     try:
         return await run_in_threadpool(
-            service.get_project_decision_insight, project_id, date.today()
+            service.get_project_decision_insight,
+            project_id,
+            settings.model_reference_date,
         )
     except UIIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -45,7 +46,7 @@ async def get_road_decision(
     """Return municipal review flags for one road segment."""
     try:
         return await run_in_threadpool(
-            service.get_road_decision_insight, road_id, date.today()
+            service.get_road_decision_insight, road_id, settings.model_reference_date
         )
     except URIRoadNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -63,7 +64,7 @@ async def get_coordination_decision(
             service.get_coordination_decision_insight,
             project_a,
             project_b,
-            date.today(),
+            settings.model_reference_date,
         )
     except UOIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -78,4 +79,6 @@ async def get_decision_overview(
     service: DecisionSupportService = Depends(get_decision_support_service),
 ) -> DecisionOverviewResponse:
     """Return municipal review flags across projects, roads, and coordination pairs."""
-    return await run_in_threadpool(service.get_decision_overview, date.today())
+    return await run_in_threadpool(
+        service.get_decision_overview, settings.model_reference_date
+    )

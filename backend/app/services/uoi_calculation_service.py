@@ -10,6 +10,7 @@ from typing import Any
 import networkx as nx
 
 from app.core import uoi_config as cfg
+from app.core.config import resolve_reference_date
 from app.graph.constants import (
     EDGE_ADJACENT_TO,
     EDGE_LOCATED_ON,
@@ -71,7 +72,7 @@ class UOICalculationService:
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "UOICalculationService.calculate_uoi_pair"):
             project_a, project_b = self._canonical_pair(project_id_a, project_id_b)
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             context_a = self._build_project_context(project_a, graph)
             context_b = self._build_project_context(project_b, graph)
             if not self._passes_candidate_gate(context_a, context_b, graph):
@@ -89,7 +90,7 @@ class UOICalculationService:
         """Return top-N pairwise coordination opportunities for one project."""
         graph_snapshot = self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "UOICalculationService.get_candidates_for_project"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             if self._get_project_attributes(project_node_id(project_id), graph_snapshot) is None:
                 raise UOIProjectNotFoundError(
@@ -122,7 +123,7 @@ class UOICalculationService:
         """Calculate UOI for all gated-in project pairs."""
         graph_snapshot = self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "UOICalculationService.calculate_uoi_all"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             project_ids = self._list_project_ids(graph_snapshot)
             contexts = {

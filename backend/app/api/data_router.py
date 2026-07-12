@@ -2,7 +2,21 @@
 
 from fastapi import APIRouter
 
-from app.api import complaints, facilities, geo, graph, projects, road_adjacency, roads, traffic, uri, uii, uoi, decision
+from app.api import (
+    complaints,
+    decision,
+    facilities,
+    geo,
+    graph,
+    meta,
+    projects,
+    road_adjacency,
+    roads,
+    traffic,
+    uii,
+    uoi,
+    uri,
+)
 
 data_router = APIRouter()
 data_router.include_router(roads.router)
@@ -17,3 +31,4 @@ data_router.include_router(uii.router)
 data_router.include_router(uoi.router)
 data_router.include_router(decision.router)
 data_router.include_router(geo.router)
+data_router.include_router(meta.router)

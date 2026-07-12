@@ -1,10 +1,9 @@
 """UOI API endpoints."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.dependencies import get_uoi_calculation_service
 from app.graph.exceptions import UOIPairGatedOutError, UOIProjectNotFoundError
 from app.schemas.uoi import UOIAllResponse, UOICandidatesResponse, UOIPairResult
@@ -25,7 +24,7 @@ async def get_uoi_pair(
             service.calculate_uoi_pair,
             project_a,
             project_b,
-            date.today(),
+            settings.model_reference_date,
         )
     except UOIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -47,7 +46,7 @@ async def get_uoi_candidates_for_project(
             service.get_candidates_for_project,
             project_id,
             top_n,
-            date.today(),
+            settings.model_reference_date,
         )
     except UOIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -58,4 +57,6 @@ async def get_uoi_all(
     service: UOICalculationService = Depends(get_uoi_calculation_service),
 ) -> UOIAllResponse:
     """Return coordination opportunity scores for all gated-in project pairs."""
-    return await run_in_threadpool(service.calculate_uoi_all, date.today())
+    return await run_in_threadpool(
+        service.calculate_uoi_all, settings.model_reference_date
+    )

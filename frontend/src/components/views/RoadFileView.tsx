@@ -1,0 +1,458 @@
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+
+import { RoadTimeline } from '../road/RoadTimeline'
+import {
+  PROTOTYPE_DISCLAIMER_AR,
+  agencyLabelAr,
+  complaintCategoryLabelAr,
+  complaintSeverityLabelAr,
+  complaintStatusLabelAr,
+  districtLabelAr,
+  facilityTypeLabelAr,
+  formatProjectDateRange,
+  projectPriorityLabelAr,
+  projectStatusLabelAr,
+  projectTypeLabelAr,
+  roadNameLabelAr,
+  roadTypeLabelAr,
+  surfaceAgeRegisteredLabelAr,
+  unavailableLabel,
+  uriBandLabelAr,
+} from '../../lib/displayLabels'
+import { sortRoadsByUriWeakness } from '../../lib/roadFileUtils'
+import { uriBandBadgeStyle } from '../../lib/mapStyles'
+import type {
+  ComplaintResponse,
+  FacilityGeoResponse,
+  ProjectGeoResponse,
+  ProjectResponse,
+  RoadGeoResponse,
+  RoadResponse,
+  URIResult,
+} from '../../types/api'
+import type { ProductStep } from '../../lib/productSteps'
+
+interface RoadFileViewProps {
+  roads: RoadGeoResponse[]
+  projects: ProjectGeoResponse[]
+  facilities: FacilityGeoResponse[]
+  uriByRoadId: Map<string, URIResult>
+  projectsById: Map<string, ProjectResponse>
+  complaintsByRoadId: Map<string, ComplaintResponse[]>
+  complaintsAvailable: boolean
+  roadsById: Map<string, RoadResponse>
+  selectedRoadId: string | null
+  onSelectRoad: (roadId: string) => void
+  onNavigate: (step: ProductStep) => void
+}
+
+function SectionCard({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-xl border border-slate-800 bg-slate-900/45 p-4">
+      <h2 className="text-base font-semibold text-slate-200">{title}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+function InfoRow({ label, value }: { label: string; value: string | number | null | undefined }) {
+  if (value === null || value === undefined || value === '') return null
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-slate-800/70 py-2.5 last:border-0">
+      <dt className="text-sm text-slate-500">{label}</dt>
+      <dd className="text-left text-sm font-medium text-slate-200">{value}</dd>
+    </div>
+  )
+}
+
+function PlaceholderActionButton({
+  label,
+  onClick,
+}: {
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-sky-600/50 hover:text-sky-100"
+    >
+      {label}
+    </button>
+  )
+}
+
+function RoadFileDetail({
+  road,
+  uri,
+  roadOperational,
+  roadProjects,
+  roadFacilities,
+  complaints,
+  complaintsAvailable,
+  projectsById,
+  onNavigate,
+}: {
+  road: RoadGeoResponse
+  uri: URIResult | undefined
+  roadOperational: RoadResponse | undefined
+  roadProjects: ProjectGeoResponse[]
+  roadFacilities: FacilityGeoResponse[]
+  complaints: ComplaintResponse[]
+  complaintsAvailable: boolean
+  projectsById: Map<string, ProjectResponse>
+  onNavigate: (step: ProductStep) => void
+}) {
+  const timelineRef = useRef<HTMLElement>(null)
+  const agencies = useMemo(() => {
+    const names = new Set<string>()
+    for (const project of roadProjects) {
+      const operational = projectsById.get(project.project_id)
+      names.add(
+        agencyLabelAr(operational?.agency ?? null, project.project_type ?? operational?.project_type),
+      )
+    }
+    return [...names].filter((name) => name !== unavailableLabel())
+  }, [roadProjects, projectsById])
+
+  const topComplaints = complaints.slice(0, 5)
+
+  const scrollToTimeline = () => {
+    timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-50">{roadNameLabelAr(road.road_name)}</h1>
+        <p className="mt-1 font-mono text-sm text-slate-500">{road.road_id}</p>
+      </div>
+
+      <SectionCard title="أ. هوية الطريق">
+        <dl>
+          <InfoRow label="اسم الطريق" value={roadNameLabelAr(road.road_name)} />
+          <InfoRow label="رقم الطريق" value={road.road_id} />
+          <InfoRow label="الحي" value={districtLabelAr(road.district)} />
+          <InfoRow label="نوع الطريق" value={roadTypeLabelAr(road.road_type)} />
+          {road.road_name ? (
+            <InfoRow label="الاسم في البيانات" value={road.road_name} />
+          ) : null}
+        </dl>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">{PROTOTYPE_DISCLAIMER_AR}</p>
+      </SectionCard>
+
+      <SectionCard title="ب. حالة الطريق">
+        <div className="rounded-lg border border-slate-700/60 bg-slate-950/50 p-4">
+          <p className="text-sm text-slate-500">درجة URI</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums text-slate-50">
+            {uri ? uri.final_score : unavailableLabel()}
+          </p>
+          {uri ? (
+            <>
+              <p className="mt-3 text-sm text-slate-500">تصنيف URI</p>
+              <span
+                className="mt-1 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
+                style={uriBandBadgeStyle(uri.band)}
+              >
+                {uriBandLabelAr(uri.band)}
+              </span>
+            </>
+          ) : null}
+        </div>
+        {roadOperational ? (
+          <dl className="mt-4">
+            <InfoRow label="آخر صيانة" value={roadOperational.last_maintenance} />
+            <InfoRow
+              label="عمر السطح المسجل في البيانات"
+              value={surfaceAgeRegisteredLabelAr(roadOperational.surface_age_years)}
+            />
+          </dl>
+        ) : null}
+        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+          مؤشر URI يقيس موثوقية الطريق اعتمادًا على بيانات الصيانة والبلاغات والمرور
+          والمرافق.
+        </p>
+      </SectionCard>
+
+      <section
+        ref={timelineRef}
+        className="rounded-xl border border-sky-800/40 bg-sky-950/10 p-4"
+      >
+        <h2 className="text-base font-semibold text-slate-200">
+          الخط الزمني — ما حدث وما سيحدث على الطريق
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          أحداث مبنية على بيانات الصيانة والبلاغات والمشاريع المتوفرة في النموذج فقط.
+        </p>
+        <div className="mt-4">
+          <RoadTimeline
+            roadId={road.road_id}
+            roadOperational={roadOperational}
+            roadProjects={roadProjects}
+            projectsById={projectsById}
+            complaints={complaintsAvailable ? complaints : []}
+          />
+        </div>
+      </section>
+
+      <SectionCard title="ج. المشاريع المرتبطة">
+        {roadProjects.length === 0 ? (
+          <p className="text-sm text-slate-500">لا توجد مشاريع مرتبطة بهذا الطريق.</p>
+        ) : (
+          <ul className="space-y-3">
+            {roadProjects.map((project) => {
+              const operational = projectsById.get(project.project_id)
+              return (
+                <li
+                  key={project.project_id}
+                  className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <span className="font-mono text-xs text-slate-500">{project.project_id}</span>
+                    <span className="text-sm font-semibold text-slate-100">
+                      {projectTypeLabelAr(project.project_type ?? operational?.project_type)}
+                    </span>
+                  </div>
+                  <dl className="mt-2 space-y-1 text-sm text-slate-400">
+                    <InfoRow
+                      label="الجهة"
+                      value={agencyLabelAr(
+                        operational?.agency ?? null,
+                        project.project_type ?? operational?.project_type,
+                      )}
+                    />
+                    <InfoRow
+                      label="الحالة"
+                      value={projectStatusLabelAr(project.status ?? operational?.status)}
+                    />
+                    <InfoRow
+                      label="الأولوية"
+                      value={projectPriorityLabelAr(project.priority ?? operational?.priority)}
+                    />
+                    <InfoRow
+                      label="الفترة المخططة"
+                      value={formatProjectDateRange(
+                        operational?.planned_start,
+                        operational?.planned_end,
+                      )}
+                    />
+                  </dl>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </SectionCard>
+
+      <SectionCard title="د. المرافق القريبة">
+        {roadFacilities.length === 0 ? (
+          <p className="text-sm text-slate-500">لا توجد مرافق مرتبطة بهذا الطريق في النموذج.</p>
+        ) : (
+          <ul className="space-y-2">
+            {roadFacilities.map((facility) => (
+              <li
+                key={facility.facility_id}
+                className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5"
+              >
+                <p className="font-medium text-slate-200">
+                  {facility.facility_name ?? facility.facility_id}
+                </p>
+                <p className="mt-1 text-sm text-slate-400">
+                  {facilityTypeLabelAr(facility.facility_type)} · {facility.road_id}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SectionCard>
+
+      <SectionCard title="هـ. البلاغات المرتبطة">
+        {!complaintsAvailable ? (
+          <p className="text-sm text-slate-500">
+            بيانات البلاغات غير متوفرة في واجهة النموذج الحالي.
+          </p>
+        ) : complaints.length === 0 ? (
+          <p className="text-sm text-slate-500">لا توجد بلاغات مسجّلة لهذا الطريق.</p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-400">
+              إجمالي البلاغات: <span className="font-semibold text-slate-200">{complaints.length}</span>
+            </p>
+            <ul className="mt-3 space-y-2">
+              {topComplaints.map((complaint) => (
+                <li
+                  key={complaint.complaint_id}
+                  className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5 text-sm"
+                >
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span className="font-mono text-xs text-slate-500">{complaint.complaint_id}</span>
+                    <span className="text-slate-400">{complaint.date}</span>
+                  </div>
+                  <p className="mt-1 text-slate-200">{complaintCategoryLabelAr(complaint.category)}</p>
+                  <p className="mt-0.5 text-slate-400">
+                    الشدة: {complaintSeverityLabelAr(complaint.severity)} · الحالة:{' '}
+                    {complaintStatusLabelAr(complaint.status)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </SectionCard>
+
+      <SectionCard title="و. الجهات المشاركة">
+        {agencies.length === 0 ? (
+          <p className="text-sm text-slate-500">لا توجد جهات مشاركة مرتبطة بالمشاريع على هذا الطريق.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {agencies.map((agency) => (
+              <span
+                key={agency}
+                className="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-sm text-slate-200"
+              >
+                {agency}
+              </span>
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      <SectionCard title="ز. عدد الحفريات أو الأعمال السابقة">
+        <p className="text-sm text-slate-500">غير متوفر بدقة في النموذج الحالي</p>
+      </SectionCard>
+
+      <div className="flex flex-wrap gap-2 pt-2">
+        <PlaceholderActionButton label="انتقل إلى الخط الزمني" onClick={scrollToTimeline} />
+        <PlaceholderActionButton
+          label="تحليل التعارضات"
+          onClick={() => onNavigate('conflicts')}
+        />
+        <PlaceholderActionButton label="عرض على الخريطة" onClick={() => onNavigate('map')} />
+      </div>
+    </div>
+  )
+}
+
+export function RoadFileView({
+  roads,
+  projects,
+  facilities,
+  uriByRoadId,
+  projectsById,
+  complaintsByRoadId,
+  complaintsAvailable,
+  roadsById,
+  selectedRoadId,
+  onSelectRoad,
+  onNavigate,
+}: RoadFileViewProps) {
+  const sortedRoads = useMemo(
+    () => sortRoadsByUriWeakness(roads, uriByRoadId),
+    [roads, uriByRoadId],
+  )
+
+  const fallbackRoadId = sortedRoads[0]?.road_id ?? null
+  const activeRoadId = selectedRoadId ?? fallbackRoadId
+
+  useEffect(() => {
+    if (!selectedRoadId && fallbackRoadId) {
+      onSelectRoad(fallbackRoadId)
+    }
+  }, [selectedRoadId, fallbackRoadId, onSelectRoad])
+
+  const selectedRoad = sortedRoads.find((road) => road.road_id === activeRoadId) ?? null
+
+  const roadProjects = useMemo(
+    () =>
+      selectedRoad
+        ? projects.filter((project) => project.road_id === selectedRoad.road_id)
+        : [],
+    [projects, selectedRoad],
+  )
+
+  const roadFacilities = useMemo(
+    () =>
+      selectedRoad
+        ? facilities.filter((facility) => facility.road_id === selectedRoad.road_id)
+        : [],
+    [facilities, selectedRoad],
+  )
+
+  const roadComplaints = selectedRoad
+    ? (complaintsByRoadId.get(selectedRoad.road_id) ?? [])
+    : []
+
+  return (
+    <div className="mx-auto flex h-full min-h-[calc(100vh-8rem)] max-w-7xl flex-col gap-4 p-4 md:p-6 lg:flex-row">
+      <aside className="w-full shrink-0 lg:w-[340px]">
+        <h1 className="text-xl font-bold text-slate-50">ملف الشارع</h1>
+        <p className="mt-1 text-sm text-slate-500">اختر طريقًا لعرض ملفه التشغيلي</p>
+        <ul className="mt-4 max-h-[70vh] space-y-2 overflow-y-auto">
+          {sortedRoads.map((road) => {
+            const uri = uriByRoadId.get(road.road_id)
+            const selected = road.road_id === activeRoadId
+            return (
+              <li key={road.road_id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectRoad(road.road_id)}
+                  className={`w-full rounded-xl border p-3 text-right transition ${
+                    selected
+                      ? 'border-sky-500/50 bg-sky-950/25 ring-1 ring-sky-500/30'
+                      : 'border-slate-800 bg-slate-900/50 hover:border-slate-600'
+                  }`}
+                >
+                  <p className="font-semibold text-slate-100">
+                    {roadNameLabelAr(road.road_name)}
+                  </p>
+                  <p className="mt-0.5 font-mono text-xs text-slate-500">{road.road_id}</p>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
+                    <span>{districtLabelAr(road.district)}</span>
+                    <span>{roadTypeLabelAr(road.road_type)}</span>
+                  </div>
+                  {uri ? (
+                    <span
+                      className="mt-2 inline-block rounded-md px-2 py-0.5 text-xs font-semibold text-white"
+                      style={uriBandBadgeStyle(uri.band)}
+                    >
+                      URI {uri.final_score} · {uriBandLabelAr(uri.band)}
+                    </span>
+                  ) : (
+                    <span className="mt-2 inline-block text-xs text-slate-500">
+                      {unavailableLabel()}
+                    </span>
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </aside>
+
+      <div className="min-w-0 flex-1 overflow-y-auto pb-8">
+        {selectedRoad ? (
+          <RoadFileDetail
+            road={selectedRoad}
+            uri={uriByRoadId.get(selectedRoad.road_id)}
+            roadOperational={roadsById.get(selectedRoad.road_id)}
+            roadProjects={roadProjects}
+            roadFacilities={roadFacilities}
+            complaints={roadComplaints}
+            complaintsAvailable={complaintsAvailable}
+            projectsById={projectsById}
+            onNavigate={onNavigate}
+          />
+        ) : (
+          <p className="text-slate-500">لا توجد طرق متاحة.</p>
+        )}
+      </div>
+    </div>
+  )
+}

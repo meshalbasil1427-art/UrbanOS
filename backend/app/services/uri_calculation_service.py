@@ -8,6 +8,7 @@ from typing import Any
 import networkx as nx
 
 from app.core import uri_config as cfg
+from app.core.config import resolve_reference_date
 from app.graph.constants import (
     EDGE_WITHIN_DISTRICT,
     NODE_TYPE_COMPLAINT,
@@ -46,7 +47,7 @@ class URICalculationService:
         """Calculate URI for a single road."""
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "URICalculationService.calculate_uri_for_road"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             node_id = road_node_id(road_id)
             road_attrs = self._get_road_attributes(node_id, graph_snapshot=graph)
             if road_attrs is None:
@@ -64,7 +65,7 @@ class URICalculationService:
         """Calculate URI for every road in the knowledge graph."""
         graph = self._graph_store.get_active_graph()
         with read_only_graph(graph, "URICalculationService.calculate_uri_all"):
-            ref_date = reference_date or date.today()
+            ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             results: list[URIResult] = []
             for road_id in self._list_road_ids():
