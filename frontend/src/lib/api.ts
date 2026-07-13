@@ -14,7 +14,24 @@ import type {
   URIAllResponse,
 } from '../types/api'
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
+function resolveApiBaseUrl(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim() ?? ''
+  const normalized = raw.replace(/\/$/, '')
+
+  if (
+    import.meta.env.PROD &&
+    normalized &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(normalized)
+  ) {
+    throw new Error(
+      'تعذر استخدام عنوان localhost لخدمة منصة راصد في بيئة الإنتاج.',
+    )
+  }
+
+  return normalized
+}
+
+export const API_BASE_URL = resolveApiBaseUrl()
 
 export class ApiError extends Error {
   status?: number
@@ -30,10 +47,18 @@ export class ApiError extends Error {
 
 function buildUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
+  if (import.meta.env.PROD && !API_BASE_URL) {
+    throw new ApiError(
+      'تعذر إعداد عنوان خدمة منصة راصد. عيّن VITE_API_BASE_URL في بيئة الإنتاج.',
+      undefined,
+      path,
+    )
+  }
   if (!API_BASE_URL) {
+    // Development: Vite proxy forwards /api and /health to the local backend.
     return normalizedPath
   }
-  return `${API_BASE_URL.replace(/\/$/, '')}${normalizedPath}`
+  return `${API_BASE_URL}${normalizedPath}`
 }
 
 export async function fetchJson<T>(path: string): Promise<T> {

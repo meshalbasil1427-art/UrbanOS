@@ -1,7 +1,29 @@
 from datetime import date
 from pathlib import Path
 
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEFAULT_DEV_ORIGINS = (
+    "http://localhost:5173",
+    "http://localhost:3000",
+)
+
+
+def _normalize_origin(origin: str) -> str:
+    return origin.strip().rstrip("/")
+
+
+def _dedupe_origins(origins: list[str]) -> list[str]:
+    seen: set[str] = set()
+    result: list[str] = []
+    for origin in origins:
+        normalized = _normalize_origin(origin)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        result.append(normalized)
+    return result
 
 
 class Settings(BaseSettings):
@@ -9,16 +31,39 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        extra="ignore",
     )
 
     PROJECT_NAME: str = "UrbanOS"
     VERSION: str = "0.1.0"
     API_V1_PREFIX: str = "/api/v1"
-    CORS_ORIGINS: list[str] = ["http://localhost:5173", "http://localhost:3000"]
-    DATA_DIR: Path = Path(__file__).resolve().parents[1] / "data"
+    # Comma-separated production frontend origins, e.g. https://YOUR-FRONTEND.vercel.app
+    RASED_ALLOWED_ORIGINS: str = ""
+    # Package-local data directory (backend/app/data) — not CWD-relative.
+    DATA_DIR: Path = Field(
+        default_factory=lambda: Path(__file__).resolve().parents[1] / "data"
+    )
 
     # Prototype scoring clock — not live wall-clock time.
     model_reference_date: date = date(2025, 6, 15)
+
+    @field_validator("DATA_DIR", mode="before")
+    @classmethod
+    def _resolve_data_dir(cls, value: object) -> Path:
+        if value is None or value == "":
+            return Path(__file__).resolve().parents[1] / "data"
+        path = Path(str(value))
+        return path if path.is_absolute() else Path(__file__).resolve().parents[1] / path
+
+    @property
+    def CORS_ORIGINS(self) -> list[str]:
+        """Localhost for development plus optional production origins."""
+        extras = [
+            part
+            for part in self.RASED_ALLOWED_ORIGINS.split(",")
+            if part.strip()
+        ]
+        return _dedupe_origins([*_DEFAULT_DEV_ORIGINS, *extras])
 
 
 settings = Settings()
