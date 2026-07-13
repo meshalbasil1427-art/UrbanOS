@@ -50,10 +50,14 @@ export function ProductShell({
       <header className="urban-header">
         <div className="flex min-w-0 items-center gap-3">
           <span className="urban-brand">
-            <span className="urban-brand-mark" aria-hidden="true">
-              ر
-            </span>
-            راصد
+            <img
+              src="/brand/rased-logo.png"
+              alt="منصة راصد"
+              className="urban-brand-logo"
+              width={140}
+              height={48}
+              decoding="async"
+            />
           </span>
           <ProductNavigation step={step} onNavigate={onNavigate} />
         </div>

@@ -97,26 +97,23 @@ body {
 
 .urban-brand {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: var(--urban-text);
 }
 
-.urban-brand-mark {
-  display: inline-flex;
-  height: 1.6rem;
-  width: 1.6rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.45rem;
-  background: linear-gradient(145deg, var(--urban-blue-bright), var(--urban-blue));
-  box-shadow: 0 0 16px rgba(35, 136, 255, 0.35);
-  font-size: 0.85rem;
-  font-weight: 900;
-  color: white;
+.urban-brand-logo {
+  display: block;
+  width: 132px;
+  max-height: 46px;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 1024px) {
+  .urban-brand-logo {
+    width: 105px;
+    max-height: 44px;
+  }
 }
 
 .urban-nav {
