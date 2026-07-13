@@ -71,7 +71,7 @@ export function ProductShell({
       <header className="shrink-0 border-b border-slate-800/90 bg-[#070d18] px-4 py-4 md:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded-md bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-300">
-            UrbanOS
+            راصد
           </span>
           <StatusBadge label="نموذج أولي" tone="prototype" />
           <StatusBadge label="الرياض" tone="region" />

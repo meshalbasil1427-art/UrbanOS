@@ -19,7 +19,7 @@ export const MAP_MODEL_TIME_TRUST_AR =
   'تُحسب المؤشرات وفق تاريخ مرجع بيانات النموذج: 15 يونيو 2025، وليست بيانات تشغيل لحظية.'
 
 export const MAP_OSM_ATTRIBUTION_AR =
-  'بيانات هندسة الطرق والأحياء في طبقة UrbanOS مستمدة من منهجية متوافقة مع OpenStreetMap؛ خرائط Google تعرض الطبقة الأساسية فقط ولا توفّر هندسة UrbanOS.'
+  'بيانات هندسة الطرق والأحياء في طبقة منصة راصد مستمدة من منهجية متوافقة مع OpenStreetMap؛ خرائط Google تعرض الطبقة الأساسية فقط ولا توفّر هندسة منصة راصد.'
 
 export const MAP_BEFORE_YOU_DIG_CTA_AR = 'قبل أن تحفر'
 
@@ -85,7 +85,7 @@ export function modelReferenceDateLabelAr(isoDate: string): string {
 }
 
 export const PHASED_JOURNEY_NOTE_AR =
-  'سيتم بناء رحلة UrbanOS على مراحل: ملف الشارع، الخط الزمني، التعارضات، أثر المشروع، ثم الخريطة.'
+  'سيتم بناء رحلة منصة راصد على مراحل: ملف الشارع، الخط الزمني، التعارضات، أثر المشروع، ثم الخريطة.'
 
 export const URI_BAND_AR: Record<string, string> = {
   Critical: 'حرجة',

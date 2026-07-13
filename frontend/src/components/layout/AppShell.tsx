@@ -46,7 +46,7 @@ export function AppShell({ step, apiConnected, onNavigate, children }: AppShellP
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-300">
-              UrbanOS
+              راصد
             </span>
             <StatusBadge label="نموذج أولي" tone="prototype" />
             <StatusBadge label="الرياض" tone="region" />

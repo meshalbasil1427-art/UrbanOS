@@ -39,8 +39,8 @@ export function DashboardHeader({ disclaimer, apiConnected }: DashboardHeaderPro
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.2em] text-sky-300">
-              UrbanOS
+            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold tracking-[0.2em] text-sky-300">
+              راصد
             </span>
             <div className="flex flex-wrap gap-2">
               <StatusBadge label="Prototype" tone="prototype" />

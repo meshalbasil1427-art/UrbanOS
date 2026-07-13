@@ -44,7 +44,7 @@ export async function fetchJson<T>(path: string): Promise<T> {
     response = await fetch(url)
   } catch {
     throw new ApiError(
-      `Cannot reach UrbanOS API at ${url}. Is the backend running?`,
+      'تعذر الاتصال بخدمة منصة راصد. تحقق من تشغيل الخدمة ثم أعد المحاولة.',
       undefined,
       path,
     )
@@ -52,7 +52,7 @@ export async function fetchJson<T>(path: string): Promise<T> {
 
   if (!response.ok) {
     throw new ApiError(
-      `API request failed: ${path} (${response.status})`,
+      `تعذر تنفيذ الطلب عبر خدمة منصة راصد (${response.status}).`,
       response.status,
       path,
     )

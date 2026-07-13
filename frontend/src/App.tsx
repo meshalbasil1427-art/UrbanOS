@@ -99,7 +99,7 @@ function ProductApp() {
                 messages={
                   mapData.errors.length > 0
                     ? mapData.errors
-                    : ['تعذر الاتصال بخدمة UrbanOS.']
+                    : ['تعذر الاتصال بخدمة منصة راصد.']
                 }
                 onRetry={mapData.reload}
               />

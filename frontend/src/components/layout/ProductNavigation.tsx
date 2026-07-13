@@ -10,7 +10,7 @@ export function ProductNavigation({ step, onNavigate }: ProductNavigationProps) 
   const activeIndex = PRODUCT_STEPS.findIndex((item) => item.id === step)
 
   return (
-    <nav aria-label="مسار UrbanOS" className="space-y-3">
+    <nav aria-label="مسار منصة راصد" className="space-y-3">
       <ol className="hidden items-center gap-1 md:flex">
         {PRODUCT_STEPS.map(({ id, label }, index) => {
           const active = step === id

@@ -5,7 +5,7 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'تعذر الاتصال بخدمة UrbanOS',
+  title = 'تعذر الاتصال بخدمة منصة راصد',
   messages,
   onRetry,
 }: ErrorStateProps) {

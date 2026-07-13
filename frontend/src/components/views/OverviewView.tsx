@@ -19,7 +19,7 @@ export function OverviewView({
     <div className="mx-auto max-w-5xl px-4 py-8 md:px-6">
       <div className="space-y-2">
         <h1 className="text-3xl font-bold text-slate-50">
-          UrbanOS — لوحة القرار البلدي
+          منصة راصد — لوحة القرار البلدي
         </h1>
         <p className="text-xl text-slate-300">
           تحليل أثر مشاريع البنية التحتية على الحركة المرورية وجودة الحياة

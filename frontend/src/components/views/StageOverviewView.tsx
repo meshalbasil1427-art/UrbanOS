@@ -55,12 +55,12 @@ export function StageOverviewView({
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 md:px-6">
       <header className="rounded-2xl border border-sky-800/40 bg-gradient-to-l from-sky-950/30 via-slate-900/80 to-slate-900/80 p-6 md:p-8">
-        <p className="text-sm font-semibold text-sky-300">UrbanOS — لوحة القرار البلدي</p>
+        <p className="text-sm font-semibold text-sky-300">منصة راصد — لوحة القرار البلدي</p>
         <h1 className="mt-2 text-3xl font-bold text-slate-50 md:text-4xl">
-          منصة مراجعة البنية التحتية في الرياض
+          منصة ذكية لدعم القرار قبل تنفيذ المشاريع البلدية
         </h1>
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-300">
-          UrbanOS يجمع بيانات الطرق والمشاريع والبلاغات والمرافق في رحلة عربية واحدة تساعد
+          منصة راصد تجمع بيانات الطرق والمشاريع والبلاغات والمرافق في رحلة عربية واحدة تساعد
           البلدية على تحديد أولويات المراجعة والتنسيق بين الجهات وفهم الأثر المروري — دون
           ادعاء قرارات تنفيذية نهائية.
         </p>

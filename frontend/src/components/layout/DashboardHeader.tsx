@@ -40,7 +40,7 @@ export function DashboardHeader({ apiConnected }: DashboardHeaderProps) {
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-sky-500/15 px-2.5 py-1 text-xs font-bold tracking-wide text-sky-300">
-              UrbanOS
+              راصد
             </span>
             <div className="flex flex-wrap gap-2">
               <StatusBadge label="نموذج أولي" tone="prototype" />
@@ -53,7 +53,7 @@ export function DashboardHeader({ apiConnected }: DashboardHeaderProps) {
           </div>
 
           <div>
-            <p className="text-sm font-medium text-sky-400/90">لوحة القرار البلدي — UrbanOS</p>
+            <p className="text-sm font-medium text-sky-400/90">لوحة القرار البلدي — منصة راصد</p>
             <h1 className="mt-1 text-2xl font-bold leading-snug text-slate-50 md:text-[1.75rem]">
               لوحة تأثير مشاريع البنية التحتية على الحركة المرورية
             </h1>
