@@ -99,20 +99,75 @@ body {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  gap: 0.55rem;
+  direction: ltr;
+  height: 42px;
+  max-width: 158px;
 }
 
-.urban-brand-logo {
-  display: block;
-  width: 132px;
-  max-height: 46px;
-  height: auto;
-  object-fit: contain;
+.urban-brand-wordmark {
+  font-family: inherit;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: var(--urban-text);
+  background: linear-gradient(
+    180deg,
+    #f4f8ff 0%,
+    var(--urban-cyan) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.urban-brand-mark {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  color: var(--urban-cyan);
+  filter: drop-shadow(0 0 5px rgba(75, 212, 255, 0.28));
+}
+
+.urban-brand-mark__frame {
+  color: var(--urban-blue-bright);
+  opacity: 0.9;
+}
+
+.urban-brand-mark__dish,
+.urban-brand-mark__rim,
+.urban-brand-mark__base {
+  color: var(--urban-text);
+}
+
+.urban-brand-mark__signal {
+  color: var(--urban-cyan);
+}
+
+.urban-brand-mark__signal--outer {
+  opacity: 0.85;
+}
+
+.urban-brand-mark__signal--inner {
+  color: var(--urban-blue-bright);
 }
 
 @media (max-width: 1024px) {
-  .urban-brand-logo {
-    width: 105px;
-    max-height: 44px;
+  .urban-brand {
+    gap: 0.4rem;
+    height: 36px;
+    max-width: 120px;
+  }
+
+  .urban-brand-wordmark {
+    font-size: 1.2rem;
+  }
+
+  .urban-brand-mark {
+    width: 28px;
+    height: 28px;
+    filter: drop-shadow(0 0 4px rgba(75, 212, 255, 0.22));
   }
 }
 

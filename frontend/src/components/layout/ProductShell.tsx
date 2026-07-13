@@ -7,6 +7,7 @@ import {
 } from '../../lib/displayLabels'
 import type { ProductStep } from '../../lib/productSteps'
 import { ProductNavigation } from './ProductNavigation'
+import { RasedBrand } from './RasedBrand'
 import { useEffect, useState } from 'react'
 
 interface ProductShellProps {
@@ -49,16 +50,7 @@ export function ProductShell({
     >
       <header className="urban-header">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="urban-brand">
-            <img
-              src="/brand/rased-logo.png"
-              alt="منصة راصد"
-              className="urban-brand-logo"
-              width={140}
-              height={48}
-              decoding="async"
-            />
-          </span>
+          <RasedBrand />
           <ProductNavigation step={step} onNavigate={onNavigate} />
         </div>
         <div className="urban-header__meta flex shrink-0 flex-wrap items-center justify-end gap-2">
