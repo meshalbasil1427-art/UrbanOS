@@ -3,20 +3,18 @@ import { useMemo, useState } from 'react'
 import { ConflictOpportunityCard } from '../conflicts/ConflictOpportunityCard'
 import { PROTOTYPE_DISCLAIMER_AR } from '../../lib/displayLabels'
 import { buildConflictOpportunities } from '../../lib/conflictUtils'
+import { useLazyUoiAll } from '../../hooks/useLazyUoiAll'
 import type {
   ProjectGeoResponse,
   ProjectResponse,
   RoadAdjacencyResponse,
   RoadGeoResponse,
-  UOIPairResult,
 } from '../../types/api'
 
 interface ProjectConflictsViewProps {
   geoProjects: ProjectGeoResponse[]
   geoRoads: RoadGeoResponse[]
   projectsById: Map<string, ProjectResponse>
-  uoiPairs: UOIPairResult[]
-  uoiAvailable: boolean
   roadAdjacency: RoadAdjacencyResponse[]
 }
 
@@ -26,23 +24,22 @@ export function ProjectConflictsView({
   geoProjects,
   geoRoads,
   projectsById,
-  uoiPairs,
-  uoiAvailable,
   roadAdjacency,
 }: ProjectConflictsViewProps) {
   const [filter, setFilter] = useState<FilterMode>('all')
+  const uoi = useLazyUoiAll(true)
 
   const { opportunities, sourceLabel, sourceMode } = useMemo(
     () =>
       buildConflictOpportunities({
-        uoiAvailable,
-        uoiPairs,
+        uoiAvailable: uoi.available,
+        uoiPairs: uoi.pairs,
         geoProjects,
         geoRoads,
         projectsById,
         roadAdjacency,
       }),
-    [uoiAvailable, uoiPairs, geoProjects, geoRoads, projectsById, roadAdjacency],
+    [uoi.available, uoi.pairs, geoProjects, geoRoads, projectsById, roadAdjacency],
   )
 
   const filtered = useMemo(() => {
@@ -74,6 +71,12 @@ export function ProjectConflictsView({
           تعارضات المشاريع — فرص تنسيق للمراجعة بين الجهات على نفس الممر أو ممرات
           متجاورة. هذه الشاشة تعرض إشارات للمراجعة وليست قرارًا تنفيذيًا نهائيًا.
         </p>
+        {uoi.loading ? (
+          <p className="mt-3 text-sm text-slate-400">جارٍ تحليل بيانات التنسيق...</p>
+        ) : null}
+        {uoi.error ? (
+          <p className="mt-3 text-sm text-amber-200">{uoi.error}</p>
+        ) : null}
       </header>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -89,14 +92,14 @@ export function ProjectConflictsView({
         </div>
         {sourceMode === 'uoi' ? (
           <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 p-4">
-            <p className="text-sm text-amber-200/80">فرص UOI قوية (≥70)</p>
+            <p className="text-sm text-amber-200/80">فرص تنسيق مرتفعة (≥70)</p>
             <p className="mt-1 text-3xl font-bold tabular-nums text-amber-100">{strongCount}</p>
           </div>
         ) : (
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <p className="text-sm text-slate-500">ملاحظة</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-300">
-              UOI غير متاح — العرض مبني على مطابقة أولية من بيانات المشاريع والطرق
+              بيانات التنسيق التفصيلية غير متاحة — العرض مبني على مطابقة أولية من بيانات المشاريع والطرق
               المحمّلة.
             </p>
           </div>
@@ -108,8 +111,8 @@ export function ProjectConflictsView({
           {(
             [
               ['all', 'كل الفرص'],
-              ['strong', 'UOI قوي (≥70)'],
-              ['high', 'UOI متوسط فأعلى (≥50)'],
+              ['strong', 'تنسيق مرتفع (≥70)'],
+              ['high', 'تنسيق متوسط فأعلى (≥50)'],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -136,7 +139,7 @@ export function ProjectConflictsView({
             </p>
             <p className="mt-2 text-sm text-slate-500">
               {sourceMode === 'uoi'
-                ? 'لم تُرجع نتائج UOI أزواجًا تستحق العرض ضمن عوامل التصفية المحددة.'
+                ? 'لم تُرجع نتائج التنسيق أزواجًا تستحق العرض ضمن عوامل التصفية المحددة.'
                 : 'لم تُكتشف مطابقات أولية بين مشاريع على نفس الطريق أو طرق مجاورة بفترات متداخلة.'}
             </p>
           </div>

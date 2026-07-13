@@ -69,10 +69,10 @@ export function DistrictLayer({
             key={`${district.district_name}-${polyIndex}`}
             paths={paths}
             fillColor={DISTRICT_COLOR}
-            fillOpacity={selected ? 0.18 : 0.08}
+            fillOpacity={selected ? 0.16 : 0.05}
             strokeColor={selected ? SELECTION_HIGHLIGHT : DISTRICT_STROKE}
-            strokeOpacity={selected ? 0.9 : 0.45}
-            strokeWeight={selected ? 2.5 : 1.25}
+            strokeOpacity={selected ? 0.95 : 0.55}
+            strokeWeight={selected ? 2.25 : 1.25}
             clickable
             zIndex={selected ? 8 : 2}
             onClick={() => onSelect(district)}

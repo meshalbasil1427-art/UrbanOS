@@ -1,9 +1,10 @@
 import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
-  MAP_DERIVED_POSITION_NOTE_AR,
+  facilityNameLabelAr,
   facilityTypeLabelAr,
 } from '../../lib/displayLabels'
+import { facilityTooltipAr } from '../../lib/mapCopy'
 import type { FacilityGeoResponse } from '../../types/api'
 
 interface FacilityLayerProps {
@@ -17,6 +18,14 @@ interface FacilityLayerProps {
 
 const SENSITIVE_TYPES = new Set(['hospital', 'school', 'fire_station', 'police'])
 
+const GLYPH: Record<string, string> = {
+  hospital: '+',
+  school: 'م',
+  mosque: 'ج',
+  fire_station: 'إ',
+  police: 'ش',
+}
+
 export function FacilityLayer({
   facilities,
   visible,
@@ -25,9 +34,7 @@ export function FacilityLayer({
   dimUnrelated = false,
   onSelect,
 }: FacilityLayerProps) {
-  if (!visible) {
-    return null
-  }
+  if (!visible) return null
 
   return (
     <>
@@ -38,11 +45,10 @@ export function FacilityLayer({
           emphasizedFacilityIds.has(facility.facility_id)
         const isDimmed = dimUnrelated && emphasizedFacilityIds && !isEmphasized
         const sensitive = SENSITIVE_TYPES.has(facility.facility_type ?? '')
-        const title = [
-          facility.facility_name,
-          facilityTypeLabelAr(facility.facility_type),
-          MAP_DERIVED_POSITION_NOTE_AR,
-        ].join(' — ')
+        const name = facilityNameLabelAr(facility.facility_name)
+        const type = facilityTypeLabelAr(facility.facility_type)
+        const title = facilityTooltipAr(name, type)
+        const glyph = GLYPH[facility.facility_type ?? ''] ?? '•'
 
         return (
           <AdvancedMarker
@@ -52,14 +58,16 @@ export function FacilityLayer({
               lng: facility.location.lng,
             }}
             title={title}
-            zIndex={isSelected ? 50 : sensitive ? 38 : 32}
+            zIndex={isSelected ? 55 : sensitive ? 42 : 35}
             onClick={() => onSelect(facility)}
           >
             <button
               type="button"
               aria-label={title}
               className={`map-gmarker map-gmarker--facility ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${sensitive ? 'is-sensitive' : ''}`}
-            />
+            >
+              {glyph}
+            </button>
           </AdvancedMarker>
         )
       })}

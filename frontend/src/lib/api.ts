@@ -11,6 +11,7 @@ import type {
   TrafficRecordResponse,
   UIIAllResponse,
   UOIAllResponse,
+  UOICandidatesResponse,
   URIAllResponse,
 } from '../types/api'
 
@@ -100,6 +101,35 @@ export function fetchUiiAll(): Promise<UIIAllResponse> {
 
 export function fetchUoiAll(): Promise<UOIAllResponse> {
   return fetchJson<UOIAllResponse>('/api/uoi/all')
+}
+
+export function fetchUoiCandidates(
+  projectId: string,
+  topN = 5,
+  signal?: AbortSignal,
+): Promise<UOICandidatesResponse> {
+  const path = `/api/uoi/project/${encodeURIComponent(projectId)}/candidates?top_n=${topN}`
+  const url = buildUrl(path)
+  return fetch(url, signal ? { signal } : undefined)
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new ApiError(
+          `تعذر تنفيذ الطلب عبر خدمة منصة راصد (${response.status}).`,
+          response.status,
+          path,
+        )
+      }
+      return response.json() as Promise<UOICandidatesResponse>
+    })
+    .catch((error: unknown) => {
+      if (error instanceof ApiError) throw error
+      if (error instanceof DOMException && error.name === 'AbortError') throw error
+      throw new ApiError(
+        'تعذر الاتصال بخدمة منصة راصد. تحقق من تشغيل الخدمة ثم أعد المحاولة.',
+        undefined,
+        path,
+      )
+    })
 }
 
 export function fetchProjects(): Promise<ProjectResponse[]> {

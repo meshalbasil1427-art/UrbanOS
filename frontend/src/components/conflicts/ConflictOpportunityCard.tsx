@@ -11,7 +11,6 @@ function ProjectColumn({
     <div className="min-w-0 flex-1 rounded-xl border border-slate-700/70 bg-slate-950/50 p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-2 text-base font-bold text-slate-100">{side.typeLabelAr}</p>
-      <p className="mt-1 font-mono text-xs text-slate-500">{side.projectId}</p>
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex justify-between gap-3">
           <dt className="text-slate-500">الجهة</dt>
@@ -49,7 +48,7 @@ export function ConflictOpportunityCard({
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-amber-800/30 bg-amber-950/15 px-5 py-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-amber-300/90">
-            {isUoi ? 'فرصة تنسيق — UOI' : 'مطابقة أولية للمراجعة'}
+            {isUoi ? 'فرصة تنسيق بين المشاريع' : 'مطابقة أولية للمراجعة'}
           </p>
           <h3 className="mt-1 text-xl font-bold text-slate-50">{opportunity.roadNameAr}</h3>
           <p className="mt-1 text-sm text-slate-400">{opportunity.roadContextAr}</p>
@@ -58,7 +57,7 @@ export function ConflictOpportunityCard({
           <div
             className={`shrink-0 rounded-xl border px-4 py-3 text-center ${uoiScoreStyle(opportunity.uoiScore)}`}
           >
-            <p className="text-xs font-medium opacity-80">UOI</p>
+            <p className="text-xs font-medium opacity-80">درجة فرصة التنسيق</p>
             <p className="text-3xl font-bold tabular-nums">{opportunity.uoiScore}</p>
             {opportunity.uoiBandAr ? (
               <p className="mt-0.5 text-xs font-semibold">{opportunity.uoiBandAr}</p>

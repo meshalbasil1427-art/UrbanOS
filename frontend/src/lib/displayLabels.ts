@@ -26,7 +26,7 @@ export const MAP_BEFORE_YOU_DIG_CTA_AR = 'قبل أن تحفر'
 export const MAP_BEFORE_YOU_DIG_NEXT_AR = 'بدء فحص مشروع افتراضي'
 
 export const MAP_BEFORE_YOU_DIG_NEXT_HINT_AR =
-  'الخطوة التالية (الفصل 10) — غير مفعّلة في هذه المرحلة.'
+  'سيُفعّل فحص المشروع الافتراضي في المرحلة التالية.'
 
 export const MAP_ROAD_EMPTY_SPATIAL_AR =
   'لا تتوفر مشاريع أو مرافق مرتبطة بهذا الطريق في نطاق النموذج الحالي.'
@@ -34,6 +34,20 @@ export const MAP_ROAD_EMPTY_SPATIAL_AR =
 export const APPROXIMATE_POSITION_BADGE_AR = 'تموضع تقريبي'
 
 export const PROTOTYPE_DATA_BADGE_AR = 'بيانات نموذجية'
+
+export const MAP_PROJECT_POSITION_NOTE_SHORT_AR =
+  'الموقع تقريبي ومشتق من ارتباط المشروع بالطريق.'
+
+export const MAP_BEFORE_YOU_DIG_NEED_ROAD_AR =
+  'اختر طريقًا أولًا لبدء فحص مشروع افتراضي.'
+
+export const MAP_EMPTY_SELECTION_AR = 'اختر طريقًا أو مشروعًا للبدء'
+
+export const MAP_MODEL_BADGE_UNTIL_AR = 'بيانات النموذج حتى 15 يونيو 2025'
+
+export const MAP_REASONS_TITLE_AR = 'أسباب التوصية'
+export const MAP_IMPACT_LEVEL_LABEL_AR = 'مستوى أثر المشروع'
+export const MAP_ROAD_INFO_TITLE_AR = 'معلومات الطريق'
 
 /** Retained for legacy screens outside the active map experience. */
 export const MAP_TRUST_DISCLAIMER_AR = MAP_OSM_GEOMETRY_TRUST_AR
@@ -84,6 +98,49 @@ export function modelReferenceDateLabelAr(isoDate: string): string {
   return `تاريخ مرجع بيانات النموذج: ${formatModelReferenceDateAr(isoDate)}`
 }
 
+export function modelDataUntilBadgeAr(isoDate = '2025-06-15'): string {
+  return `بيانات النموذج حتى ${formatModelReferenceDateAr(isoDate)}`
+}
+
+/** Calendar-day duration between ISO dates inclusive of start, exclusive of end+1 via UTC day math. */
+export function projectDurationDays(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): number | null {
+  if (!start || !end) return null
+  const startMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start.trim())
+  const endMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(end.trim())
+  if (!startMatch || !endMatch) return null
+  const startUtc = Date.UTC(
+    Number(startMatch[1]),
+    Number(startMatch[2]) - 1,
+    Number(startMatch[3]),
+  )
+  const endUtc = Date.UTC(
+    Number(endMatch[1]),
+    Number(endMatch[2]) - 1,
+    Number(endMatch[3]),
+  )
+  const days = Math.round((endUtc - startUtc) / 86_400_000)
+  return Number.isFinite(days) ? Math.abs(days) : null
+}
+
+export function formatProjectScheduleAr(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): { startLabel: string; endLabel: string; durationLabel: string } {
+  const startLabel = start
+    ? `تاريخ البدء: ${formatModelReferenceDateAr(start)}`
+    : `تاريخ البدء: ${unavailableLabel()}`
+  const endLabel = end
+    ? `تاريخ الانتهاء: ${formatModelReferenceDateAr(end)}`
+    : `تاريخ الانتهاء: ${unavailableLabel()}`
+  const days = projectDurationDays(start, end)
+  const durationLabel =
+    days != null ? `المدة: ${days} يومًا` : `المدة: ${unavailableLabel()}`
+  return { startLabel, endLabel, durationLabel }
+}
+
 export const PHASED_JOURNEY_NOTE_AR =
   'سيتم بناء رحلة منصة راصد على مراحل: ملف الشارع، الخط الزمني، التعارضات، أثر المشروع، ثم الخريطة.'
 
@@ -112,7 +169,7 @@ export const UOI_BAND_AR: Record<string, string> = {
 }
 
 const ROAD_NAME_AR: Record<string, string> = {
-  'King Salman Road (North Section)': 'طريق الملك سلمان (القسم الشمالي)',
+  'King Salman Road (North Section)': 'طريق الملك سلمان — القسم الشمالي',
   'King Salman Road': 'طريق الملك سلمان',
   'King Fahd Road': 'طريق الملك فهد',
   'King Khalid Road': 'طريق الملك خالد',
@@ -148,7 +205,7 @@ const DISTRICT_AR: Record<string, string> = {
 
 const PROJECT_TYPE_AR: Record<string, string> = {
   road_resurfacing: 'إعادة سفلتة الطريق',
-  pipeline_replacement: 'استبدال خطوط مياه',
+  pipeline_replacement: 'استبدال خطوط المياه',
   fiber_installation: 'تمديدات ألياف بصرية',
   electrical_maintenance: 'صيانة شبكة كهرباء',
   main_line_repair: 'إصلاح خط رئيسي',
@@ -169,7 +226,7 @@ const PROJECT_TYPE_AR: Record<string, string> = {
   hydrant_installation: 'تركيب صنابير الحريق',
   leak_detection: 'كشف تسربات',
   speed_bump_installation: 'تركيب مطبات',
-  median_landscaping: 'تنسيق الوسط',
+  median_landscaping: 'تنسيق الجزيرة الوسطية',
   '5g_tower_installation': 'تركيب أبراج الجيل الخامس',
 }
 
@@ -206,6 +263,9 @@ export function roadNameLabelAr(roadName: string | null | undefined): string {
   if (ROAD_NAME_AR[roadName]) return ROAD_NAME_AR[roadName]
 
   const normalized = roadName.toLowerCase()
+  if (normalized.includes('king salman') && normalized.includes('north')) {
+    return 'طريق الملك سلمان — القسم الشمالي'
+  }
   if (normalized.includes('king salman')) return 'طريق الملك سلمان'
   if (normalized.includes('king fahd')) return 'طريق الملك فهد'
   if (normalized.includes('anas') && normalized.includes('malik')) return 'طريق أنس بن مالك'
@@ -276,9 +336,37 @@ const FACILITY_TYPE_AR: Record<string, string> = {
   police: 'مركز شرطة',
 }
 
+const FACILITY_NAME_AR: Record<string, string> = {
+  'King Salman Medical Complex': 'مجمّع الملك سلمان الطبي',
+  'Al Narjis Fire Station 3': 'مركز إطفاء النرجس 3',
+  'Al Malqa Fire Station 12': 'مركز إطفاء الملقا 12',
+  'North Riyadh Police Station': 'مركز شرطة شمال الرياض',
+  'Al Sahafa Mosque': 'مسجد الصحافة',
+  'Al Sahafa International School': 'مدرسة الصحافة الدولية',
+  'Prince Mohammed Health Center': 'مركز الأمير محمد الصحي',
+  'Al Yasmin Fire Unit': 'وحدة إطفاء الياسمين',
+  'Al Rabie Community Mosque': 'مسجد الربيع المجتمعي',
+  'Al Rabie Civil Defense Unit': 'وحدة الدفاع المدني بالربيع',
+  'Hittin Police Outpost': 'نقطة شرطة حطين',
+  'Hittin Secondary School': 'ثانوية حطين',
+  'Al Aqiq Neighborhood Mosque': 'مسجد حي العقيق',
+  'Imam Saud Medical Clinic': 'عيادة الإمام سعود الطبية',
+  'Al Narjis Emergency Care Annex': 'ملحق رعاية الطوارئ بالنرجس',
+  'Northern Ring Emergency Center': 'مركز طوارئ الدائري الشمالي',
+  'Ring Road Police Patrol Base': 'قاعدة دوريات شرطة الطريق الدائري',
+  'Al Ghadeer Primary School': 'ابتدائية الغدير',
+  'Al Ghadeer Mosque': 'مسجد الغدير',
+  'Anas bin Malik Health Center': 'مركز أنس بن مالك الصحي',
+}
+
 export function roadTypeLabelAr(roadType: string | null | undefined): string {
   if (!roadType) return unavailableLabel()
   return ROAD_TYPE_AR[roadType] ?? roadType
+}
+
+export function facilityNameLabelAr(name: string | null | undefined): string {
+  if (!name) return unavailableLabel()
+  return FACILITY_NAME_AR[name] ?? name
 }
 
 export function projectStatusLabelAr(status: string | null | undefined): string {

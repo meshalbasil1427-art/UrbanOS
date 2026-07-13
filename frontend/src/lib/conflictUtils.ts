@@ -152,7 +152,7 @@ function buildUoiWhyItMatters(breakdown: UOIPairResult['breakdown']): string {
   }
 
   if (reasons.length === 0) {
-    return 'إشارة UOI إلى فرصة تنسيق تستحق المراجعة بين الجهات المعنية.'
+    return 'إشارة إلى فرصة تنسيق تستحق المراجعة بين الجهات المعنية.'
   }
 
   return reasons.join(' · ')
@@ -346,7 +346,7 @@ export function buildConflictOpportunities(input: {
   if (input.uoiAvailable && input.uoiPairs.length > 0) {
     return {
       opportunities: buildUoiConflictOpportunities(input),
-      sourceLabel: 'نتائج مؤشر UOI — فرص تنسيق بين الجهات',
+      sourceLabel: 'نتائج فرص التنسيق بين الجهات',
       sourceMode: 'uoi',
     }
   }

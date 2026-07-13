@@ -1,5 +1,6 @@
 import {
   agencyLabelAr,
+  projectStatusLabelAr,
   projectTypeLabelAr,
   uiiBandLabelAr,
 } from '../../lib/displayLabels'
@@ -49,12 +50,12 @@ function SelectField({
   onChange: (value: string | null) => void
 }) {
   return (
-    <label className="block min-w-[8rem] flex-1 text-xs text-slate-400">
+    <label className="block min-w-[8rem] flex-1 text-xs text-[var(--urban-text-muted)]">
       <span className="mb-1 block">{label}</span>
       <select
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
-        className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1.5 text-sm text-slate-100"
+        className="w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2 py-1.5 text-sm text-[var(--urban-text)]"
       >
         <option value="">الكل</option>
         {options.map((option) => (
@@ -77,23 +78,24 @@ export function ProjectFilters({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-slate-300">تصفية المشاريع</p>
         {activeCount > 0 ? (
           <button
             type="button"
             onClick={onReset}
-            className="text-[11px] text-sky-300 hover:text-sky-200"
+            className="text-[11px] text-[var(--urban-cyan)] hover:text-[var(--urban-text)]"
           >
             إعادة التصفية ({activeCount})
           </button>
-        ) : null}
+        ) : (
+          <span />
+        )}
       </div>
       <div className="flex flex-wrap gap-2">
         <SelectField
           label="الحالة"
           value={filters.status}
           options={options.statuses}
-          formatOption={(value) => value}
+          formatOption={(value) => projectStatusLabelAr(value)}
           onChange={(status) => onChange({ ...filters, status })}
         />
         <SelectField
@@ -111,7 +113,7 @@ export function ProjectFilters({
           onChange={(agency) => onChange({ ...filters, agency })}
         />
         <SelectField
-          label="نطاق UII"
+          label="مستوى أثر المشروع"
           value={filters.uiiBand}
           options={[...UII_BAND_ORDER]}
           formatOption={uiiBandLabelAr}

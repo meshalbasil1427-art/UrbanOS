@@ -10,7 +10,6 @@ import {
   fetchRoads,
   fetchTraffic,
   fetchUiiAll,
-  fetchUoiAll,
   fetchUriAll,
 } from '../lib/api'
 import type {
@@ -86,9 +85,9 @@ export function useMapData(): MapDataState {
   const [complaintsAvailable, setComplaintsAvailable] = useState(false)
   const [roadsById, setRoadsById] = useState<Map<string, RoadResponse>>(() => new Map())
   const [roadsAvailable, setRoadsAvailable] = useState(false)
-  const [uoiPairs, setUoiPairs] = useState<UOIPairResult[]>([])
-  const [uoiAvailable, setUoiAvailable] = useState(false)
-  const [uoiLoading, setUoiLoading] = useState(true)
+  const [uoiPairs] = useState<UOIPairResult[]>([])
+  const [uoiAvailable] = useState(false)
+  const [uoiLoading] = useState(false)
   const [roadAdjacency, setRoadAdjacency] = useState<RoadAdjacencyResponse[]>([])
   const [roadAdjacencyAvailable, setRoadAdjacencyAvailable] = useState(false)
   const [trafficByRoadId, setTrafficByRoadId] = useState<Map<string, TrafficRecordResponse[]>>(
@@ -103,11 +102,10 @@ export function useMapData(): MapDataState {
   const load = useCallback(async () => {
     setLoading(true)
     setGeoLoading(true)
-    setUoiLoading(true)
     setGeoError(null)
     setErrors([])
 
-    let pending = 10
+    let pending = 9
 
     const finishOne = () => {
       pending -= 1
@@ -136,7 +134,7 @@ export function useMapData(): MapDataState {
         setUriByRoadId(new Map(result.results.map((item) => [item.road_id, item])))
       })
       .catch((error: unknown) => {
-        setErrors((prev) => appendError(prev, errorMessage(error, 'URI scores')))
+        setErrors((prev) => appendError(prev, errorMessage(error, 'موثوقية الطرق')))
       })
       .finally(finishOne)
 
@@ -147,7 +145,7 @@ export function useMapData(): MapDataState {
         )
       })
       .catch((error: unknown) => {
-        setErrors((prev) => appendError(prev, errorMessage(error, 'UII scores')))
+        setErrors((prev) => appendError(prev, errorMessage(error, 'أثر المشاريع')))
       })
       .finally(finishOne)
 
@@ -203,20 +201,6 @@ export function useMapData(): MapDataState {
         setErrors((prev) => appendError(prev, errorMessage(error, 'Roads')))
       })
       .finally(finishOne)
-
-    void fetchUoiAll()
-      .then((result) => {
-        setUoiPairs(result.results)
-        setUoiAvailable(true)
-      })
-      .catch((error: unknown) => {
-        setUoiAvailable(false)
-        setErrors((prev) => appendError(prev, errorMessage(error, 'UOI scores')))
-      })
-      .finally(() => {
-        setUoiLoading(false)
-        finishOne()
-      })
 
     void fetchRoadAdjacency()
       .then((result) => {

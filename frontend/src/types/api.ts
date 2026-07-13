@@ -123,6 +123,13 @@ export interface UOIPairResult {
   explanation_notes: string[]
 }
 
+export interface UOICandidatesResponse {
+  project_id: string
+  candidates: UOIPairResult[]
+  count: number
+  calculated_at: string
+}
+
 export interface UOIAllResponse {
   results: UOIPairResult[]
   pairs_evaluated: number

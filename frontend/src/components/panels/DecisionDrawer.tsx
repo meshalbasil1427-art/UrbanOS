@@ -1,0 +1,657 @@
+import {
+  MAP_BEFORE_YOU_DIG_CTA_AR,
+  MAP_PROJECT_POSITION_NOTE_SHORT_AR,
+  agencyLabelAr,
+  districtLabelAr,
+  facilityNameLabelAr,
+  facilityTypeLabelAr,
+  formatProjectScheduleAr,
+  projectStatusLabelAr,
+  projectTypeLabelAr,
+  roadNameLabelAr,
+  roadTypeLabelAr,
+} from '../../lib/displayLabels'
+import {
+  decisionExplanationAr,
+  decisionFlagLabelAr,
+  municipalRecommendation,
+  roadProposedActionAr,
+} from '../../lib/decisionLabels'
+import {
+  AFFECTED_FACILITIES_TITLE_AR,
+  COORDINATE_TOGETHER_TITLE_AR,
+  COORDINATION_REASON_SHORT_AR,
+  INDEX_UII_TECHNICAL_AR,
+  INDEX_UOI_TECHNICAL_AR,
+  INDEX_URI_TECHNICAL_AR,
+  PROJECT_IMPACT_LABEL_AR,
+  PROJECTS_ON_ROAD_TITLE_AR,
+  PROPOSED_ACTION_TITLE_AR,
+  REQUIRED_ACTION_TITLE_AR,
+  ROAD_STATUS_TITLE_AR,
+  RECOMMENDATION_REASONS_TITLE_AR,
+  WHY_RECOMMENDATION_TITLE_AR,
+  coordinationOpportunityTitleAr,
+  formatCoordinationDegreeAr,
+  formatProjectImpactAr,
+  formatProjectImpactStatusLineAr,
+  formatRoadReliabilityAr,
+  formatRoadReliabilityStatusLineAr,
+  projectDisplayNameAr,
+  resolveProjectDisplayName,
+} from '../../lib/mapCopy'
+import { flagBadgeClass } from '../../lib/mapStyles'
+import { TechnicalDetails } from '../ui/TechnicalDetails'
+import type {
+  FacilityGeoResponse,
+  FacilityResponse,
+  MapSelection,
+  ProjectDecisionInsight,
+  ProjectGeoResponse,
+  ProjectResponse,
+  RoadDecisionInsight,
+  RoadGeoResponse,
+  UIIResult,
+  UOIPairResult,
+  URIResult,
+} from '../../types/api'
+
+interface DecisionDrawerProps {
+  selection: MapSelection | null
+  uriByRoadId: Map<string, URIResult>
+  uiiByProjectId: Map<string, UIIResult>
+  projectsById: Map<string, ProjectResponse>
+  facilitiesById: Map<string, FacilityResponse>
+  roadLookup: Map<string, RoadGeoResponse>
+  relatedProjects: ProjectGeoResponse[]
+  relatedFacilities: FacilityGeoResponse[]
+  projectDecision: ProjectDecisionInsight | null
+  projectDecisionLoading: boolean
+  projectDecisionError: string | null
+  roadDecision: RoadDecisionInsight | null
+  roadDecisionLoading: boolean
+  roadDecisionError: string | null
+  opportunities: UOIPairResult[]
+  uoiLoading: boolean
+  onBeforeYouDig: () => void
+  onClose: () => void
+  onSelectProject: (project: ProjectGeoResponse) => void
+}
+
+function ReasonList({
+  flags,
+  primaryFlag,
+  loading,
+  error,
+  uiiScore,
+  uriScore,
+}: {
+  flags: { flag_type: string; triggered: boolean; explanation: string }[]
+  primaryFlag?: string
+  loading: boolean
+  error: string | null
+  uiiScore?: number
+  uriScore?: number
+}) {
+  if (loading) {
+    return <p className="text-sm text-[var(--urban-text-muted)]">جارٍ تحليل بيانات الطريق...</p>
+  }
+  if (error) {
+    return (
+      <p className="text-sm text-[var(--urban-warning)]">
+        أسباب التوصية غير متوفرة حاليًا. التفاصيل الأساسية متاحة.
+      </p>
+    )
+  }
+
+  const triggered = flags.filter((flag) => flag.triggered)
+  if (triggered.length === 0 && !primaryFlag) {
+    return (
+      <p className="text-sm text-[var(--urban-text-muted)]">
+        لا توجد أسباب إضافية.
+      </p>
+    )
+  }
+
+  const items =
+    triggered.length > 0
+      ? triggered
+      : primaryFlag
+        ? [{ flag_type: primaryFlag, triggered: true, explanation: '' }]
+        : []
+
+  return (
+    <div className="space-y-2">
+      {items.map((flag) => {
+        const explanation = decisionExplanationAr(flag.flag_type, flag.explanation, {
+          uriScore,
+          uiiScore,
+        })
+        return (
+          <div
+            key={flag.flag_type}
+            className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2.5"
+          >
+            <span
+              className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${flagBadgeClass(flag.flag_type)}`}
+            >
+              {decisionFlagLabelAr(flag.flag_type)}
+            </span>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--urban-text-muted)]">
+              {explanation}
+            </p>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function OpportunityCard({
+  pair,
+  projectsById,
+  geoProjects,
+}: {
+  pair: UOIPairResult
+  projectsById: Map<string, ProjectResponse>
+  geoProjects: ProjectGeoResponse[]
+}) {
+  const lookup = new Map<string, { project_type?: string | null }>()
+  for (const project of geoProjects) {
+    lookup.set(project.project_id, project)
+  }
+  for (const [id, project] of projectsById) {
+    if (!lookup.has(id)) lookup.set(id, project)
+  }
+  const nameA = resolveProjectDisplayName(pair.project_id_a, lookup)
+  const nameB = resolveProjectDisplayName(pair.project_id_b, lookup)
+
+  return (
+    <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+      <p className="text-sm font-bold text-[var(--urban-text)]">
+        {coordinationOpportunityTitleAr(nameA, nameB)}
+      </p>
+      <p className="mt-2 text-sm text-[var(--urban-cyan)]">
+        {formatCoordinationDegreeAr(pair.final_score, pair.band)}
+      </p>
+      <p className="mt-1.5 text-xs text-[var(--urban-text-muted)]">
+        {COORDINATION_REASON_SHORT_AR}
+      </p>
+    </div>
+  )
+}
+
+export function DecisionDrawer({
+  selection,
+  uriByRoadId,
+  uiiByProjectId,
+  projectsById,
+  facilitiesById,
+  roadLookup,
+  relatedProjects,
+  relatedFacilities,
+  projectDecision,
+  projectDecisionLoading,
+  projectDecisionError,
+  roadDecision,
+  roadDecisionLoading,
+  roadDecisionError,
+  opportunities,
+  uoiLoading,
+  onBeforeYouDig,
+  onClose,
+  onSelectProject,
+}: DecisionDrawerProps) {
+  if (!selection) return null
+
+  return (
+    <aside className="decision-drawer">
+      <div className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.24)] px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold text-[var(--urban-cyan)]">
+            {selection.type === 'project'
+              ? 'مشروع مختار'
+              : selection.type === 'road'
+                ? 'طريق مختار'
+                : selection.type === 'facility'
+                  ? 'مرفق مختار'
+                  : 'حي مختار'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-[rgba(64,130,230,0.3)] px-2.5 py-1 text-xs text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
+        >
+          إغلاق
+        </button>
+      </div>
+
+      <div className="decision-drawer__body space-y-4">
+        {selection.type === 'project' ? (
+          <ProjectBody
+            project={selection.project}
+            uii={uiiByProjectId.get(selection.project.project_id)}
+            operational={projectsById.get(selection.project.project_id)}
+            road={roadLookup.get(selection.project.road_id)}
+            uri={uriByRoadId.get(selection.project.road_id)}
+            decision={projectDecision}
+            decisionLoading={projectDecisionLoading}
+            decisionError={projectDecisionError}
+            opportunities={opportunities}
+            uoiLoading={uoiLoading}
+            relatedFacilities={relatedFacilities}
+            relatedProjects={relatedProjects}
+            projectsById={projectsById}
+          />
+        ) : null}
+
+        {selection.type === 'road' ? (
+          <RoadBody
+            road={selection.road}
+            uri={uriByRoadId.get(selection.road.road_id)}
+            decision={roadDecision}
+            decisionLoading={roadDecisionLoading}
+            decisionError={roadDecisionError}
+            relatedProjects={relatedProjects}
+            relatedFacilities={relatedFacilities}
+            opportunities={opportunities}
+            uoiLoading={uoiLoading}
+            projectsById={projectsById}
+            onSelectProject={onSelectProject}
+            onBeforeYouDig={onBeforeYouDig}
+          />
+        ) : null}
+
+        {selection.type === 'facility' ? (
+          <FacilityBody
+            facility={selection.facility}
+            operational={facilitiesById.get(selection.facility.facility_id)}
+            road={roadLookup.get(selection.facility.road_id)}
+            relatedProjects={relatedProjects}
+          />
+        ) : null}
+
+        {selection.type === 'district' ? (
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold">
+              {districtLabelAr(selection.district.district_name)}
+            </h2>
+            <p className="text-sm text-[var(--urban-text-muted)]">
+              حدود مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج.
+            </p>
+          </div>
+        ) : null}
+      </div>
+    </aside>
+  )
+}
+
+function ProjectBody({
+  project,
+  uii,
+  operational,
+  road,
+  uri,
+  decision,
+  decisionLoading,
+  decisionError,
+  opportunities,
+  uoiLoading,
+  relatedFacilities,
+  relatedProjects,
+  projectsById,
+}: {
+  project: ProjectGeoResponse
+  uii?: UIIResult
+  operational?: ProjectResponse
+  road?: RoadGeoResponse
+  uri?: URIResult
+  decision: ProjectDecisionInsight | null
+  decisionLoading: boolean
+  decisionError: string | null
+  opportunities: UOIPairResult[]
+  uoiLoading: boolean
+  relatedFacilities: FacilityGeoResponse[]
+  relatedProjects: ProjectGeoResponse[]
+  projectsById: Map<string, ProjectResponse>
+}) {
+  const schedule = formatProjectScheduleAr(
+    operational?.planned_start,
+    operational?.planned_end,
+  )
+  const topOpportunity = opportunities[0]
+  const recommendation = municipalRecommendation(decision?.primary_flag)
+
+  return (
+    <>
+      <div>
+        <h2 className="text-xl font-bold leading-snug">
+          {projectDisplayNameAr(project.project_type)}
+        </h2>
+        <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
+          {roadNameLabelAr(road?.road_name)}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+        <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+          {REQUIRED_ACTION_TITLE_AR}
+        </p>
+        <p className="mt-1 text-base font-bold text-[var(--urban-text)]">
+          {recommendation}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+          {PROJECT_IMPACT_LABEL_AR}
+        </p>
+        <p className="mt-1 text-sm font-bold text-[var(--urban-text)]">
+          {formatProjectImpactAr(uii?.final_score)}
+        </p>
+        {uii ? (
+          <p className="mt-1 text-xs text-[var(--urban-text-muted)]">
+            {formatProjectImpactStatusLineAr(uii.band)}
+          </p>
+        ) : null}
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+          {ROAD_STATUS_TITLE_AR}
+        </p>
+        <p className="mt-1 text-sm text-[var(--urban-text)]">
+          {formatRoadReliabilityAr(uri?.final_score)}
+        </p>
+        <p className="mt-1 text-sm text-[var(--urban-text-muted)]">
+          {formatRoadReliabilityStatusLineAr(uri?.final_score)}
+        </p>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold">{RECOMMENDATION_REASONS_TITLE_AR}</p>
+        <ReasonList
+          flags={decision?.flags ?? []}
+          primaryFlag={decision?.primary_flag}
+          loading={decisionLoading}
+          error={decisionError}
+          uiiScore={uii?.final_score}
+          uriScore={uri?.final_score}
+        />
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold">أقوى فرصة تنسيق</p>
+        {uoiLoading ? (
+          <p className="text-sm text-[var(--urban-text-muted)]">
+            جاري تحميل فرص التنسيق…
+          </p>
+        ) : topOpportunity ? (
+          <OpportunityCard
+            pair={topOpportunity}
+            projectsById={projectsById}
+            geoProjects={relatedProjects}
+          />
+        ) : (
+          <p className="text-sm text-[var(--urban-text-muted)]">
+            لا توجد فرصة تنسيق مرتفعة مرتجعة لهذا المشروع.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">{AFFECTED_FACILITIES_TITLE_AR}</p>
+        <ul className="mt-2 space-y-1 text-sm text-[var(--urban-text-muted)]">
+          {relatedFacilities.length === 0 ? (
+            <li>لا توجد مرافق متأثرة في النطاق الحالي.</li>
+          ) : (
+            relatedFacilities.map((facility) => (
+              <li key={facility.facility_id}>
+                {facilityNameLabelAr(facility.facility_name)} ·{' '}
+                {facilityTypeLabelAr(facility.facility_type)}
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+
+      <dl className="space-y-1.5 text-sm">
+        <p className="text-sm font-semibold text-[var(--urban-text)]">
+          تفاصيل المشروع
+        </p>
+        <div className="flex justify-between gap-3">
+          <dt className="text-[var(--urban-text-muted)]">الجهة</dt>
+          <dd>
+            {agencyLabelAr(operational?.agency ?? null, project.project_type)}
+          </dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-[var(--urban-text-muted)]">الحالة</dt>
+          <dd>{projectStatusLabelAr(project.status)}</dd>
+        </div>
+        <div className="text-[var(--urban-text-muted)]">{schedule.startLabel}</div>
+        <div className="text-[var(--urban-text-muted)]">{schedule.endLabel}</div>
+        <div className="text-[var(--urban-text-muted)]">{schedule.durationLabel}</div>
+      </dl>
+
+      <p className="text-xs leading-relaxed text-[var(--urban-text-muted)]">
+        {MAP_PROJECT_POSITION_NOTE_SHORT_AR}
+      </p>
+
+      <TechnicalDetails>
+        <p>المرجع الداخلي للمشروع: {project.project_id}</p>
+        <p>المرجع الداخلي للطريق: {project.road_id}</p>
+        {decision?.primary_flag ? (
+          <p>مفتاح التوصية: {decision.primary_flag}</p>
+        ) : null}
+        <p>{INDEX_UII_TECHNICAL_AR}</p>
+        <p>{INDEX_URI_TECHNICAL_AR}</p>
+        <p>{INDEX_UOI_TECHNICAL_AR}</p>
+      </TechnicalDetails>
+    </>
+  )
+}
+
+function RoadBody({
+  road,
+  uri,
+  decision,
+  decisionLoading,
+  decisionError,
+  relatedProjects,
+  relatedFacilities,
+  opportunities,
+  uoiLoading,
+  projectsById,
+  onSelectProject,
+  onBeforeYouDig,
+}: {
+  road: RoadGeoResponse
+  uri?: URIResult
+  decision: RoadDecisionInsight | null
+  decisionLoading: boolean
+  decisionError: string | null
+  relatedProjects: ProjectGeoResponse[]
+  relatedFacilities: FacilityGeoResponse[]
+  opportunities: UOIPairResult[]
+  uoiLoading: boolean
+  projectsById: Map<string, ProjectResponse>
+  onSelectProject: (project: ProjectGeoResponse) => void
+  onBeforeYouDig: () => void
+}) {
+  return (
+    <>
+      <div>
+        <h2 className="text-xl font-bold">{roadNameLabelAr(road.road_name)}</h2>
+        <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
+          {districtLabelAr(road.district)} · {roadTypeLabelAr(road.road_type)}
+        </p>
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">{ROAD_STATUS_TITLE_AR}</p>
+        <p className="mt-1 text-sm text-[var(--urban-text)]">
+          {formatRoadReliabilityAr(uri?.final_score)}
+        </p>
+        <p className="mt-1 text-sm text-[var(--urban-text-muted)]">
+          {formatRoadReliabilityStatusLineAr(uri?.final_score)}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+        <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+          {PROPOSED_ACTION_TITLE_AR}
+        </p>
+        <p className="mt-1 text-base font-bold text-[var(--urban-text)]">
+          {roadProposedActionAr(decision?.primary_flag)}
+        </p>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold">{WHY_RECOMMENDATION_TITLE_AR}</p>
+        <ReasonList
+          flags={decision?.flags ?? []}
+          primaryFlag={decision?.primary_flag}
+          loading={decisionLoading}
+          error={decisionError}
+          uriScore={uri?.final_score}
+        />
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">
+          {PROJECTS_ON_ROAD_TITLE_AR} ({relatedProjects.length})
+        </p>
+        <ul className="mt-2 space-y-1">
+          {relatedProjects.length === 0 ? (
+            <li className="text-sm text-[var(--urban-text-muted)]">
+              لا توجد مشاريع قائمة على هذا الطريق.
+            </li>
+          ) : (
+            relatedProjects.map((project) => (
+              <li key={project.project_id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectProject(project)}
+                  className="w-full rounded-lg border border-[rgba(64,130,230,0.28)] px-2.5 py-1.5 text-right text-sm text-[var(--urban-text)] hover:border-[rgba(75,212,255,0.45)]"
+                >
+                  {projectTypeLabelAr(project.project_type)}
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+
+      <div>
+        <p className="text-sm font-semibold">
+          {AFFECTED_FACILITIES_TITLE_AR} ({relatedFacilities.length})
+        </p>
+        <ul className="mt-2 space-y-1 text-sm text-[var(--urban-text-muted)]">
+          {relatedFacilities.length === 0 ? (
+            <li>لا توجد مرافق متأثرة في النطاق الحالي.</li>
+          ) : (
+            relatedFacilities.map((facility) => (
+              <li key={facility.facility_id}>
+                {facilityNameLabelAr(facility.facility_name)}
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+
+      <div>
+        <p className="mb-2 text-sm font-semibold">{COORDINATE_TOGETHER_TITLE_AR}</p>
+        {uoiLoading ? (
+          <p className="text-sm text-[var(--urban-text-muted)]">
+            جاري تحميل فرص التنسيق…
+          </p>
+        ) : opportunities.length === 0 ? (
+          <p className="text-sm text-[var(--urban-text-muted)]">
+            لا توجد فرص تنسيق مرتفعة مرتجعة حاليًا.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {opportunities.slice(0, 4).map((pair) => (
+              <OpportunityCard
+                key={`${pair.project_id_a}-${pair.project_id_b}`}
+                pair={pair}
+                projectsById={projectsById}
+                geoProjects={relatedProjects}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button type="button" className="urban-cta" onClick={onBeforeYouDig}>
+        {MAP_BEFORE_YOU_DIG_CTA_AR}
+      </button>
+
+      <TechnicalDetails>
+        <p>المرجع الداخلي للطريق: {road.road_id}</p>
+        {decision?.primary_flag ? (
+          <p>مفتاح التوصية: {decision.primary_flag}</p>
+        ) : null}
+        {opportunities.slice(0, 4).map((pair) => (
+          <p key={`${pair.project_id_a}-${pair.project_id_b}`}>
+            مرجع فرصة التنسيق: {pair.project_id_a} · {pair.project_id_b}
+          </p>
+        ))}
+        <p>{INDEX_URI_TECHNICAL_AR}</p>
+        <p>{INDEX_UOI_TECHNICAL_AR}</p>
+      </TechnicalDetails>
+    </>
+  )
+}
+
+function FacilityBody({
+  facility,
+  operational,
+  road,
+  relatedProjects,
+}: {
+  facility: FacilityGeoResponse
+  operational?: FacilityResponse
+  road?: RoadGeoResponse
+  relatedProjects: ProjectGeoResponse[]
+}) {
+  return (
+    <div className="space-y-3">
+      <h2 className="text-xl font-bold">
+        {facilityNameLabelAr(facility.facility_name)}
+      </h2>
+      <p className="text-sm">{facilityTypeLabelAr(facility.facility_type)}</p>
+      <p className="text-sm text-[var(--urban-text-muted)]">
+        الطريق المرتبط: {roadNameLabelAr(road?.road_name)}
+      </p>
+      <div>
+        <p className="text-sm font-semibold">المشاريع القريبة أو المؤثرة</p>
+        <ul className="mt-2 space-y-1 text-sm text-[var(--urban-text-muted)]">
+          {relatedProjects.length === 0 ? (
+            <li>لا توجد مشاريع مؤثرة مرتبطة بهذا المرفق في النطاق الحالي.</li>
+          ) : (
+            relatedProjects.map((project) => (
+              <li key={project.project_id}>
+                {projectDisplayNameAr(project.project_type)}
+              </li>
+            ))
+          )}
+        </ul>
+      </div>
+      {operational?.distance_m != null ? (
+        <p className="text-sm text-[var(--urban-text-muted)]">
+          المسافة النموذجية: {operational.distance_m} م
+        </p>
+      ) : null}
+      <p className="text-xs text-[var(--urban-text-muted)]">
+        {MAP_PROJECT_POSITION_NOTE_SHORT_AR}
+      </p>
+      <TechnicalDetails>
+        <p>المرجع الداخلي للمرفق: {facility.facility_id}</p>
+        <p>المرجع الداخلي للطريق: {facility.road_id}</p>
+      </TechnicalDetails>
+    </div>
+  )
+}

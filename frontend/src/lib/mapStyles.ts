@@ -1,19 +1,19 @@
-/** URI band colors — keys match backend band strings exactly. */
+/** URI severity accents for badges — roads themselves use the blue command palette. */
 export const URI_BAND_COLORS: Record<string, string> = {
-  Critical: '#ef4444',
-  Poor: '#f97316',
-  Fair: '#eab308',
-  Good: '#22c55e',
-  Excellent: '#06b6d4',
+  Critical: '#ff5b68',
+  Poor: '#ffb347',
+  Fair: '#47a7ff',
+  Good: '#38d996',
+  Excellent: '#4bd4ff',
 }
 
-/** UII band colors — keys match backend band strings exactly. */
+/** UII band accent colors for chips — markers stay blue. */
 export const UII_BAND_COLORS: Record<string, string> = {
-  Low: '#94a3b8',
-  Moderate: '#eab308',
-  High: '#f97316',
-  Severe: '#ef4444',
-  Critical: '#b91c1c',
+  Low: '#90a7c7',
+  Moderate: '#47a7ff',
+  High: '#ffb347',
+  Severe: '#ff5b68',
+  Critical: '#ff5b68',
 }
 
 export const URI_BAND_ORDER = [
@@ -32,26 +32,46 @@ export const UII_BAND_ORDER = [
   'Critical',
 ] as const
 
-export const NEUTRAL_ROAD_COLOR = '#64748b'
-export const NEUTRAL_PROJECT_COLOR = '#64748b'
-export const SELECTION_GLOW = 'rgba(248, 250, 252, 0.45)'
-export const FACILITY_COLOR = '#64748b'
-export const FACILITY_STROKE = '#334155'
-export const DISTRICT_COLOR = '#94a3b8'
-export const DISTRICT_STROKE = '#475569'
-export const SELECTION_HIGHLIGHT = '#f8fafc'
+export const ROAD_DEFAULT_COLOR = 'rgba(71, 167, 255, 0.55)'
+export const ROAD_SELECTED_COLOR = '#4bd4ff'
+export const ROAD_HOVER_COLOR = '#47a7ff'
+export const NEUTRAL_ROAD_COLOR = ROAD_DEFAULT_COLOR
+export const NEUTRAL_PROJECT_COLOR = '#2388ff'
+export const SELECTION_GLOW = 'rgba(75, 212, 255, 0.45)'
+export const FACILITY_COLOR = '#2388ff'
+export const FACILITY_STROKE = '#4bd4ff'
+export const DISTRICT_COLOR = 'rgba(35, 136, 255, 0.08)'
+export const DISTRICT_STROKE = 'rgba(71, 167, 255, 0.55)'
+export const SELECTION_HIGHLIGHT = '#4bd4ff'
 
 export function isElevatedUiiBand(band: string | undefined): boolean {
   return band === 'High' || band === 'Severe' || band === 'Critical'
+}
+
+export function isSevereUiiBand(band: string | undefined): boolean {
+  return band === 'Severe' || band === 'Critical'
+}
+
+export function isPriorityUriBand(band: string | undefined): boolean {
+  return band === 'Critical' || band === 'Poor'
 }
 
 export function roadLineWeight(
   isSelected: boolean,
   isHovered: boolean,
 ): number {
-  if (isSelected) return 10
-  if (isHovered) return 8
-  return 7
+  if (isSelected) return 9
+  if (isHovered) return 6
+  return 4.5
+}
+
+export function roadStrokeColor(
+  isSelected: boolean,
+  isHovered: boolean,
+): string {
+  if (isSelected) return ROAD_SELECTED_COLOR
+  if (isHovered) return ROAD_HOVER_COLOR
+  return ROAD_DEFAULT_COLOR
 }
 
 export function projectMarkerRadius(
@@ -80,41 +100,42 @@ export function projectMarkerFillOpacity(band: string | undefined): number {
 }
 
 export function uriBandColor(band: string | undefined): string {
-  if (!band) return NEUTRAL_ROAD_COLOR
-  return URI_BAND_COLORS[band] ?? NEUTRAL_ROAD_COLOR
+  if (!band) return '#90a7c7'
+  return URI_BAND_COLORS[band] ?? '#90a7c7'
 }
 
 export function uiiBandColor(band: string | undefined): string {
-  if (!band) return NEUTRAL_PROJECT_COLOR
-  return UII_BAND_COLORS[band] ?? NEUTRAL_PROJECT_COLOR
+  if (!band) return '#90a7c7'
+  return UII_BAND_COLORS[band] ?? '#90a7c7'
 }
 
-export function uriBandBadgeStyle(band: string | undefined): { backgroundColor: string } {
+export function uriBandBadgeStyle(band: string | undefined): {
+  backgroundColor: string
+} {
   return { backgroundColor: uriBandColor(band) }
 }
 
-export function uiiBandBadgeStyle(band: string | undefined): { backgroundColor: string } {
+export function uiiBandBadgeStyle(band: string | undefined): {
+  backgroundColor: string
+} {
   return { backgroundColor: uiiBandColor(band) }
 }
 
 export function flagBadgeClass(flagType: string): string {
   if (flagType === 'NormalMonitoringFlag') {
-    return 'bg-slate-700/90 text-slate-200 border border-slate-600'
+    return 'border border-[rgba(64,130,230,0.35)] bg-[rgba(11,24,48,0.9)] text-[#90a7c7]'
   }
   if (flagType.includes('Coordination')) {
-    return 'bg-violet-950/90 text-violet-200 border border-violet-700'
+    return 'border border-[rgba(75,212,255,0.45)] bg-[rgba(35,136,255,0.16)] text-[#4bd4ff]'
   }
   if (flagType.includes('Traffic')) {
-    return 'bg-amber-950/90 text-amber-200 border border-amber-700'
+    return 'border border-[rgba(255,179,71,0.45)] bg-[rgba(255,179,71,0.12)] text-[#ffb347]'
   }
   if (flagType.includes('Fragile')) {
-    return 'bg-red-950/90 text-red-200 border border-red-700'
-  }
-  if (flagType.includes('Communication')) {
-    return 'bg-orange-950/90 text-orange-200 border border-orange-700'
+    return 'border border-[rgba(255,91,104,0.45)] bg-[rgba(255,91,104,0.12)] text-[#ff5b68]'
   }
   if (flagType.includes('Monitoring')) {
-    return 'bg-sky-950/90 text-sky-200 border border-sky-700'
+    return 'border border-[rgba(71,167,255,0.45)] bg-[rgba(35,136,255,0.14)] text-[#47a7ff]'
   }
-  return 'bg-slate-700/90 text-slate-200 border border-slate-600'
+  return 'border border-[rgba(64,130,230,0.35)] bg-[rgba(11,24,48,0.9)] text-[#f4f8ff]'
 }

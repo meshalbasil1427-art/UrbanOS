@@ -37,12 +37,12 @@ export function LayerToggle({ visibility, counts, onChange }: LayerToggleProps) 
             onClick={() => onChange({ ...visibility, [key]: !active })}
             className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
               active
-                ? 'border-sky-500/50 bg-sky-600/20 text-sky-100'
-                : 'border-slate-700 bg-slate-900/80 text-slate-500 hover:border-slate-600 hover:text-slate-300'
+                ? 'border-[rgba(50,139,255,0.55)] bg-[rgba(35,136,255,0.18)] text-[var(--urban-text)]'
+                : 'border-[rgba(64,130,230,0.22)] bg-[rgba(4,9,20,0.55)] text-[var(--urban-text-muted)] hover:border-[rgba(71,167,255,0.4)]'
             }`}
           >
             <span
-              className={`h-2 w-2 rounded-full ${active ? 'bg-sky-400' : 'bg-slate-600'}`}
+              className={`h-2 w-2 rounded-full ${active ? 'bg-[var(--urban-cyan)]' : 'bg-[rgba(144,167,199,0.45)]'}`}
             />
             <span>{label}</span>
             <span className="tabular-nums text-xs opacity-80">{count}</span>

@@ -2,16 +2,11 @@ import type { CSSProperties } from 'react'
 import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
-  MAP_DERIVED_POSITION_NOTE_AR,
+  projectStatusLabelAr,
   projectTypeLabelAr,
-  uiiBandLabelAr,
-  unavailableLabel,
 } from '../../lib/displayLabels'
-import {
-  SELECTION_HIGHLIGHT,
-  isElevatedUiiBand,
-  uiiBandColor,
-} from '../../lib/mapStyles'
+import { projectTooltipAr } from '../../lib/mapCopy'
+import { isSevereUiiBand } from '../../lib/mapStyles'
 import type { ProjectGeoResponse, UIIResult } from '../../types/api'
 
 interface ProjectLayerProps {
@@ -33,34 +28,22 @@ export function ProjectLayer({
   dimUnrelated = false,
   onSelect,
 }: ProjectLayerProps) {
-  if (!visible) {
-    return null
-  }
+  if (!visible) return null
 
   return (
     <>
       {projects.map((project) => {
         const uii = uiiByProjectId.get(project.project_id)
-        const band = uii?.band
-        const color = uiiBandColor(band)
         const isSelected = selectedProjectId === project.project_id
-        const elevated = isElevatedUiiBand(band)
+        const severe = isSevereUiiBand(uii?.band)
         const isEmphasized =
           !emphasizedProjectIds || emphasizedProjectIds.has(project.project_id)
         const isDimmed = dimUnrelated && emphasizedProjectIds && !isEmphasized
-        const title = [
-          project.project_id,
+        const title = projectTooltipAr(
           projectTypeLabelAr(project.project_type),
-          uii
-            ? `UII ${uii.final_score} · ${uiiBandLabelAr(uii.band)}`
-            : unavailableLabel(),
-          MAP_DERIVED_POSITION_NOTE_AR,
-        ].join(' — ')
-
-        const style = {
-          '--marker-fill': color,
-          '--marker-ring': isSelected ? SELECTION_HIGHLIGHT : color,
-        } as CSSProperties
+          projectStatusLabelAr(project.status),
+          uii?.final_score,
+        )
 
         return (
           <AdvancedMarker
@@ -70,14 +53,14 @@ export function ProjectLayer({
               lng: project.location.lng,
             }}
             title={title}
-            zIndex={isSelected ? 55 : elevated ? 45 : 35}
+            zIndex={isSelected ? 60 : severe ? 48 : 40}
             onClick={() => onSelect(project)}
           >
             <button
               type="button"
               aria-label={title}
-              className={`map-gmarker map-gmarker--project ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${elevated ? 'is-elevated' : ''}`}
-              style={style}
+              className={`map-gmarker map-gmarker--project ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${severe ? 'is-severe' : ''}`}
+              style={{} as CSSProperties}
             />
           </AdvancedMarker>
         )

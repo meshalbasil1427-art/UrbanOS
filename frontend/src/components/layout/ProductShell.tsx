@@ -1,47 +1,19 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { fetchModelContext } from '../../lib/api'
 import {
-  MODEL_REFERENCE_CONTEXT_NOTE_AR,
-  modelReferenceDateLabelAr,
+  MAP_MODEL_BADGE_UNTIL_AR,
+  modelDataUntilBadgeAr,
 } from '../../lib/displayLabels'
 import type { ProductStep } from '../../lib/productSteps'
 import { ProductNavigation } from './ProductNavigation'
+import { useEffect, useState } from 'react'
 
 interface ProductShellProps {
   step: ProductStep
   apiConnected: boolean
   onNavigate: (step: ProductStep) => void
   children: ReactNode
-}
-
-function StatusBadge({
-  label,
-  tone,
-}: {
-  label: string
-  tone: 'prototype' | 'region' | 'online' | 'offline'
-}) {
-  const styles = {
-    prototype: 'border-amber-500/35 bg-amber-500/10 text-amber-300',
-    region: 'border-sky-500/35 bg-sky-500/10 text-sky-300',
-    online: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300',
-    offline: 'border-red-500/35 bg-red-500/10 text-red-300',
-  }[tone]
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${styles}`}
-    >
-      {tone === 'online' ? (
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-      ) : null}
-      {tone === 'offline' ? (
-        <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-      ) : null}
-      {label}
-    </span>
-  )
 }
 
 export function ProductShell({
@@ -51,6 +23,7 @@ export function ProductShell({
   children,
 }: ProductShellProps) {
   const [referenceDate, setReferenceDate] = useState<string | null>(null)
+  const isCommand = step === 'map'
 
   useEffect(() => {
     let cancelled = false
@@ -66,37 +39,40 @@ export function ProductShell({
     }
   }, [])
 
+  const modelBadge = referenceDate
+    ? modelDataUntilBadgeAr(referenceDate)
+    : MAP_MODEL_BADGE_UNTIL_AR
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="shrink-0 border-b border-slate-800/90 bg-[#070d18] px-4 py-4 md:px-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-300">
+    <div
+      className={`urban-shell ${isCommand ? 'urban-shell--command' : 'urban-shell--scrollable'}`}
+    >
+      <header className="urban-header">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="urban-brand">
+            <span className="urban-brand-mark" aria-hidden="true">
+              ر
+            </span>
             راصد
           </span>
-          <StatusBadge label="نموذج أولي" tone="prototype" />
-          <StatusBadge label="الرياض" tone="region" />
-          <StatusBadge
-            label={apiConnected ? 'الاتصال بالـ API: متصل' : 'الاتصال بالـ API: غير متصل'}
-            tone={apiConnected ? 'online' : 'offline'}
-          />
-        </div>
-
-        {referenceDate ? (
-          <div className="mt-3 max-w-3xl rounded-lg border border-slate-800/80 bg-slate-950/40 px-3 py-2">
-            <p className="text-xs font-medium text-slate-300">
-              {modelReferenceDateLabelAr(referenceDate)}
-            </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              {MODEL_REFERENCE_CONTEXT_NOTE_AR}
-            </p>
-          </div>
-        ) : null}
-
-        <div className="mt-4">
           <ProductNavigation step={step} onNavigate={onNavigate} />
         </div>
+        <div className="urban-header__meta flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <span className="urban-chip">الرياض</span>
+          <span className="urban-chip" title="بيانات نموذجية موثقة المصدر">
+            بيانات نموذجية موثقة المصدر
+          </span>
+          <span className="urban-chip urban-chip--live" title={modelBadge}>
+            {modelBadge}
+          </span>
+          {!apiConnected ? (
+            <span className="urban-chip" style={{ color: 'var(--urban-danger)' }}>
+              الخدمة غير متصلة
+            </span>
+          ) : null}
+        </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main className="min-h-0 flex-1">{children}</main>
     </div>
   )
 }

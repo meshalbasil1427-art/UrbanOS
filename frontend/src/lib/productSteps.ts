@@ -7,10 +7,10 @@ export type ProductStep =
 
 export const PRODUCT_STEPS: { id: ProductStep; label: string }[] = [
   { id: 'overview', label: 'نظرة عامة' },
-  { id: 'roadFile', label: 'ملف الشارع' },
-  { id: 'conflicts', label: 'تعارضات المشاريع' },
-  { id: 'trafficImpact', label: 'أثر المشروع على المرور' },
-  { id: 'map', label: 'الخريطة المكانية' },
+  { id: 'roadFile', label: 'جواز الشارع' },
+  { id: 'conflicts', label: 'التنسيق والتعارض' },
+  { id: 'trafficImpact', label: 'أثر المشروع' },
+  { id: 'map', label: 'الخريطة' },
 ]
 
 export const PLACEHOLDER_COPY: Record<
@@ -18,19 +18,19 @@ export const PLACEHOLDER_COPY: Record<
   { title: string; body: string }
 > = {
   roadFile: {
-    title: 'ملف الشارع',
+    title: 'جواز الشارع',
     body: 'سيتم في هذه المرحلة عرض ملف الشارع: الطريق، المشاريع المرتبطة، المرافق، والبلاغات في سياق واحد.',
   },
   conflicts: {
-    title: 'تعارضات المشاريع',
+    title: 'التنسيق والتعارض',
     body: 'سيتم في هذه المرحلة عرض تعارضات المشاريع والتنسيق المطلوب بين الجهات على نفس الممر.',
   },
   trafficImpact: {
-    title: 'أثر المشروع على المرور',
-    body: 'سيتم في هذه المرحلة شرح أثر المشروع على الحركة المرورية والسكان بناءً على مؤشر UII وتنبيهات القرار.',
+    title: 'أثر المشروع',
+    body: 'سيتم في هذه المرحلة شرح أثر المشروع على الحركة المرورية والسكان بناءً على مستوى أثر المشروع وتنبيهات القرار.',
   },
   map: {
-    title: 'الخريطة المكانية',
-    body: 'سيتم في هذه المرحلة استخدام الخريطة كطبقة مكانية مساندة — وليس كواجهة المنتج الرئيسية.',
+    title: 'الخريطة',
+    body: 'خريطة القرار التشغيلية لعرض الطرق والمشاريع والمرافق في سياق بلدي موحّد.',
   },
 }

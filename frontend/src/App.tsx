@@ -83,7 +83,7 @@ function ProductApp() {
 
   if (mapData.loading && !geo) {
     return (
-      <div dir="rtl" lang="ar" className="min-h-screen bg-[#070d18] text-slate-100">
+      <div dir="rtl" lang="ar" className="urban-app h-full">
         <LoadingState />
       </div>
     )
@@ -91,9 +91,9 @@ function ProductApp() {
 
   if (!geo) {
     return (
-      <div dir="rtl" lang="ar" className="min-h-screen bg-[#070d18] text-slate-100">
+      <div dir="rtl" lang="ar" className="urban-app h-full">
         <ProductShell step={step} apiConnected={false} onNavigate={setStep}>
-          <div className="flex min-h-[60vh] items-center justify-center p-6">
+          <div className="flex h-full items-center justify-center p-6">
             <div className="max-w-lg">
               <ErrorState
                 messages={
@@ -111,7 +111,7 @@ function ProductApp() {
   }
 
   return (
-    <div dir="rtl" lang="ar" className="min-h-screen bg-[#070d18] text-slate-100">
+    <div dir="rtl" lang="ar" className="urban-app h-full">
       <ProductShell step={step} apiConnected={apiConnected} onNavigate={setStep}>
         {step === 'overview' ? (
           <StageOverviewView
@@ -138,8 +138,6 @@ function ProductApp() {
             geoProjects={geo.projects}
             geoRoads={geo.roads}
             projectsById={mapData.projectsById}
-            uoiPairs={mapData.uoiPairs}
-            uoiAvailable={mapData.uoiAvailable}
             roadAdjacency={mapData.roadAdjacency}
           />
         ) : step === 'trafficImpact' ? (
@@ -169,9 +167,6 @@ function ProductApp() {
             facilitiesById={mapData.facilitiesById}
             complaintsByRoadId={mapData.complaintsByRoadId}
             complaintsAvailable={mapData.complaintsAvailable}
-            uoiPairs={mapData.uoiPairs}
-            uoiAvailable={mapData.uoiAvailable}
-            uoiLoading={mapData.uoiLoading}
             selection={mapSelection}
             spatialLoading={mapData.geoLoading}
             spatialError={mapData.geoError}

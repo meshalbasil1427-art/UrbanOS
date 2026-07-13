@@ -1,19 +1,32 @@
 import {
   MAP_BEFORE_YOU_DIG_CTA_AR,
+  MAP_BEFORE_YOU_DIG_NEED_ROAD_AR,
   MAP_BEFORE_YOU_DIG_NEXT_AR,
   MAP_BEFORE_YOU_DIG_NEXT_HINT_AR,
-  districtLabelAr,
+  facilityNameLabelAr,
   projectTypeLabelAr,
   roadNameLabelAr,
-  unavailableLabel,
-  uriBandLabelAr,
-  uoiBandLabelAr,
 } from '../../lib/displayLabels'
-import { decisionFlagLabelAr } from '../../lib/decisionLabels'
-import { uriBandBadgeStyle } from '../../lib/mapStyles'
+import {
+  AFFECTED_FACILITIES_TITLE_AR,
+  BYD_DISABLED_STEP_HINT_AR,
+  BYD_NEXT_STEP_EXPLAIN_AR,
+  COORDINATE_TOGETHER_TITLE_AR,
+  INDEX_UOI_TECHNICAL_AR,
+  INDEX_URI_TECHNICAL_AR,
+  PROJECTS_ON_ROAD_TITLE_AR,
+  ROAD_RELIABILITY_LABEL_AR,
+  ROAD_STATUS_TITLE_AR,
+  coordinationOpportunityTitleAr,
+  formatCoordinationDegreeAr,
+  formatRoadReliabilityCompactAr,
+  resolveProjectDisplayName,
+} from '../../lib/mapCopy'
+import { TechnicalDetails } from '../ui/TechnicalDetails'
 import type {
   FacilityGeoResponse,
   ProjectGeoResponse,
+  ProjectResponse,
   RoadDecisionInsight,
   RoadGeoResponse,
   UOIPairResult,
@@ -29,6 +42,7 @@ interface BeforeYouDigPanelProps {
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
   strongOpportunities: UOIPairResult[]
+  projectsById: Map<string, ProjectResponse>
   uoiLoading: boolean
   uoiAvailable: boolean
 }
@@ -38,34 +52,50 @@ export function BeforeYouDigPanel({
   onClose,
   selectedRoad,
   uri,
-  roadDecision,
+  roadDecision: _roadDecision,
   relatedProjects,
   relatedFacilities,
   strongOpportunities,
+  projectsById,
   uoiLoading,
   uoiAvailable,
 }: BeforeYouDigPanelProps) {
   if (!open) return null
 
+  const projectLookup = new Map<string, { project_type?: string | null }>()
+  for (const project of relatedProjects) {
+    projectLookup.set(project.project_id, project)
+  }
+  for (const [id, project] of projectsById) {
+    if (!projectLookup.has(id)) projectLookup.set(id, project)
+  }
+
+  const topOpportunity = strongOpportunities[0]
+
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/70 p-3 sm:items-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(4,9,20,0.72)] p-3 sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="before-you-dig-title"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-700 bg-[#0c1526] shadow-2xl"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[rgba(64,130,230,0.35)] bg-[linear-gradient(180deg,#0b1830,#07101f)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-slate-800 px-4 py-3">
+        <header className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.28)] px-4 py-3">
           <div>
-            <p className="text-xs font-semibold text-amber-300/90">مدخل التحضير</p>
-            <h2 id="before-you-dig-title" className="mt-1 text-xl font-bold text-slate-50">
+            <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+              مدخل التحضير
+            </p>
+            <h2
+              id="before-you-dig-title"
+              className="mt-1 text-xl font-bold text-[var(--urban-text)]"
+            >
               {MAP_BEFORE_YOU_DIG_CTA_AR}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-300 hover:border-slate-500"
+            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
           >
             إغلاق
           </button>
@@ -73,60 +103,48 @@ export function BeforeYouDigPanel({
 
         <div className="space-y-4 px-4 py-4">
           {!selectedRoad ? (
-            <div className="rounded-lg border border-amber-800/50 bg-amber-950/30 px-4 py-3 text-sm leading-relaxed text-amber-100">
-              اختر طريقًا أولًا من الخريطة أو قائمة الطرق قبل فتح سياق «قبل أن تحفر».
-              لا يتم اختيار طريق تلقائيًا.
+            <div className="rounded-xl border border-[rgba(255,179,71,0.35)] bg-[rgba(255,179,71,0.08)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text)]">
+              {MAP_BEFORE_YOU_DIG_NEED_ROAD_AR}
             </div>
           ) : (
             <>
-              <section className="space-y-2">
-                <p className="text-sm font-semibold text-slate-300">الطريق المحدد</p>
-                <p className="text-lg font-bold text-slate-50">
+              <section className="space-y-1">
+                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
+                  الطريق المختار
+                </p>
+                <p className="text-lg font-bold text-[var(--urban-text)]">
                   {roadNameLabelAr(selectedRoad.road_name)}
                 </p>
-                <p className="font-mono text-xs text-slate-500">{selectedRoad.road_id}</p>
-                <p className="text-sm text-slate-400">
-                  {districtLabelAr(selectedRoad.district)}
+              </section>
+
+              <section className="space-y-1">
+                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
+                  {ROAD_STATUS_TITLE_AR}
                 </p>
-                {uri ? (
-                  <span
-                    className="inline-block rounded-md px-2.5 py-1 text-xs font-semibold text-white"
-                    style={uriBandBadgeStyle(uri.band)}
-                  >
-                    URI {uri.final_score} · {uriBandLabelAr(uri.band)}
-                  </span>
-                ) : (
-                  <p className="text-sm text-slate-500">{unavailableLabel()}</p>
-                )}
-                {roadDecision ? (
-                  <p className="text-sm text-slate-300">
-                    إشارة الطريق:{' '}
-                    <span className="font-medium">
-                      {decisionFlagLabelAr(roadDecision.primary_flag)}
-                    </span>
-                  </p>
-                ) : null}
+                <p className="text-sm text-[var(--urban-text-muted)]">
+                  {ROAD_RELIABILITY_LABEL_AR}
+                </p>
+                <p className="text-sm font-semibold text-[var(--urban-text)]">
+                  {formatRoadReliabilityCompactAr(uri?.final_score)}
+                </p>
               </section>
 
               <section>
-                <p className="text-sm font-semibold text-slate-300">
-                  المشاريع المرتبطة ({relatedProjects.length})
+                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
+                  {PROJECTS_ON_ROAD_TITLE_AR}
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {relatedProjects.length === 0 ? (
-                    <li className="text-sm text-slate-500">لا توجد مشاريع مرتبطة.</li>
+                    <li className="text-sm text-[var(--urban-text-muted)]">
+                      لا توجد مشاريع قائمة على هذا الطريق.
+                    </li>
                   ) : (
                     relatedProjects.map((project) => (
                       <li
                         key={project.project_id}
-                        className="rounded-md border border-slate-800 bg-slate-950/50 px-3 py-2 text-sm text-slate-200"
+                        className="rounded-lg border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2 text-sm text-[var(--urban-text)]"
                       >
-                        <span className="font-mono text-xs text-slate-500">
-                          {project.project_id}
-                        </span>
-                        <span className="mt-0.5 block">
-                          {projectTypeLabelAr(project.project_type)}
-                        </span>
+                        {projectTypeLabelAr(project.project_type)}
                       </li>
                     ))
                   )}
@@ -134,19 +152,21 @@ export function BeforeYouDigPanel({
               </section>
 
               <section>
-                <p className="text-sm font-semibold text-slate-300">
-                  المرافق المرتبطة ({relatedFacilities.length})
+                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
+                  {AFFECTED_FACILITIES_TITLE_AR}
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {relatedFacilities.length === 0 ? (
-                    <li className="text-sm text-slate-500">لا توجد مرافق مرتبطة.</li>
+                    <li className="text-sm text-[var(--urban-text-muted)]">
+                      لا توجد مرافق متأثرة في النطاق الحالي.
+                    </li>
                   ) : (
                     relatedFacilities.map((facility) => (
                       <li
                         key={facility.facility_id}
-                        className="rounded-md border border-slate-800 bg-slate-950/50 px-3 py-2 text-sm text-slate-200"
+                        className="rounded-lg border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2 text-sm text-[var(--urban-text)]"
                       >
-                        {facility.facility_name ?? facility.facility_id}
+                        {facilityNameLabelAr(facility.facility_name)}
                       </li>
                     ))
                   )}
@@ -154,53 +174,69 @@ export function BeforeYouDigPanel({
               </section>
 
               <section>
-                <p className="text-sm font-semibold text-slate-300">
-                  فرص التنسيق القوية
+                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
+                  {COORDINATE_TOGETHER_TITLE_AR}
                 </p>
                 {uoiLoading ? (
-                  <p className="mt-2 text-sm text-slate-400">
+                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
                     جاري تحميل معلومات التنسيق…
                   </p>
-                ) : !uoiAvailable ? (
-                  <p className="mt-2 text-sm text-slate-500">
-                    نتائج UOI غير متاحة حاليًا.
-                  </p>
-                ) : strongOpportunities.length === 0 ? (
-                  <p className="mt-2 text-sm text-slate-500">
-                    لا توجد فرص تنسيق قوية مرتجعة لهذا الطريق في النتائج الحالية.
+                ) : !uoiAvailable || !topOpportunity ? (
+                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
+                    لا توجد فرص تنسيق مرتفعة مرتجعة لهذا الطريق حاليًا.
                   </p>
                 ) : (
-                  <ul className="mt-2 space-y-1.5">
-                    {strongOpportunities.slice(0, 5).map((pair) => (
-                      <li
-                        key={`${pair.project_id_a}-${pair.project_id_b}`}
-                        className="rounded-md border border-violet-900/40 bg-violet-950/20 px-3 py-2 text-sm text-violet-100"
-                      >
-                        {pair.project_id_a} ↔ {pair.project_id_b} · UOI{' '}
-                        {pair.final_score} · {uoiBandLabelAr(pair.band)}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-2 rounded-lg border border-[rgba(75,212,255,0.3)] bg-[rgba(35,136,255,0.1)] px-3 py-2">
+                    <p className="text-sm font-medium text-[var(--urban-text)]">
+                      {coordinationOpportunityTitleAr(
+                        resolveProjectDisplayName(
+                          topOpportunity.project_id_a,
+                          projectLookup,
+                        ),
+                        resolveProjectDisplayName(
+                          topOpportunity.project_id_b,
+                          projectLookup,
+                        ),
+                      )}
+                    </p>
+                    <p className="mt-1 text-sm text-[var(--urban-cyan)]">
+                      {formatCoordinationDegreeAr(
+                        topOpportunity.final_score,
+                        topOpportunity.band,
+                      )}
+                    </p>
+                  </div>
                 )}
               </section>
 
-              <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-3 text-sm leading-relaxed text-slate-300">
-                الخطوة التالية هي اختبار مشروع مقترح على هذا الطريق قبل الموافقة على
-                التصريح. لا تُحسب هنا درجات افتراضية، ولا يُعرض قرار بوابة تصريح وهمي.
+              <p className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]">
+                {BYD_NEXT_STEP_EXPLAIN_AR}
               </p>
+
+              <TechnicalDetails>
+                <p>المرجع الداخلي للطريق: {selectedRoad.road_id}</p>
+                {relatedProjects.map((project) => (
+                  <p key={project.project_id}>
+                    المرجع الداخلي للمشروع (
+                    {projectTypeLabelAr(project.project_type)}): {project.project_id}
+                  </p>
+                ))}
+                <p>{INDEX_URI_TECHNICAL_AR}</p>
+                <p>{INDEX_UOI_TECHNICAL_AR}</p>
+              </TechnicalDetails>
             </>
           )}
 
-          <div className="border-t border-slate-800 pt-4">
+          <div className="border-t border-[rgba(64,130,230,0.28)] pt-4">
             <button
               type="button"
               disabled
-              title={MAP_BEFORE_YOU_DIG_NEXT_HINT_AR}
-              className="w-full cursor-not-allowed rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-3 text-sm font-semibold text-slate-500"
+              title={BYD_DISABLED_STEP_HINT_AR}
+              className="urban-cta"
             >
               {MAP_BEFORE_YOU_DIG_NEXT_AR}
             </button>
-            <p className="mt-2 text-center text-[11px] text-slate-500">
+            <p className="mt-2 text-center text-[11px] text-[var(--urban-text-muted)]">
               {MAP_BEFORE_YOU_DIG_NEXT_HINT_AR}
             </p>
           </div>

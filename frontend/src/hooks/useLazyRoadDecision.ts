@@ -55,7 +55,7 @@ export function useLazyRoadDecision(roadId: string | null) {
         const message =
           fetchError instanceof Error
             ? fetchError.message
-            : 'تعذر تحميل إشارات قرار الطريق'
+            : 'تعذر تحميل تفاصيل القرار. أعد المحاولة.'
         setError(message)
         setDecision(null)
       })
