@@ -1,0 +1,453 @@
+/**
+ * Rased UI primitives — component-scoped styles built entirely on
+ * design tokens. Every rule here reads from tokens.css / typography.css;
+ * no raw hex, no raw px scale values, no decorative color.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Button                                                               */
+/* ------------------------------------------------------------------ */
+
+.rased-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rased-space-8);
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--rased-radius-sm);
+  padding-inline: var(--rased-space-16);
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-body-size);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--rased-duration-fast) var(--rased-ease-standard),
+    border-color var(--rased-duration-fast) var(--rased-ease-standard),
+    color var(--rased-duration-fast) var(--rased-ease-standard),
+    opacity var(--rased-duration-fast) var(--rased-ease-standard);
+}
+
+.rased-btn:disabled,
+.rased-btn[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rased-btn--sm {
+  min-height: 36px;
+  padding-inline: var(--rased-space-12);
+  font-size: var(--rased-text-body-sm-size);
+}
+
+.rased-btn--lg {
+  min-height: 48px;
+  padding-inline: var(--rased-space-24);
+  font-size: var(--rased-text-body-lg-size);
+}
+
+.rased-btn--primary {
+  border-color: var(--rased-border-active);
+  background: linear-gradient(135deg, var(--rased-interactive) 0%, var(--rased-accent-primary) 100%);
+  color: var(--rased-text-inverse);
+}
+
+.rased-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.rased-btn--secondary {
+  border-color: var(--rased-border-default);
+  background: var(--rased-bg-surface);
+  color: var(--rased-text-primary);
+}
+
+.rased-btn--secondary:hover:not(:disabled) {
+  border-color: var(--rased-border-strong);
+  background: var(--rased-bg-elevated);
+}
+
+.rased-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rased-text-secondary);
+}
+
+.rased-btn--ghost:hover:not(:disabled) {
+  background: var(--rased-accent-muted);
+  color: var(--rased-text-primary);
+}
+
+.rased-btn--danger {
+  border-color: rgba(255, 91,104, 0.45);
+  background: rgba(255, 91,104, 0.12);
+  color: var(--rased-danger);
+}
+
+.rased-btn--danger:hover:not(:disabled) {
+  background: rgba(255, 91,104, 0.2);
+}
+
+.rased-btn__spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  animation: rased-spin 0.7s linear infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* IconButton                                                           */
+/* ------------------------------------------------------------------ */
+
+.rased-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-sm);
+  background: var(--rased-bg-surface);
+  color: var(--rased-text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--rased-duration-fast) var(--rased-ease-standard),
+    border-color var(--rased-duration-fast) var(--rased-ease-standard),
+    color var(--rased-duration-fast) var(--rased-ease-standard);
+}
+
+.rased-icon-btn--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.rased-icon-btn:hover:not(:disabled) {
+  border-color: var(--rased-border-strong);
+  color: var(--rased-text-primary);
+}
+
+.rased-icon-btn[aria-pressed='true'] {
+  border-color: var(--rased-border-active);
+  background: var(--rased-accent-muted);
+  color: var(--rased-text-primary);
+}
+
+.rased-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.rased-icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Badge                                                                */
+/* ------------------------------------------------------------------ */
+
+.rased-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rased-space-4);
+  border-radius: var(--rased-radius-pill);
+  padding: 0.2rem 0.6rem;
+  font-size: var(--rased-text-label-size);
+  font-weight: var(--rased-text-label-weight);
+  letter-spacing: var(--rased-text-label-tracking);
+  white-space: nowrap;
+}
+
+.rased-badge--neutral {
+  border: 1px solid var(--rased-border-default);
+  background: var(--rased-bg-surface);
+  color: var(--rased-text-secondary);
+}
+
+.rased-badge--accent {
+  border: 1px solid var(--rased-border-active);
+  background: var(--rased-accent-muted);
+  color: var(--rased-accent-primary);
+}
+
+.rased-badge--project {
+  border: 1px solid rgba(169, 139, 255, 0.45);
+  background: rgba(169, 139, 255, 0.14);
+  color: var(--rased-project);
+}
+
+/* ------------------------------------------------------------------ */
+/* StatusLabel — color + shape + text, never color alone                */
+/* ------------------------------------------------------------------ */
+
+.rased-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--rased-space-8);
+  font-size: var(--rased-text-body-sm-size);
+  font-weight: 600;
+  color: var(--rased-text-primary);
+}
+
+.rased-status-label__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+.rased-status-label--stable .rased-status-label__dot {
+  background: var(--rased-status-stable);
+}
+
+.rased-status-label--review .rased-status-label__dot {
+  background: var(--rased-status-review);
+  border-radius: 2px;
+}
+
+.rased-status-label--critical .rased-status-label__dot {
+  background: var(--rased-status-critical);
+  /* Shape differentiation (diamond) for non-color recognition. */
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+
+.rased-status-label--info .rased-status-label__dot {
+  background: var(--rased-info);
+}
+
+/* ------------------------------------------------------------------ */
+/* MetricBlock                                                         */
+/* ------------------------------------------------------------------ */
+
+.rased-metric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rased-space-4);
+}
+
+.rased-metric__label {
+  font-size: var(--rased-text-label-size);
+  font-weight: var(--rased-text-label-weight);
+  letter-spacing: var(--rased-text-label-tracking);
+  color: var(--rased-text-muted);
+}
+
+.rased-metric__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--rased-text-primary);
+}
+
+.rased-metric__value--lg {
+  font-size: var(--rased-text-metric-lg-size);
+  line-height: var(--rased-text-metric-lg-line);
+  font-weight: var(--rased-text-metric-lg-weight);
+}
+
+.rased-metric__value--sm {
+  font-size: var(--rased-text-metric-sm-size);
+  line-height: var(--rased-text-metric-sm-line);
+  font-weight: var(--rased-text-metric-sm-weight);
+}
+
+.rased-metric__hint {
+  font-size: var(--rased-text-caption-size);
+  color: var(--rased-text-muted);
+  line-height: var(--rased-text-caption-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* SectionHeading                                                       */
+/* ------------------------------------------------------------------ */
+
+.rased-section-heading__eyebrow {
+  display: block;
+  font-size: var(--rased-text-caption-size);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--rased-accent-primary);
+  margin-block-end: var(--rased-space-4);
+}
+
+.rased-section-heading__title {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-heading-2-size);
+  line-height: var(--rased-text-heading-2-line);
+  font-weight: var(--rased-text-heading-2-weight);
+  color: var(--rased-text-primary);
+}
+
+.rased-section-heading__description {
+  margin-block-start: var(--rased-space-4);
+  font-size: var(--rased-text-body-sm-size);
+  line-height: var(--rased-text-body-sm-line);
+  color: var(--rased-text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Surface                                                              */
+/* ------------------------------------------------------------------ */
+
+.rased-surface {
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-md);
+  background: var(--rased-bg-surface);
+}
+
+.rased-surface--canvas {
+  border-color: transparent;
+  background: var(--rased-bg-canvas);
+}
+
+.rased-surface--elevated {
+  border-color: var(--rased-border-default);
+  background: var(--rased-bg-elevated);
+  box-shadow: var(--rased-elevation-2);
+}
+
+.rased-surface--overlay {
+  border-color: var(--rased-border-default);
+  background: var(--rased-bg-overlay);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--rased-elevation-3);
+}
+
+.rased-surface--glass {
+  border-color: var(--rased-border-default);
+  background: var(--rased-bg-surface-glass);
+  backdrop-filter: blur(10px);
+}
+
+/* ------------------------------------------------------------------ */
+/* Divider                                                              */
+/* ------------------------------------------------------------------ */
+
+.rased-divider {
+  border: none;
+  background: var(--rased-border-default);
+}
+
+.rased-divider--horizontal {
+  height: 1px;
+  width: 100%;
+}
+
+.rased-divider--vertical {
+  width: 1px;
+  height: 100%;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skeleton                                                             */
+/* ------------------------------------------------------------------ */
+
+.rased-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--rased-radius-sm);
+  background: var(--rased-bg-elevated);
+}
+
+.rased-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(244, 248, 255, 0.06) 50%,
+    transparent 100%
+  );
+  animation: rased-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rased-skeleton::after {
+    animation: none;
+  }
+}
+
+.rased-skeleton--text {
+  height: 0.9em;
+  border-radius: var(--rased-radius-xs);
+}
+
+.rased-skeleton--circle {
+  border-radius: 999px;
+}
+
+/* ------------------------------------------------------------------ */
+/* EmptyState                                                           */
+/* ------------------------------------------------------------------ */
+
+.rased-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--rased-space-8);
+  padding: var(--rased-space-32) var(--rased-space-16);
+  text-align: center;
+}
+
+.rased-empty-state__icon {
+  color: var(--rased-text-muted);
+  opacity: 0.7;
+}
+
+.rased-empty-state__title {
+  font-size: var(--rased-text-title-size);
+  font-weight: var(--rased-text-title-weight);
+  color: var(--rased-text-primary);
+}
+
+.rased-empty-state__description {
+  max-width: 32ch;
+  font-size: var(--rased-text-body-sm-size);
+  line-height: var(--rased-text-body-sm-line);
+  color: var(--rased-text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tooltip                                                              */
+/* ------------------------------------------------------------------ */
+
+.rased-tooltip {
+  position: absolute;
+  z-index: 60;
+  max-width: 240px;
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-xs);
+  background: var(--rased-bg-elevated);
+  padding: 0.35rem 0.6rem;
+  font-size: var(--rased-text-caption-size);
+  line-height: var(--rased-text-caption-line);
+  color: var(--rased-text-primary);
+  box-shadow: var(--rased-elevation-2);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Keyframes                                                            */
+/* ------------------------------------------------------------------ */
+
+@keyframes rased-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rased-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}

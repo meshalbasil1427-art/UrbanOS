@@ -1,0 +1,34 @@
+/**
+ * Rased motion & accessibility foundation.
+ *
+ * - One global, high-contrast :focus-visible ring for every interactive
+ *   element (native and primitive). Mouse clicks do not show the ring;
+ *   keyboard/programmatic focus always does.
+ * - A single global `prefers-reduced-motion` switch that neutralizes
+ *   animation/transition duration everywhere, including inside Rased
+ *   primitives, without requiring every component to re-implement it.
+ */
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--rased-focus-ring);
+}
+
+.rased-focusable {
+  border-radius: var(--rased-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,161 @@
+/**
+ * Rased typography — Arabic-first type system.
+ *
+ * Font strategy: "Noto Sans Arabic" (Google Fonts) as the primary Arabic
+ * face — chosen for broad, reliable Arabic glyph coverage, clear tabular
+ * numerals, good legibility at small sizes, and a standard/trusted CDN
+ * source (no unofficial mirrors). Loaded with `display=swap` baked into
+ * the request so text is never invisible while the font streams in, and
+ * the existing system stack remains as an immediate fallback — if the
+ * network request fails for any reason, layout and readability are
+ * unaffected (system Arabic UI fonts render correctly, just with the
+ * previous look). No new npm dependency, no JS bundle impact.
+ *
+ * The `@import` for the font itself lives at the very top of `index.css`
+ * (CSS requires all `@import`s to precede every other rule in the final
+ * stylesheet once bundled — keeping it here would violate that once this
+ * file is inlined after `tokens.css`).
+ */
+
+:root {
+  --rased-font-arabic:
+    'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Arial Unicode MS', ui-sans-serif,
+    system-ui, sans-serif;
+  /* Latin/numeric technical codes only (road/project IDs) — never used for
+     Arabic copy. Arabic glyphs will fall back to the system stack. */
+  --rased-font-mono:
+    ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+
+  --rased-text-display-size: 2.5rem;
+  --rased-text-display-line: 1.15;
+  --rased-text-display-weight: 800;
+
+  --rased-text-heading-1-size: 1.875rem;
+  --rased-text-heading-1-line: 1.25;
+  --rased-text-heading-1-weight: 700;
+
+  --rased-text-heading-2-size: 1.375rem;
+  --rased-text-heading-2-line: 1.3;
+  --rased-text-heading-2-weight: 700;
+
+  --rased-text-title-size: 1.125rem;
+  --rased-text-title-line: 1.4;
+  --rased-text-title-weight: 600;
+
+  --rased-text-body-lg-size: 1rem;
+  --rased-text-body-lg-line: 1.6;
+  --rased-text-body-lg-weight: 400;
+
+  --rased-text-body-size: 0.875rem;
+  --rased-text-body-line: 1.6;
+  --rased-text-body-weight: 400;
+
+  --rased-text-body-sm-size: 0.8125rem;
+  --rased-text-body-sm-line: 1.55;
+  --rased-text-body-sm-weight: 400;
+
+  --rased-text-label-size: 0.75rem;
+  --rased-text-label-line: 1.4;
+  --rased-text-label-weight: 600;
+  --rased-text-label-tracking: 0.02em;
+
+  --rased-text-caption-size: 0.6875rem;
+  --rased-text-caption-line: 1.4;
+  --rased-text-caption-weight: 500;
+
+  --rased-text-metric-lg-size: 2rem;
+  --rased-text-metric-lg-line: 1.1;
+  --rased-text-metric-lg-weight: 800;
+
+  --rased-text-metric-sm-size: 1.125rem;
+  --rased-text-metric-sm-line: 1.2;
+  --rased-text-metric-sm-weight: 700;
+
+  --rased-text-mono-size: 0.75rem;
+  --rased-text-mono-line: 1.5;
+  --rased-text-mono-weight: 500;
+  --rased-text-mono-tracking: 0.01em;
+}
+
+.rased-text-display {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-display-size);
+  line-height: var(--rased-text-display-line);
+  font-weight: var(--rased-text-display-weight);
+}
+
+.rased-text-heading-1 {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-heading-1-size);
+  line-height: var(--rased-text-heading-1-line);
+  font-weight: var(--rased-text-heading-1-weight);
+}
+
+.rased-text-heading-2 {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-heading-2-size);
+  line-height: var(--rased-text-heading-2-line);
+  font-weight: var(--rased-text-heading-2-weight);
+}
+
+.rased-text-title {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-title-size);
+  line-height: var(--rased-text-title-line);
+  font-weight: var(--rased-text-title-weight);
+}
+
+.rased-text-body-lg {
+  font-size: var(--rased-text-body-lg-size);
+  line-height: var(--rased-text-body-lg-line);
+  font-weight: var(--rased-text-body-lg-weight);
+}
+
+.rased-text-body {
+  font-size: var(--rased-text-body-size);
+  line-height: var(--rased-text-body-line);
+  font-weight: var(--rased-text-body-weight);
+}
+
+.rased-text-body-sm {
+  font-size: var(--rased-text-body-sm-size);
+  line-height: var(--rased-text-body-sm-line);
+  font-weight: var(--rased-text-body-sm-weight);
+}
+
+.rased-text-label {
+  font-size: var(--rased-text-label-size);
+  line-height: var(--rased-text-label-line);
+  font-weight: var(--rased-text-label-weight);
+  letter-spacing: var(--rased-text-label-tracking);
+}
+
+.rased-text-caption {
+  font-size: var(--rased-text-caption-size);
+  line-height: var(--rased-text-caption-line);
+  font-weight: var(--rased-text-caption-weight);
+}
+
+.rased-text-metric-lg {
+  font-size: var(--rased-text-metric-lg-size);
+  line-height: var(--rased-text-metric-lg-line);
+  font-weight: var(--rased-text-metric-lg-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.rased-text-metric-sm {
+  font-size: var(--rased-text-metric-sm-size);
+  line-height: var(--rased-text-metric-sm-line);
+  font-weight: var(--rased-text-metric-sm-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+.rased-text-mono {
+  font-family: var(--rased-font-mono);
+  font-size: var(--rased-text-mono-size);
+  line-height: var(--rased-text-mono-line);
+  font-weight: var(--rased-text-mono-weight);
+  letter-spacing: var(--rased-text-mono-tracking);
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: plaintext;
+}

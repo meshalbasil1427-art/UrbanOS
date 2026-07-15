@@ -1,0 +1,141 @@
+/**
+ * Rased design tokens — single canonical source of semantic values.
+ *
+ * Migration contract with the legacy `--urban-*` tokens (index.css):
+ * every `--urban-*` variable whose value is an EXACT match to one of the
+ * tokens below is re-pointed to alias that token (single source of truth,
+ * zero visual change). Any `--urban-*` value that does not exactly match a
+ * new token (e.g. --urban-radius, --urban-header-h — layout constants, not
+ * palette) is intentionally left untouched to avoid an unintended visual
+ * shift in the active command map / header during Phase 1.
+ *
+ * Do not duplicate a color literal in two token names — always alias.
+ */
+
+:root {
+  /* ---------------------------------------------------------------- */
+  /* Backgrounds                                                       */
+  /* ---------------------------------------------------------------- */
+  --rased-bg-canvas: #040914;
+  --rased-bg-subtle: #07101f;
+  --rased-bg-surface: #0b1830;
+  --rased-bg-elevated: #121c2d;
+  --rased-bg-overlay: rgba(4, 9, 20, 0.82);
+  --rased-bg-surface-glass: rgba(8, 21, 43, 0.88);
+
+  /* ---------------------------------------------------------------- */
+  /* Text                                                               */
+  /* ---------------------------------------------------------------- */
+  --rased-text-primary: #f4f8ff;
+  --rased-text-secondary: #bccbe2;
+  --rased-text-muted: #90a7c7;
+  --rased-text-inverse: #04070d;
+
+  /* ---------------------------------------------------------------- */
+  /* Borders                                                            */
+  /* ---------------------------------------------------------------- */
+  --rased-border-subtle: rgba(64, 130, 230, 0.14);
+  --rased-border-default: rgba(64, 130, 230, 0.24);
+  --rased-border-strong: rgba(50, 139, 255, 0.55);
+  --rased-border-active: var(--rased-accent-primary);
+
+  /* ---------------------------------------------------------------- */
+  /* Interaction accent                                                 */
+  /* ---------------------------------------------------------------- */
+  --rased-accent-primary: #4bd4ff;
+  --rased-accent-hover: #7fe3ff;
+  --rased-accent-muted: rgba(75, 212, 255, 0.16);
+  --rased-interactive: #2388ff;
+  --rased-interactive-bright: #47a7ff;
+
+  /* ---------------------------------------------------------------- */
+  /* Status — semantic only, never decorative                          */
+  /* ---------------------------------------------------------------- */
+  --rased-success: #38d996;
+  --rased-warning: #ffb347;
+  --rased-danger: #ff5b68;
+  --rased-info: var(--rased-interactive-bright);
+
+  /* Road reliability status (URI bands collapse to this 3-tier model) */
+  --rased-status-stable: var(--rased-success);
+  --rased-status-review: var(--rased-warning);
+  --rased-status-critical: var(--rased-danger);
+
+  /* ---------------------------------------------------------------- */
+  /* Map / entity context colors                                       */
+  /* Defined now for Phase 1 consistency; NOT yet applied to map layers */
+  /* (map visuals are redesigned only in the dedicated Phase 3).        */
+  /* ---------------------------------------------------------------- */
+  --rased-road-selected: var(--rased-accent-primary);
+  --rased-road-stable: var(--rased-status-stable);
+  --rased-road-review: var(--rased-status-review);
+  --rased-road-critical: var(--rased-status-critical);
+  --rased-project: #a98bff;
+  --rased-facility: #d8e3f5;
+  --rased-coordination: var(--rased-accent-primary);
+
+  /* ---------------------------------------------------------------- */
+  /* Spacing scale                                                      */
+  /* ---------------------------------------------------------------- */
+  --rased-space-4: 4px;
+  --rased-space-8: 8px;
+  --rased-space-12: 12px;
+  --rased-space-16: 16px;
+  --rased-space-20: 20px;
+  --rased-space-24: 24px;
+  --rased-space-32: 32px;
+  --rased-space-40: 40px;
+  --rased-space-48: 48px;
+  --rased-space-64: 64px;
+  --rased-space-80: 80px;
+  --rased-space-96: 96px;
+
+  /* ---------------------------------------------------------------- */
+  /* Radius scale                                                       */
+  /* ---------------------------------------------------------------- */
+  --rased-radius-xs: 6px;
+  --rased-radius-sm: 10px;
+  --rased-radius-md: 14px;
+  --rased-radius-lg: 20px;
+  --rased-radius-xl: 28px;
+  --rased-radius-pill: 999px;
+
+  /* ---------------------------------------------------------------- */
+  /* Elevation / shadow scale                                           */
+  /* ---------------------------------------------------------------- */
+  --rased-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --rased-shadow-md: 0 6px 16px rgba(0, 0, 0, 0.32);
+  --rased-shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.4);
+  --rased-elevation-0: none;
+  --rased-elevation-1: var(--rased-shadow-sm);
+  --rased-elevation-2: var(--rased-shadow-md);
+  --rased-elevation-3: var(--rased-shadow-lg);
+
+  /* ---------------------------------------------------------------- */
+  /* Focus ring                                                         */
+  /* ---------------------------------------------------------------- */
+  --rased-focus-ring-color: var(--rased-accent-primary);
+  --rased-focus-ring-width: 2px;
+  --rased-focus-ring-offset: 2px;
+  --rased-focus-ring: 0 0 0 var(--rased-focus-ring-offset) var(--rased-bg-canvas),
+    0 0 0 calc(var(--rased-focus-ring-offset) + var(--rased-focus-ring-width))
+      var(--rased-focus-ring-color);
+
+  /* ---------------------------------------------------------------- */
+  /* Map control surfaces (consumed starting in the map phase)         */
+  /* ---------------------------------------------------------------- */
+  --rased-map-control-bg: rgba(8, 21, 43, 0.92);
+  --rased-map-control-border: rgba(64, 130, 230, 0.35);
+  --rased-map-control-text: var(--rased-text-primary);
+
+  /* ---------------------------------------------------------------- */
+  /* Motion                                                             */
+  /* ---------------------------------------------------------------- */
+  --rased-duration-instant: 80ms;
+  --rased-duration-fast: 140ms;
+  --rased-duration-base: 200ms;
+  --rased-duration-slow: 260ms;
+  --rased-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rased-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --rased-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+}
