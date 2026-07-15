@@ -443,7 +443,7 @@ function ProjectBody({
         <p>المرجع الداخلي للمشروع: {project.project_id}</p>
         <p>المرجع الداخلي للطريق: {project.road_id}</p>
         {decision?.primary_flag ? (
-          <p>مفتاح التوصية: {decision.primary_flag}</p>
+          <p>سبب التوصية: {decisionFlagLabelAr(decision.primary_flag)}</p>
         ) : null}
         <p>{INDEX_UII_TECHNICAL_AR}</p>
         <p>{INDEX_URI_TECHNICAL_AR}</p>
@@ -592,7 +592,7 @@ function RoadBody({
       <TechnicalDetails>
         <p>المرجع الداخلي للطريق: {road.road_id}</p>
         {decision?.primary_flag ? (
-          <p>مفتاح التوصية: {decision.primary_flag}</p>
+          <p>سبب التوصية: {decisionFlagLabelAr(decision.primary_flag)}</p>
         ) : null}
         {opportunities.slice(0, 4).map((pair) => (
           <p key={`${pair.project_id_a}-${pair.project_id_b}`}>

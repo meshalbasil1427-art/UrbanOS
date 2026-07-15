@@ -16,18 +16,12 @@ import {
   INDEX_UII_TECHNICAL_AR,
   INDEX_UOI_TECHNICAL_AR,
   INDEX_URI_TECHNICAL_AR,
-  KPI_COORD_INITIAL_HINT_AR,
-  KPI_COORD_INITIAL_LABEL_AR,
-  KPI_COORD_PROJECT_LABEL_AR,
-  KPI_COORD_ROAD_LABEL_AR,
 } from '../../lib/mapCopy'
-import {
-  isPriorityUriBand,
-  isSevereUiiBand,
-} from '../../lib/mapStyles'
+import { isPriorityUriBand } from '../../lib/mapStyles'
 import { useLazyProjectDecision } from '../../hooks/useLazyProjectDecision'
 import { useLazyRoadDecision } from '../../hooks/useLazyRoadDecision'
-import { useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
+import { useLazyUoiAll } from '../../hooks/useLazyUoiAll'
+import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
   ComplaintResponse,
@@ -113,7 +107,7 @@ export function MapEvidenceView({
   onFacilitySelect,
   onDistrictSelect,
   onClearSelection,
-  onNavigate: _onNavigate,
+  onNavigate,
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY)
@@ -129,6 +123,7 @@ export function MapEvidenceView({
   )
   const [methodologyOpen, setMethodologyOpen] = useState(false)
   const mapStageRef = useRef<HTMLDivElement>(null)
+  const roadSearchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const onResize = () => {
@@ -183,6 +178,15 @@ export function MapEvidenceView({
   }, [selectedProjectId, selectedRoadIdForFocus, projects])
 
   const uoiCandidates = useLazyUoiCandidates(uoiProjectIds, 5)
+
+  /** Global coordination metric for the floating strip — independent of
+   *  selection, unlike `uoiCandidates` above. Same "strong" definition as
+   *  the conflicts view (`STRONG_BANDS`), so the two surfaces agree. */
+  const uoiAll = useLazyUoiAll(true)
+  const strongCoordinationCount = useMemo(
+    () => uoiAll.pairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
+    [uoiAll.pairs],
+  )
 
   const filterOptions = useMemo(() => {
     const statuses = new Set<string>()
@@ -252,45 +256,13 @@ export function MapEvidenceView({
     )
   }, [facilities, selectedRoadIdForFocus])
 
-  const severeProjectCount = useMemo(
-    () =>
-      projects.filter((project) =>
-        isSevereUiiBand(uiiByProjectId.get(project.project_id)?.band),
-      ).length,
-    [projects, uiiByProjectId],
-  )
-
-  const priorityRoadCount = useMemo(
-    () =>
-      roads.filter((road) =>
-        isPriorityUriBand(uriByRoadId.get(road.road_id)?.band),
-      ).length,
+  const priorityRoads = useMemo(
+    () => roads.filter((road) => isPriorityUriBand(uriByRoadId.get(road.road_id)?.band)),
     [roads, uriByRoadId],
   )
+  const priorityRoadCount = priorityRoads.length
 
   const opportunities = uoiCandidates.strongPairs
-
-  const coordinationKpi = useMemo(() => {
-    if (activeSelection?.type === 'road') {
-      return {
-        label: KPI_COORD_ROAD_LABEL_AR,
-        value: uoiCandidates.available ? String(opportunities.length) : '…',
-        hint: false,
-      }
-    }
-    if (activeSelection?.type === 'project') {
-      return {
-        label: KPI_COORD_PROJECT_LABEL_AR,
-        value: uoiCandidates.available ? String(opportunities.length) : '…',
-        hint: false,
-      }
-    }
-    return {
-      label: KPI_COORD_INITIAL_LABEL_AR,
-      value: KPI_COORD_INITIAL_HINT_AR,
-      hint: true,
-    }
-  }, [activeSelection, uoiCandidates.available, opportunities.length])
 
   const districtOptions = useMemo(() => {
     const names = new Set<string>()
@@ -335,6 +307,20 @@ export function MapEvidenceView({
   /** Recenter control — re-applies the existing overview fit only; leaves
    *  selection/filters untouched, unlike the full "reset view" action. */
   const handleRecenterCamera = () => setOverviewToken(`recenter-${Date.now()}`)
+
+  /** Empty-selection decision prompt actions — open the existing road
+   *  search/filter rail rather than a new search surface (full command
+   *  search is Phase 4). */
+  const handlePromptSearchRoad = () => {
+    setRailExpanded(true)
+    requestAnimationFrame(() => roadSearchRef.current?.focus())
+  }
+
+  const handlePromptBrowsePriority = () => {
+    setDistrictFilter('')
+    setRoadSearch('')
+    setRailExpanded(true)
+  }
 
   const handleResetMap = () => {
     onClearSelection()
@@ -433,6 +419,7 @@ export function MapEvidenceView({
             <label className="block text-xs font-semibold text-[var(--urban-text-muted)]">
               بحث
               <input
+                ref={roadSearchRef}
                 type="search"
                 value={roadSearch}
                 onChange={(event) => setRoadSearch(event.target.value)}
@@ -460,12 +447,13 @@ export function MapEvidenceView({
             <ul className="max-h-44 space-y-1 overflow-y-auto">
               {sortedRoads.map((road) => {
                 const active = focusRoadId === road.road_id
+                const priority = isPriorityUriBand(uriByRoadId.get(road.road_id)?.band)
                 return (
                   <li key={road.road_id}>
                     <button
                       type="button"
                       onClick={() => selectRoadAndFit(road)}
-                      className={`w-full rounded-lg border px-2.5 py-2 text-right text-sm transition ${
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-right text-sm transition ${
                         active
                           ? 'border-[rgba(75,212,255,0.55)] bg-[rgba(35,136,255,0.16)] text-[var(--urban-text)]'
                           : 'border-[rgba(64,130,230,0.22)] bg-transparent text-[var(--urban-text-muted)] hover:border-[rgba(71,167,255,0.45)]'
@@ -474,6 +462,15 @@ export function MapEvidenceView({
                       <span className="block font-medium">
                         {roadNameLabelAr(road.road_name)}
                       </span>
+                      {priority ? (
+                        <span
+                          className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
+                          style={{ background: 'var(--rased-warning)' }}
+                          role="img"
+                          aria-label="طريق ذو أولوية متابعة"
+                          title="طريق ذو أولوية متابعة"
+                        />
+                      ) : null}
                     </button>
                   </li>
                 )
@@ -558,31 +555,43 @@ export function MapEvidenceView({
         )}
       </aside>
 
-      <div className="kpi-strip" aria-label="مؤشرات الملخص">
-        <div className="kpi-card">
-          <p className="kpi-card__label">الطرق المشمولة</p>
+      <div className="kpi-strip" aria-label="مؤشرات تفاعلية لسياق المدينة">
+        <button
+          type="button"
+          className={`kpi-card${visibility.roads ? ' is-active' : ''}`}
+          aria-pressed={visibility.roads}
+          onClick={() => setVisibility((value) => ({ ...value, roads: !value.roads }))}
+        >
           <p className="kpi-card__value">{roads.length}</p>
-        </div>
-        <div className="kpi-card">
-          <p className="kpi-card__label">المشاريع</p>
+          <p className="kpi-card__label">طريقًا مشمولًا</p>
+        </button>
+        <button
+          type="button"
+          className={`kpi-card${visibility.projects ? ' is-active' : ''}`}
+          aria-pressed={visibility.projects}
+          onClick={() => setVisibility((value) => ({ ...value, projects: !value.projects }))}
+        >
           <p className="kpi-card__value">{projects.length}</p>
-        </div>
-        <div className="kpi-card kpi-card--alert">
-          <p className="kpi-card__label">مشاريع مرتفعة الأثر</p>
-          <p className="kpi-card__value">{severeProjectCount}</p>
-        </div>
-        <div className="kpi-card">
-          <p className="kpi-card__label">{coordinationKpi.label}</p>
-          <p
-            className={`kpi-card__value${coordinationKpi.hint ? ' kpi-card__value--hint' : ''}`}
-          >
-            {coordinationKpi.value}
+          <p className="kpi-card__label">مشروعًا</p>
+        </button>
+        <button
+          type="button"
+          className="kpi-card kpi-card--coordination"
+          onClick={() => onNavigate('conflicts')}
+        >
+          <p className="kpi-card__value">
+            {uoiAll.available ? strongCoordinationCount : '…'}
           </p>
-        </div>
-        <div className="kpi-card kpi-card--warn">
-          <p className="kpi-card__label">طرق تحتاج أولوية</p>
+          <p className="kpi-card__label">فرصة تنسيق قوية</p>
+        </button>
+        <button
+          type="button"
+          className="kpi-card kpi-card--priority"
+          onClick={() => setRailExpanded(true)}
+        >
           <p className="kpi-card__value">{priorityRoadCount}</p>
-        </div>
+          <p className="kpi-card__label">طرق ذات أولوية</p>
+        </button>
       </div>
 
       <section className="command-map-stage" ref={mapStageRef}>
@@ -615,7 +624,12 @@ export function MapEvidenceView({
         {hasAnySpatial ? <MapLegend /> : null}
 
         <div className="map-end-stack">
-          {!activeSelection && hasAnySpatial ? <MapDecisionHint /> : null}
+          {!activeSelection && hasAnySpatial ? (
+            <MapDecisionHint
+              onSearchRoad={handlePromptSearchRoad}
+              onBrowsePriority={handlePromptBrowsePriority}
+            />
+          ) : null}
           <MapControls containerRef={mapStageRef} onRecenter={handleRecenterCamera} />
         </div>
       </section>

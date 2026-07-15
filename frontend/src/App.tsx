@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 
 import { ProductShell } from './components/layout/ProductShell'
+import { WelcomeLayer } from './components/layout/WelcomeLayer'
 import { ErrorState } from './components/ui/ErrorState'
 import { LoadingState } from './components/ui/LoadingState'
 import { MapEvidenceView } from './components/views/MapEvidenceView'
@@ -16,17 +17,37 @@ import {
 import { useMapData } from './hooks/useMapData'
 import type { ProductStep } from './lib/productSteps'
 
+const WELCOME_DISMISSED_KEY = 'rased.welcome.dismissed'
+
 function ProductApp() {
   const mapData = useMapData()
   const { selectedRoadId, selectedProjectId, selectRoad, selectProject } =
     useProductContext()
-  const [step, setStep] = useState<ProductStep>('overview')
+  /* The map workspace is the product's front door — every other step is a
+   * supporting page reached through the rail, not the entry experience. */
+  const [step, setStep] = useState<ProductStep>('map')
   const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
     null,
   )
   const [selectedDistrictName, setSelectedDistrictName] = useState<string | null>(
     null,
   )
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+
+  const dismissWelcome = () => {
+    setWelcomeDismissed(true)
+    try {
+      window.localStorage.setItem(WELCOME_DISMISSED_KEY, '1')
+    } catch {
+      /* localStorage unavailable — the layer simply reappears next visit. */
+    }
+  }
 
   const geo = mapData.geo
   const apiConnected = geo !== null
@@ -92,7 +113,12 @@ function ProductApp() {
   if (!geo) {
     return (
       <div dir="rtl" lang="ar" className="urban-app h-full">
-        <ProductShell step={step} apiConnected={false} onNavigate={setStep}>
+        <ProductShell
+          step={step}
+          apiConnected={false}
+          onNavigate={setStep}
+          onRetryConnection={mapData.reload}
+        >
           <div className="flex h-full items-center justify-center p-6">
             <div className="max-w-lg">
               <ErrorState
@@ -112,7 +138,12 @@ function ProductApp() {
 
   return (
     <div dir="rtl" lang="ar" className="urban-app h-full">
-      <ProductShell step={step} apiConnected={apiConnected} onNavigate={setStep}>
+      <ProductShell
+        step={step}
+        apiConnected={apiConnected}
+        onNavigate={setStep}
+        onRetryConnection={mapData.reload}
+      >
         {step === 'overview' ? (
           <StageOverviewView
             apiConnected={apiConnected}
@@ -190,6 +221,8 @@ function ProductApp() {
           />
         )}
       </ProductShell>
+
+      {!welcomeDismissed ? <WelcomeLayer onDismiss={dismissWelcome} /> : null}
     </div>
   )
 }

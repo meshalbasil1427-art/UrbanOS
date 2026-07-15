@@ -14,7 +14,9 @@
 
 :root {
   /* ---------------------------------------------------------------- */
-  /* Backgrounds                                                       */
+  /* Backgrounds — depth ladder.                                       */
+  /* Five explicit levels so surfaces read as depth, not borders:      */
+  /*   L0 canvas → L1 workspace → L2 floating → L3 selected → L4 overlay */
   /* ---------------------------------------------------------------- */
   --rased-bg-canvas: #040914;
   --rased-bg-subtle: #07101f;
@@ -22,6 +24,16 @@
   --rased-bg-elevated: #121c2d;
   --rased-bg-overlay: rgba(4, 9, 20, 0.82);
   --rased-bg-surface-glass: rgba(8, 21, 43, 0.88);
+
+  --rased-surface-0: var(--rased-bg-canvas);
+  --rased-surface-1: var(--rased-bg-subtle);
+  --rased-surface-2: linear-gradient(180deg, #101d33 0%, #0c1728 100%);
+  --rased-surface-2-solid: #101d33;
+  --rased-surface-3: linear-gradient(180deg, #16233f 0%, #101c33 100%);
+  --rased-surface-3-solid: #16233f;
+  --rased-surface-4: linear-gradient(165deg, #182848 0%, #0f1c33 100%);
+  --rased-surface-4-solid: #182848;
+  --rased-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
   /* ---------------------------------------------------------------- */
   /* Text                                                               */
@@ -40,11 +52,14 @@
   --rased-border-active: var(--rased-accent-primary);
 
   /* ---------------------------------------------------------------- */
-  /* Interaction accent                                                 */
+  /* Interaction accent — reserved for selection, primary action,      */
+  /* active navigation, and focus. Not a decorative color.             */
   /* ---------------------------------------------------------------- */
   --rased-accent-primary: #4bd4ff;
   --rased-accent-hover: #7fe3ff;
+  --rased-accent-pressed: #2fb8e6;
   --rased-accent-muted: rgba(75, 212, 255, 0.16);
+  --rased-accent-glow: radial-gradient(circle, rgba(75, 212, 255, 0.22), transparent 70%);
   --rased-interactive: #2388ff;
   --rased-interactive-bright: #47a7ff;
 
@@ -138,4 +153,28 @@
   --rased-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
   --rased-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
   --rased-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Named aliases used by shell/map motion (panels, rail, welcome layer,
+     map-context transitions) — same values, task-oriented names. */
+  --rased-motion-instant: var(--rased-duration-instant);
+  --rased-motion-fast: var(--rased-duration-fast);
+  --rased-motion-base: var(--rased-duration-base);
+  --rased-motion-slow: var(--rased-duration-slow);
+  --rased-motion-panel: 280ms;
+  --rased-motion-rail: 280ms;
+  --rased-motion-map-context: 360ms;
+  --rased-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --rased-ease-exit: var(--rased-ease-accelerate);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --rased-motion-instant: 0ms;
+    --rased-motion-fast: 0ms;
+    --rased-motion-base: 0ms;
+    --rased-motion-slow: 0ms;
+    --rased-motion-panel: 0ms;
+    --rased-motion-rail: 0ms;
+    --rased-motion-map-context: 0ms;
+  }
 }

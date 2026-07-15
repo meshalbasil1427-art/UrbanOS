@@ -15,6 +15,7 @@ const CAPABILITIES: {
   title: string
   description: string
   step: ProductStep
+  ctaLabel: string
   accent: string
 }[] = [
   {
@@ -22,6 +23,7 @@ const CAPABILITIES: {
     description:
       'هوية الطريق، موثوقية الطريق، المشاريع، المرافق، البلاغات، والجهات المشاركة في سياق واحد.',
     step: 'roadFile',
+    ctaLabel: 'فتح جواز الشارع ←',
     accent: 'border-sky-700/40 bg-sky-950/20',
   },
   {
@@ -29,6 +31,7 @@ const CAPABILITIES: {
     description:
       'ما حدث وما سيحدث على الطريق — صيانة، بلاغات، ومشاريع مبنية على البيانات المتوفرة فقط.',
     step: 'roadFile',
+    ctaLabel: 'فتح الخط الزمني ←',
     accent: 'border-violet-700/40 bg-violet-950/20',
   },
   {
@@ -36,6 +39,7 @@ const CAPABILITIES: {
     description:
       'فرص تنسيق بين الجهات على نفس الممر أو ممرات متجاورة — للمراجعة وليس قرارًا نهائيًا.',
     step: 'conflicts',
+    ctaLabel: 'فتح فرص التنسيق ←',
     accent: 'border-amber-700/40 bg-amber-950/20',
   },
   {
@@ -43,6 +47,7 @@ const CAPABILITIES: {
     description:
       'مستوى أثر المشروع، الطرق المتأثرة، إشارات المراجعة، ونوافذ تنفيذ/مسارات بديلة مبدئية عند توفر البيانات.',
     step: 'trafficImpact',
+    ctaLabel: 'عرض أثر المشروع ←',
     accent: 'border-orange-700/40 bg-orange-950/20',
   },
 ]
@@ -77,7 +82,7 @@ export function StageOverviewView({
             <h2 className="text-lg font-bold text-slate-100">{capability.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">{capability.description}</p>
             <span className="mt-3 inline-block text-xs font-medium text-sky-300">
-              انتقل إلى القسم ←
+              {capability.ctaLabel}
             </span>
           </button>
         ))}

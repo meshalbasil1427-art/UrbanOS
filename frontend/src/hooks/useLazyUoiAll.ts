@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { fetchUoiAll } from '../lib/api'
 import type { UOIPairResult } from '../types/api'
 
-/** Loads full UOI only when explicitly enabled (e.g. conflicts step) — never on map open. */
+/** Loads full UOI only when explicitly enabled by the caller (map workspace's global coordination metric, and the conflicts step). */
 export function useLazyUoiAll(enabled: boolean): {
   pairs: UOIPairResult[]
   available: boolean

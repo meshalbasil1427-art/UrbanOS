@@ -22,17 +22,35 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transform: scale(1);
   transition:
-    background-color var(--rased-duration-fast) var(--rased-ease-standard),
-    border-color var(--rased-duration-fast) var(--rased-ease-standard),
-    color var(--rased-duration-fast) var(--rased-ease-standard),
-    opacity var(--rased-duration-fast) var(--rased-ease-standard);
+    background-color var(--rased-motion-fast) var(--rased-ease-standard),
+    border-color var(--rased-motion-fast) var(--rased-ease-standard),
+    color var(--rased-motion-fast) var(--rased-ease-standard),
+    box-shadow var(--rased-motion-fast) var(--rased-ease-standard),
+    opacity var(--rased-motion-fast) var(--rased-ease-standard),
+    transform 100ms var(--rased-ease-standard);
+}
+
+.rased-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+.rased-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--rased-focus-ring);
 }
 
 .rased-btn:disabled,
 .rased-btn[aria-disabled='true'] {
   cursor: not-allowed;
   opacity: 0.5;
+  transform: scale(1);
+}
+
+.rased-btn[aria-busy='true'] {
+  cursor: progress;
 }
 
 .rased-btn--sm {
@@ -51,21 +69,48 @@
   border-color: var(--rased-border-active);
   background: linear-gradient(135deg, var(--rased-interactive) 0%, var(--rased-accent-primary) 100%);
   color: var(--rased-text-inverse);
+  box-shadow: 0 4px 14px rgba(75, 212, 255, 0.22);
 }
 
 .rased-btn--primary:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(1.08);
+  box-shadow: 0 6px 18px rgba(75, 212, 255, 0.3);
+}
+
+.rased-btn--primary:active:not(:disabled) {
+  filter: brightness(0.96);
+  box-shadow: 0 2px 8px rgba(75, 212, 255, 0.24);
 }
 
 .rased-btn--secondary {
   border-color: var(--rased-border-default);
-  background: var(--rased-bg-surface);
+  background: var(--rased-surface-2);
   color: var(--rased-text-primary);
 }
 
 .rased-btn--secondary:hover:not(:disabled) {
   border-color: var(--rased-border-strong);
-  background: var(--rased-bg-elevated);
+  background: var(--rased-surface-3);
+}
+
+.rased-btn--secondary:active:not(:disabled) {
+  background: var(--rased-surface-3);
+  border-color: var(--rased-border-active);
+}
+
+.rased-btn--tertiary {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rased-accent-primary);
+  padding-inline: var(--rased-space-8);
+  text-decoration: none;
+}
+
+.rased-btn--tertiary:hover:not(:disabled) {
+  color: var(--rased-accent-hover);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .rased-btn--ghost {
@@ -79,6 +124,10 @@
   color: var(--rased-text-primary);
 }
 
+.rased-btn--ghost:active:not(:disabled) {
+  background: rgba(75, 212, 255, 0.22);
+}
+
 .rased-btn--danger {
   border-color: rgba(255, 91,104, 0.45);
   background: rgba(255, 91,104, 0.12);
@@ -87,6 +136,10 @@
 
 .rased-btn--danger:hover:not(:disabled) {
   background: rgba(255, 91,104, 0.2);
+}
+
+.rased-btn--danger:active:not(:disabled) {
+  background: rgba(255, 91, 104, 0.28);
 }
 
 .rased-btn__spinner {
@@ -115,10 +168,12 @@
   background: var(--rased-bg-surface);
   color: var(--rased-text-secondary);
   cursor: pointer;
+  transform: scale(1);
   transition:
-    background-color var(--rased-duration-fast) var(--rased-ease-standard),
-    border-color var(--rased-duration-fast) var(--rased-ease-standard),
-    color var(--rased-duration-fast) var(--rased-ease-standard);
+    background-color var(--rased-motion-fast) var(--rased-ease-standard),
+    border-color var(--rased-motion-fast) var(--rased-ease-standard),
+    color var(--rased-motion-fast) var(--rased-ease-standard),
+    transform 100ms var(--rased-ease-standard);
 }
 
 .rased-icon-btn--sm {
@@ -129,6 +184,15 @@
 .rased-icon-btn:hover:not(:disabled) {
   border-color: var(--rased-border-strong);
   color: var(--rased-text-primary);
+}
+
+.rased-icon-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.rased-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--rased-focus-ring);
 }
 
 .rased-icon-btn[aria-pressed='true'] {

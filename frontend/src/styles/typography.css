@@ -1,34 +1,41 @@
 /**
  * Rased typography — Arabic-first type system.
  *
- * Font strategy: "Noto Sans Arabic" (Google Fonts) as the primary Arabic
- * face — chosen for broad, reliable Arabic glyph coverage, clear tabular
- * numerals, good legibility at small sizes, and a standard/trusted CDN
- * source (no unofficial mirrors). Loaded with `display=swap` baked into
- * the request so text is never invisible while the font streams in, and
- * the existing system stack remains as an immediate fallback — if the
- * network request fails for any reason, layout and readability are
- * unaffected (system Arabic UI fonts render correctly, just with the
- * previous look). No new npm dependency, no JS bundle impact.
+ * Font strategy: "IBM Plex Sans Arabic" (Google Fonts) as the primary
+ * Arabic face — a professional, contemporary Arabic-Latin family with a
+ * genuine text weight range (400–700), designed for interface use rather
+ * than editorial display. "Noto Kufi Arabic" is loaded alongside it for a
+ * single deliberate purpose: the display headline used only in the
+ * first-visit welcome layer — never body text, never long-form content.
+ * Both are served from Google Fonts with `display=swap` baked into the
+ * request so text is never invisible while the font streams in; the
+ * system Arabic stack remains the immediate fallback if the request ever
+ * fails. No new npm dependency, no JS bundle impact.
  *
- * The `@import` for the font itself lives at the very top of `index.css`
- * (CSS requires all `@import`s to precede every other rule in the final
- * stylesheet once bundled — keeping it here would violate that once this
- * file is inlined after `tokens.css`).
+ * The `@import` for the fonts themselves lives at the very top of
+ * `index.css` (CSS requires all `@import`s to precede every other rule in
+ * the final stylesheet once bundled — keeping it here would violate that
+ * once this file is inlined after `tokens.css`).
  */
 
 :root {
   --rased-font-arabic:
-    'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Arial Unicode MS', ui-sans-serif,
-    system-ui, sans-serif;
+    'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma,
+    'Arial Unicode MS', ui-sans-serif, system-ui, sans-serif;
+  /* Reserved for the first-visit welcome headline only — never body text. */
+  --rased-font-display: 'Noto Kufi Arabic', var(--rased-font-arabic);
   /* Latin/numeric technical codes only (road/project IDs) — never used for
      Arabic copy. Arabic glyphs will fall back to the system stack. */
   --rased-font-mono:
     ui-monospace, 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
 
+  --rased-text-display-xl-size: 3.25rem;
+  --rased-text-display-xl-line: 1.12;
+  --rased-text-display-xl-weight: 700;
+
   --rased-text-display-size: 2.5rem;
   --rased-text-display-line: 1.15;
-  --rased-text-display-weight: 800;
+  --rased-text-display-weight: 700;
 
   --rased-text-heading-1-size: 1.875rem;
   --rased-text-heading-1-line: 1.25;
@@ -38,7 +45,11 @@
   --rased-text-heading-2-line: 1.3;
   --rased-text-heading-2-weight: 700;
 
-  --rased-text-title-size: 1.125rem;
+  --rased-text-heading-3-size: 1.125rem;
+  --rased-text-heading-3-line: 1.35;
+  --rased-text-heading-3-weight: 700;
+
+  --rased-text-title-size: 0.95rem;
   --rased-text-title-line: 1.4;
   --rased-text-title-weight: 600;
 
@@ -63,9 +74,13 @@
   --rased-text-caption-line: 1.4;
   --rased-text-caption-weight: 500;
 
-  --rased-text-metric-lg-size: 2rem;
+  --rased-text-metric-xl-size: 2.75rem;
+  --rased-text-metric-xl-line: 1.05;
+  --rased-text-metric-xl-weight: 700;
+
+  --rased-text-metric-lg-size: 1.75rem;
   --rased-text-metric-lg-line: 1.1;
-  --rased-text-metric-lg-weight: 800;
+  --rased-text-metric-lg-weight: 700;
 
   --rased-text-metric-sm-size: 1.125rem;
   --rased-text-metric-sm-line: 1.2;
@@ -75,6 +90,13 @@
   --rased-text-mono-line: 1.5;
   --rased-text-mono-weight: 500;
   --rased-text-mono-tracking: 0.01em;
+}
+
+.rased-text-display-xl {
+  font-family: var(--rased-font-display);
+  font-size: var(--rased-text-display-xl-size);
+  line-height: var(--rased-text-display-xl-line);
+  font-weight: var(--rased-text-display-xl-weight);
 }
 
 .rased-text-display {
@@ -96,6 +118,13 @@
   font-size: var(--rased-text-heading-2-size);
   line-height: var(--rased-text-heading-2-line);
   font-weight: var(--rased-text-heading-2-weight);
+}
+
+.rased-text-heading-3 {
+  font-family: var(--rased-font-arabic);
+  font-size: var(--rased-text-heading-3-size);
+  line-height: var(--rased-text-heading-3-line);
+  font-weight: var(--rased-text-heading-3-weight);
 }
 
 .rased-text-title {
@@ -134,6 +163,13 @@
   font-size: var(--rased-text-caption-size);
   line-height: var(--rased-text-caption-line);
   font-weight: var(--rased-text-caption-weight);
+}
+
+.rased-text-metric-xl {
+  font-size: var(--rased-text-metric-xl-size);
+  line-height: var(--rased-text-metric-xl-line);
+  font-weight: var(--rased-text-metric-xl-weight);
+  font-variant-numeric: tabular-nums;
 }
 
 .rased-text-metric-lg {

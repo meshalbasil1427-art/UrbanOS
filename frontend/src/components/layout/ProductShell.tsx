@@ -16,6 +16,7 @@ interface ProductShellProps {
   step: ProductStep
   apiConnected: boolean
   onNavigate: (step: ProductStep) => void
+  onRetryConnection?: () => void
   children: ReactNode
 }
 
@@ -23,6 +24,7 @@ export function ProductShell({
   step,
   apiConnected,
   onNavigate,
+  onRetryConnection,
   children,
 }: ProductShellProps) {
   const [referenceDate, setReferenceDate] = useState<string | null>(null)
@@ -57,21 +59,60 @@ export function ProductShell({
         <header className="rased-topbar">
           <div className="rased-topbar__identity">
             <RasedBrand />
+            <span className="rased-topbar__descriptor">ذكاء القرار الحضري</span>
             <span className="rased-topbar__divider" aria-hidden="true" />
             <span className="rased-topbar__section">{currentLabel}</span>
           </div>
-          <div className="rased-topbar__status">
-            <span className="urban-chip">الرياض</span>
-            <span className="urban-chip" title="بيانات نموذجية موثقة المصدر">
-              بيانات نموذجية موثقة المصدر
+
+          <button
+            type="button"
+            className="rased-topbar__search"
+            onClick={() => onNavigate('map')}
+            aria-label="ابحث عن طريق أو مشروع أو مرفق"
+          >
+            <svg
+              width={16}
+              height={16}
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+              className="rased-topbar__search-icon"
+            >
+              <circle cx="8.6" cy="8.6" r="5.6" stroke="currentColor" strokeWidth="1.5" />
+              <path
+                d="M17 17l-3.8-3.8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+            <span className="rased-topbar__search-placeholder">
+              ابحث عن طريق أو مشروع أو مرفق
             </span>
-            <span className="urban-chip urban-chip--live" title={modelBadge}>
+            <span className="rased-topbar__search-shortcut" aria-hidden="true">
+              Ctrl K
+            </span>
+          </button>
+
+          <div className="rased-topbar__status">
+            <span className="rased-topbar__meta" title={modelBadge}>
               {modelBadge}
             </span>
-            {!apiConnected ? (
-              <span className="urban-chip urban-chip--danger">
-                الخدمة غير متصلة
-              </span>
+            <span
+              className={`rased-connectivity${apiConnected ? '' : ' rased-connectivity--offline'}`}
+              role="status"
+            >
+              <span className="rased-connectivity__dot" aria-hidden="true" />
+              {apiConnected ? 'متصلة' : 'غير متصلة'}
+            </span>
+            {!apiConnected && onRetryConnection ? (
+              <button
+                type="button"
+                className="rased-connectivity__retry"
+                onClick={onRetryConnection}
+              >
+                إعادة الاتصال
+              </button>
             ) : null}
           </div>
         </header>

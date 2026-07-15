@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react'
 import { fetchUoiCandidates } from '../lib/api'
 import type { UOIPairResult } from '../types/api'
 
-const STRONG_BANDS = new Set(['Strong', 'Critical'])
+/** Shared "strong opportunity" definition — reused by the map workspace's
+ *  global coordination metric so both surfaces agree on what "strong" means. */
+export const STRONG_BANDS = new Set(['Strong', 'Critical'])
 
 /** Session cache of candidate lists by project_id. */
 const candidatesCache = new Map<string, UOIPairResult[]>()

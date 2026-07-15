@@ -1,6 +1,7 @@
+import { forwardRef } from 'react'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'ghost' | 'danger'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
@@ -17,23 +18,27 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'typ
  * Primary interactive action primitive. One primary action per view is
  * the expected usage pattern — reach for `secondary`/`ghost` for the rest.
  */
-export function Button({
-  variant = 'secondary',
-  size = 'md',
-  loading = false,
-  fullWidth = false,
-  leadingIcon,
-  trailingIcon,
-  type = 'button',
-  disabled,
-  className,
-  children,
-  ...rest
-}: ButtonProps) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    loading = false,
+    fullWidth = false,
+    leadingIcon,
+    trailingIcon,
+    type = 'button',
+    disabled,
+    className,
+    children,
+    ...rest
+  },
+  ref,
+) {
   const sizeClass = size === 'sm' ? ' rased-btn--sm' : size === 'lg' ? ' rased-btn--lg' : ''
 
   return (
     <button
+      ref={ref}
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
@@ -45,4 +50,4 @@ export function Button({
       {!loading ? trailingIcon : null}
     </button>
   )
-}
+})

@@ -99,11 +99,6 @@ export const BYD_NEXT_STEP_EXPLAIN_AR =
 export const BYD_DISABLED_STEP_HINT_AR =
   'سيُفعّل فحص المشروع الافتراضي في المرحلة التالية.'
 
-export const KPI_COORD_INITIAL_LABEL_AR = 'فرص التنسيق'
-export const KPI_COORD_INITIAL_HINT_AR = 'تظهر بعد اختيار طريق'
-export const KPI_COORD_ROAD_LABEL_AR = 'فرص التنسيق على الطريق'
-export const KPI_COORD_PROJECT_LABEL_AR = 'فرص التنسيق للمشروع'
-
 /** User-facing coordination strength from backend UOI band (labels only). */
 export function coordinationLevelAr(band: string | null | undefined): string {
   if (!band) return unavailableLabel()
