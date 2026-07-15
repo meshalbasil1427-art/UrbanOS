@@ -1,20 +1,37 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap');
 @import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/typography.css';
+@import './styles/motion.css';
+@import './styles/primitives.css';
 
+/**
+ * Legacy `--urban-*` aliases.
+ *
+ * These variables power the already-shipped command map / header today.
+ * Every value below is a pure alias into the canonical `--rased-*` tokens
+ * (styles/tokens.css) — there is exactly one source of truth per color,
+ * and the active map/header render pixel-identically to before this
+ * migration. `--urban-radius` and `--urban-header-h` are layout constants
+ * with no exact `--rased-*` counterpart, so they are intentionally kept
+ * as their own literal values rather than snapped to a nearby token,
+ * which would have shifted existing layout by a couple of pixels.
+ */
 :root {
-  --urban-bg-deep: #040914;
-  --urban-bg: #07101f;
-  --urban-surface: #0b1830;
-  --urban-surface-glass: rgba(8, 21, 43, 0.88);
-  --urban-border: rgba(64, 130, 230, 0.24);
-  --urban-border-strong: rgba(50, 139, 255, 0.55);
-  --urban-blue: #2388ff;
-  --urban-blue-bright: #47a7ff;
-  --urban-cyan: #4bd4ff;
-  --urban-text: #f4f8ff;
-  --urban-text-muted: #90a7c7;
-  --urban-danger: #ff5b68;
-  --urban-warning: #ffb347;
-  --urban-success: #38d996;
+  --urban-bg-deep: var(--rased-bg-canvas);
+  --urban-bg: var(--rased-bg-subtle);
+  --urban-surface: var(--rased-bg-surface);
+  --urban-surface-glass: var(--rased-bg-surface-glass);
+  --urban-border: var(--rased-border-default);
+  --urban-border-strong: var(--rased-border-strong);
+  --urban-blue: var(--rased-interactive);
+  --urban-blue-bright: var(--rased-interactive-bright);
+  --urban-cyan: var(--rased-accent-primary);
+  --urban-text: var(--rased-text-primary);
+  --urban-text-muted: var(--rased-text-muted);
+  --urban-danger: var(--rased-danger);
+  --urban-warning: var(--rased-warning);
+  --urban-success: var(--rased-success);
   --urban-radius: 12px;
   --urban-header-h: 56px;
 }
@@ -32,14 +49,7 @@ body,
 }
 
 body {
-  font-family:
-    'Segoe UI',
-    Tahoma,
-    'Noto Sans Arabic',
-    'Arial Unicode MS',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font-family: var(--rased-font-arabic);
   background: var(--urban-bg-deep);
   color: var(--urban-text);
 }
@@ -285,10 +295,12 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 999px;
-  background: radial-gradient(circle at 35% 30%, #8fd0ff 0%, var(--urban-blue) 55%, #1363d8 100%);
+  /* Phase 3: project context uses the purple accent — visually distinct
+     from roads (cyan/blue) and facilities (neutral light). */
+  background: radial-gradient(circle at 35% 30%, #ddd0ff 0%, var(--rased-project) 55%, #6b4fc4 100%);
   box-shadow:
     0 0 0 2px rgba(4, 9, 20, 0.9),
-    0 0 0 3px rgba(35, 136, 255, 0.45);
+    0 0 0 3px rgba(169, 139, 255, 0.45);
 }
 
 .map-gmarker--project::after {
@@ -326,10 +338,12 @@ body {
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  background: linear-gradient(145deg, #5bb4ff, #1f6fd6);
-  border: 1px solid rgba(244, 248, 255, 0.75);
+  /* Phase 3: facilities use a neutral light tone — distinct from the
+     road (cyan/blue) and project (purple) contexts. */
+  background: linear-gradient(145deg, var(--rased-facility), #a9b8d1);
+  border: 1px solid rgba(4, 9, 20, 0.5);
   box-shadow: 0 0 0 1px rgba(4, 9, 20, 0.75);
-  color: #f8fbff;
+  color: var(--rased-text-inverse);
   font-size: 8px;
   font-weight: 800;
   line-height: 15px;
@@ -528,6 +542,94 @@ body {
     border-top: none;
     border-radius: 0;
     box-shadow: -12px 0 28px rgba(0, 0, 0, 0.35);
+  }
+}
+
+.map-legend {
+  pointer-events: none;
+  position: absolute;
+  z-index: 26;
+  inset-inline-start: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-sm);
+  background: var(--rased-map-control-bg);
+  backdrop-filter: blur(8px);
+  padding: 0.55rem 0.7rem;
+  box-shadow: var(--rased-elevation-2);
+}
+
+.map-legend__title {
+  font-size: var(--rased-text-caption-size);
+  font-weight: 700;
+  color: var(--rased-text-muted);
+}
+
+.map-legend__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.map-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: var(--rased-text-caption-size);
+  color: var(--rased-map-control-text);
+  white-space: nowrap;
+}
+
+.map-legend__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+
+.map-legend__swatch--road-selected {
+  background: var(--rased-road-selected);
+}
+
+.map-legend__swatch--road-priority {
+  background: var(--rased-status-critical);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.map-legend__swatch--project {
+  background: var(--rased-project);
+}
+
+.map-legend__swatch--facility {
+  background: var(--rased-facility);
+  border-radius: 3px;
+}
+
+.map-legend__swatch--district {
+  background: transparent;
+  border: 2px solid var(--rased-interactive-bright);
+}
+
+@media (max-width: 1024px) {
+  .map-legend {
+    inset-inline-start: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .map-legend__list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .map-legend__title {
+    display: none;
   }
 }
 

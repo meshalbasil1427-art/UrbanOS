@@ -41,6 +41,7 @@ import type {
   UIIResult,
   URIResult,
 } from '../../types/api'
+import { MapLegend } from '../map/MapLegend'
 import { MapView } from '../map/MapView'
 import { BeforeYouDigPanel } from '../panels/BeforeYouDigPanel'
 import { DecisionDrawer } from '../panels/DecisionDrawer'
@@ -50,6 +51,7 @@ import {
   emptyProjectFilters,
   type ProjectFiltersState,
 } from '../ui/ProjectFilters'
+import { Button } from '../ui/Button'
 import { ErrorState } from '../ui/ErrorState'
 import { LoadingState } from '../ui/LoadingState'
 
@@ -399,14 +401,14 @@ export function MapEvidenceView({
   return (
     <div className={`command-workspace ${activeSelection ? 'has-drawer' : ''}`}>
       <aside className={`control-rail ${railExpanded ? 'is-expanded' : ''}`}>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => setRailExpanded((value) => !value)}
-          className="rounded-xl border border-[rgba(64,130,230,0.35)] bg-[rgba(35,136,255,0.12)] px-2 py-2 text-xs font-bold text-[var(--urban-cyan)]"
           aria-expanded={railExpanded}
         >
           {railExpanded ? 'طيّ التحكم' : 'فتح'}
-        </button>
+        </Button>
 
         {!railExpanded ? (
           <div className="flex flex-col items-center gap-2 text-[10px] text-[var(--urban-text-muted)]">
@@ -414,13 +416,9 @@ export function MapEvidenceView({
             <span>تصفية</span>
             <span>طبقات</span>
             <span className="tabular-nums">{visibleCounts.projects}</span>
-            <button
-              type="button"
-              onClick={handleResetMap}
-              className="rounded-lg border border-[rgba(64,130,230,0.3)] px-1.5 py-1 text-[10px]"
-            >
+            <Button variant="ghost" size="sm" onClick={handleResetMap}>
               ضبط
-            </button>
+            </Button>
           </div>
         ) : (
           <div className="control-rail__scroll">
@@ -605,6 +603,8 @@ export function MapEvidenceView({
           onFacilitySelect={selectFacilityAndFit}
           onDistrictSelect={selectDistrictAndFit}
         />
+
+        {hasAnySpatial ? <MapLegend /> : null}
       </section>
 
       {activeSelection ? (
