@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   MAP_OSM_ATTRIBUTION_AR,
@@ -41,8 +41,11 @@ import type {
   UIIResult,
   URIResult,
 } from '../../types/api'
+import { MapControls } from '../map/MapControls'
+import { MapDecisionHint } from '../map/MapDecisionHint'
 import { MapLegend } from '../map/MapLegend'
 import { MapView } from '../map/MapView'
+import { MapWorkspaceSkeleton } from '../map/MapWorkspaceSkeleton'
 import { BeforeYouDigPanel } from '../panels/BeforeYouDigPanel'
 import { DecisionDrawer } from '../panels/DecisionDrawer'
 import { LayerToggle, type LayerVisibility } from '../ui/LayerToggle'
@@ -125,6 +128,7 @@ export function MapEvidenceView({
     () => typeof window !== 'undefined' && window.innerWidth >= 1400,
   )
   const [methodologyOpen, setMethodologyOpen] = useState(false)
+  const mapStageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onResize = () => {
@@ -328,6 +332,10 @@ export function MapEvidenceView({
 
   const bumpCamera = (token: string) => setCameraToken(`${token}-${Date.now()}`)
 
+  /** Recenter control — re-applies the existing overview fit only; leaves
+   *  selection/filters untouched, unlike the full "reset view" action. */
+  const handleRecenterCamera = () => setOverviewToken(`recenter-${Date.now()}`)
+
   const handleResetMap = () => {
     onClearSelection()
     setLocalSelection(null)
@@ -381,18 +389,18 @@ export function MapEvidenceView({
     districts.length > 0
 
   if (spatialLoading && !hasAnySpatial) {
-    return (
-      <div className="flex h-full items-center justify-center p-6">
-        <LoadingState message="جاري تحميل البيانات المكانية..." />
-      </div>
-    )
+    return <MapWorkspaceSkeleton />
   }
 
   if (spatialError && !hasAnySpatial) {
     return (
       <div className="flex h-full items-center justify-center p-6">
         <div className="max-w-lg">
-          <ErrorState messages={[spatialError]} onRetry={onRetrySpatial} />
+          <ErrorState
+            title="تعذر تحميل البيانات المكانية"
+            messages={[spatialError]}
+            onRetry={onRetrySpatial}
+          />
         </div>
       </div>
     )
@@ -577,7 +585,7 @@ export function MapEvidenceView({
         </div>
       </div>
 
-      <section className="command-map-stage">
+      <section className="command-map-stage" ref={mapStageRef}>
         {spatialLoading ? (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-[rgba(4,9,20,0.55)]">
             <LoadingState message="جاري تحديث الطبقة المكانية..." />
@@ -605,6 +613,11 @@ export function MapEvidenceView({
         />
 
         {hasAnySpatial ? <MapLegend /> : null}
+
+        <div className="map-end-stack">
+          {!activeSelection && hasAnySpatial ? <MapDecisionHint /> : null}
+          <MapControls containerRef={mapStageRef} onRecenter={handleRecenterCamera} />
+        </div>
       </section>
 
       {activeSelection ? (

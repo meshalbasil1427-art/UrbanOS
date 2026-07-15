@@ -63,12 +63,32 @@ body {
   color: var(--urban-text);
 }
 
-.urban-shell {
+/**
+ * Application shell — Phase 2 structural composition.
+ *
+ * `.rased-app-shell` is a horizontal row: navigation rail (start side in
+ * RTL) + a main column (compact top bar + content). This replaces the
+ * previous single-row header that carried both the brand and a pill-style
+ * nav — the product now reads as one operating interface with a stable
+ * navigation spine instead of independently-styled pages.
+ */
+.rased-app-shell {
   display: flex;
   width: 100%;
   max-width: none;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
+  background: var(--urban-bg-deep);
+}
+
+.rased-shell-main {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
   flex-direction: column;
   overflow: hidden;
   background: var(--urban-bg-deep);
@@ -83,7 +103,7 @@ body {
   overflow: hidden;
 }
 
-.urban-header {
+.rased-topbar {
   position: relative;
   z-index: 40;
   display: flex;
@@ -94,14 +114,192 @@ body {
   gap: 0.75rem;
   border-bottom: 1px solid var(--urban-border);
   background: linear-gradient(180deg, #0a162c 0%, var(--urban-bg) 100%);
-  padding: 0 1rem;
+  padding-inline: 1rem;
   width: 100%;
   min-width: 0;
 }
 
+.rased-topbar__identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.rased-topbar__divider {
+  width: 1px;
+  height: 20px;
+  flex-shrink: 0;
+  background: var(--urban-border-strong);
+}
+
+.rased-topbar__section {
+  overflow: hidden;
+  flex-shrink: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--urban-text);
+}
+
+.rased-topbar__status {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 @media (max-width: 1280px) {
-  .urban-header__meta .urban-chip:not(:first-child) {
+  .rased-topbar__status .urban-chip:not(:first-child) {
     display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .rased-topbar__section {
+    display: none;
+  }
+
+  .rased-topbar__divider {
+    display: none;
+  }
+}
+
+/**
+ * Navigation rail — persistent, compact, icon + label. Visible at >=768px;
+ * replaced by `.rased-tabbar` below that width.
+ */
+.rased-rail {
+  position: relative;
+  z-index: 41;
+  display: flex;
+  width: 92px;
+  flex-shrink: 0;
+  flex-direction: column;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--urban-border);
+  background: linear-gradient(180deg, #0a162c 0%, var(--urban-bg) 100%);
+  padding-block: 0.75rem;
+  padding-inline-start: env(safe-area-inset-left, 0px);
+}
+
+.rased-rail__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-inline: 0.4rem;
+}
+
+.rased-rail__item {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+  border-radius: var(--rased-radius-md);
+  background: transparent;
+  padding-block: 0.55rem;
+  padding-inline: 0.3rem;
+  color: var(--urban-text-muted);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.rased-rail__item:hover {
+  border-color: var(--urban-border);
+  color: var(--urban-text);
+}
+
+.rased-rail__item.is-active {
+  border-color: var(--urban-border-strong);
+  background: rgba(35, 136, 255, 0.18);
+  color: var(--urban-text);
+  box-shadow: 0 0 0 1px rgba(75, 212, 255, 0.12);
+}
+
+.rased-rail__icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.rased-rail__label {
+  font-size: 0.64rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .rased-rail {
+    width: 76px;
+  }
+
+  .rased-rail__label {
+    font-size: 0.6rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .rased-rail {
+    display: none;
+  }
+}
+
+/**
+ * Mobile tab bar — deliberate bottom navigation below 768px, mirroring the
+ * rail's five destinations with safe-area-aware padding.
+ */
+.rased-tabbar {
+  display: none;
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  border-top: 1px solid var(--urban-border);
+  background: rgba(6, 13, 28, 0.97);
+  backdrop-filter: blur(10px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.rased-tabbar__item {
+  display: flex;
+  flex: 1;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  padding-block: 0.35rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--urban-text-muted);
+}
+
+.rased-tabbar__item.is-active {
+  color: var(--urban-cyan);
+}
+
+.rased-tabbar__icon {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 767px) {
+  .rased-tabbar {
+    display: flex;
+  }
+
+  .rased-shell-main {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -181,39 +379,6 @@ body {
   }
 }
 
-.urban-nav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.urban-nav-btn {
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: transparent;
-  padding: 0.4rem 0.85rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--urban-text-muted);
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.urban-nav-btn:hover {
-  border-color: var(--urban-border);
-  color: var(--urban-text);
-}
-
-.urban-nav-btn.is-active {
-  border-color: var(--urban-border-strong);
-  background: rgba(35, 136, 255, 0.18);
-  color: var(--urban-text);
-  box-shadow: 0 0 0 1px rgba(75, 212, 255, 0.12);
-}
-
 .urban-chip {
   display: inline-flex;
   align-items: center;
@@ -230,6 +395,11 @@ body {
 
 .urban-chip--live {
   color: var(--urban-cyan);
+}
+
+.urban-chip--danger {
+  color: var(--urban-danger);
+  border-color: rgba(239, 68, 68, 0.4);
 }
 
 .urban-glass {
@@ -619,6 +789,7 @@ body {
   .map-legend {
     inset-inline-start: 0.5rem;
     bottom: 0.5rem;
+    max-width: min(300px, 56vw);
     padding: 0.4rem 0.55rem;
   }
 
@@ -633,14 +804,102 @@ body {
   }
 }
 
-@media (max-width: 1024px) {
-  .urban-header {
-    height: auto;
-    min-height: var(--urban-header-h);
-    flex-wrap: wrap;
-    padding-block: 0.45rem;
+/**
+ * Map-controlled chrome stack — bottom-end corner. Groups the reserved
+ * decision-panel hint above the recenter/fullscreen controls so both share
+ * one collision-safe anchor, opposite the legend's bottom-start position.
+ */
+.map-end-stack {
+  position: absolute;
+  z-index: 26;
+  inset-inline-end: 0.75rem;
+  bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: min(230px, 42vw);
+}
+
+.command-workspace.has-drawer .map-end-stack {
+  inset-inline-end: calc(min(400px, 34vw) + 0.75rem);
+}
+
+@media (max-width: 1365px) {
+  .command-workspace.has-drawer .map-end-stack {
+    inset-inline-end: 0.75rem;
+  }
+}
+
+.map-decision-hint {
+  pointer-events: none;
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-sm);
+  background: var(--rased-map-control-bg);
+  backdrop-filter: blur(8px);
+  padding: 0.5rem 0.7rem;
+  font-size: var(--rased-text-caption-size);
+  line-height: 1.4;
+  color: var(--rased-map-control-text);
+  text-align: end;
+  box-shadow: var(--rased-elevation-2);
+}
+
+.map-controls {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.map-controls__btn {
+  border-color: var(--rased-map-control-border);
+  background: var(--rased-map-control-bg);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--rased-elevation-2);
+}
+
+@media (max-width: 640px) {
+  .map-end-stack {
+    max-width: min(180px, 60vw);
   }
 
+  .map-decision-hint {
+    display: none;
+  }
+}
+
+/** Map-shaped loading skeleton — mirrors the real command-workspace grid. */
+.map-skeleton-rail {
+  display: flex;
+  width: 56px;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  border-inline-end: 1px solid var(--urban-border);
+  background: rgba(7, 16, 31, 0.96);
+  padding: 0.75rem 0.5rem;
+}
+
+.map-skeleton-stage {
+  display: flex;
+  align-items: flex-end;
+  padding: 0.75rem;
+}
+
+.map-skeleton-canvas {
+  height: 100% !important;
+  border-radius: var(--rased-radius-md);
+}
+
+.map-skeleton-legend {
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 160px;
+}
+
+@media (max-width: 1024px) {
   .decision-drawer {
     inset-inline: 0;
     top: auto;
