@@ -112,7 +112,6 @@ export function MapEvidenceView({
 }: MapEvidenceViewProps) {
   const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY)
   const [filters, setFilters] = useState<ProjectFiltersState>(emptyProjectFilters)
-  const [localSelection, setLocalSelection] = useState<MapSelection | null>(null)
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
   const [overviewToken, setOverviewToken] = useState('initial')
   const [cameraToken, setCameraToken] = useState('')
@@ -140,11 +139,7 @@ export function MapEvidenceView({
     [roads],
   )
 
-  useEffect(() => {
-    setLocalSelection(null)
-  }, [selection])
-
-  const activeSelection = localSelection ?? selection
+  const activeSelection = selection
   const focusRoadId =
     activeSelection?.type === 'road' ? activeSelection.road.road_id : null
   const selectedRoadIdForFocus =
@@ -231,7 +226,6 @@ export function MapEvidenceView({
       )
     ) {
       onClearSelection()
-      setLocalSelection(null)
     }
   }, [filteredProjects, activeSelection, onClearSelection])
 
@@ -324,7 +318,6 @@ export function MapEvidenceView({
 
   const handleResetMap = () => {
     onClearSelection()
-    setLocalSelection(null)
     setFilters(emptyProjectFilters())
     setRoadSearch('')
     setDistrictFilter('')
@@ -334,25 +327,21 @@ export function MapEvidenceView({
 
   const selectRoadAndFit = (road: RoadGeoResponse) => {
     onRoadSelect(road)
-    setLocalSelection({ type: 'road', road })
     bumpCamera(`road-${road.road_id}`)
   }
 
   const selectProjectAndFit = (project: ProjectGeoResponse) => {
     onProjectSelect(project)
-    setLocalSelection({ type: 'project', project })
     bumpCamera(`project-${project.project_id}`)
   }
 
   const selectFacilityAndFit = (facility: FacilityGeoResponse) => {
     onFacilitySelect(facility)
-    setLocalSelection({ type: 'facility', facility })
     bumpCamera(`facility-${facility.facility_id}`)
   }
 
   const selectDistrictAndFit = (district: DistrictGeoResponse) => {
     onDistrictSelect(district)
-    setLocalSelection({ type: 'district', district })
     bumpCamera(`district-${district.district_name}`)
   }
 
@@ -653,10 +642,7 @@ export function MapEvidenceView({
           opportunities={opportunities}
           uoiLoading={uoiCandidates.loading}
           onBeforeYouDig={() => setBeforeYouDigOpen(true)}
-          onClose={() => {
-            onClearSelection()
-            setLocalSelection(null)
-          }}
+          onClose={onClearSelection}
           onSelectProject={selectProjectAndFit}
         />
       ) : null}

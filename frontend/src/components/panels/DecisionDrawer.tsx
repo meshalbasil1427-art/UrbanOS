@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 import {
   MAP_BEFORE_YOU_DIG_CTA_AR,
   MAP_PROJECT_POSITION_NOTE_SHORT_AR,
@@ -202,10 +204,25 @@ export function DecisionDrawer({
   onClose,
   onSelectProject,
 }: DecisionDrawerProps) {
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!selection) return
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseRef.current()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selection])
+
   if (!selection) return null
 
   return (
-    <aside className="decision-drawer">
+    <aside className="decision-drawer" aria-label="تفاصيل الحالة المختارة">
       <div className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.24)] px-4 py-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold text-[var(--urban-cyan)]">
@@ -221,6 +238,7 @@ export function DecisionDrawer({
         <button
           type="button"
           onClick={onClose}
+          aria-label="إغلاق تفاصيل الحالة المختارة"
           className="rounded-lg border border-[rgba(64,130,230,0.3)] px-2.5 py-1 text-xs text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
         >
           إغلاق

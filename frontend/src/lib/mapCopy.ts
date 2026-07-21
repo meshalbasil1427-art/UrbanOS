@@ -97,7 +97,7 @@ export const BYD_NEXT_STEP_EXPLAIN_AR =
   'افحص الطريق والمشاريع القائمة عليه قبل إعداد طلب جديد.'
 
 export const BYD_DISABLED_STEP_HINT_AR =
-  'سيُفعّل فحص المشروع الافتراضي في المرحلة التالية.'
+  'إدخال المشاريع المقترحة غير متاح في النموذج الحالي.'
 
 /** User-facing coordination strength from backend UOI band (labels only). */
 export function coordinationLevelAr(band: string | null | undefined): string {

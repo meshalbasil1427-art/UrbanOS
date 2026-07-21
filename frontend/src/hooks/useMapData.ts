@@ -5,6 +5,7 @@ import {
   fetchComplaints,
   fetchFacilities,
   fetchGeoOverview,
+  fetchModelContext,
   fetchProjects,
   fetchRoadAdjacency,
   fetchRoads,
@@ -24,6 +25,14 @@ import type {
   UOIPairResult,
   URIResult,
 } from '../types/api'
+import {
+  createLayerAvailability,
+  summarizeDataAvailability,
+  type DataAvailability,
+  type InitialDataLayer,
+  type LayerAvailabilityMap,
+  type LayerAvailabilityStatus,
+} from '../types/dataAvailability'
 
 export interface MapDataState {
   geo: GeoOverviewResponse | null
@@ -47,6 +56,8 @@ export interface MapDataState {
   geoLoading: boolean
   geoError: string | null
   errors: string[]
+  availability: DataAvailability
+  modelReferenceDate: string | null
   disclaimer: string | null
   reload: () => void
 }
@@ -82,28 +93,35 @@ export function useMapData(): MapDataState {
   const [complaintsByRoadId, setComplaintsByRoadId] = useState<
     Map<string, ComplaintResponse[]>
   >(() => new Map())
-  const [complaintsAvailable, setComplaintsAvailable] = useState(false)
   const [roadsById, setRoadsById] = useState<Map<string, RoadResponse>>(() => new Map())
-  const [roadsAvailable, setRoadsAvailable] = useState(false)
   const [uoiPairs] = useState<UOIPairResult[]>([])
   const [uoiAvailable] = useState(false)
   const [uoiLoading] = useState(false)
   const [roadAdjacency, setRoadAdjacency] = useState<RoadAdjacencyResponse[]>([])
-  const [roadAdjacencyAvailable, setRoadAdjacencyAvailable] = useState(false)
   const [trafficByRoadId, setTrafficByRoadId] = useState<Map<string, TrafficRecordResponse[]>>(
     () => new Map(),
   )
-  const [trafficAvailable, setTrafficAvailable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [geoLoading, setGeoLoading] = useState(true)
   const [geoError, setGeoError] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
+  const [modelReferenceDate, setModelReferenceDate] = useState<string | null>(null)
+  const [layerAvailability, setLayerAvailability] =
+    useState<LayerAvailabilityMap>(() => createLayerAvailability())
 
   const load = useCallback(async () => {
     setLoading(true)
     setGeoLoading(true)
     setGeoError(null)
     setErrors([])
+    setLayerAvailability(createLayerAvailability())
+
+    const markLayer = (
+      layer: InitialDataLayer,
+      status: LayerAvailabilityStatus,
+    ) => {
+      setLayerAvailability((current) => ({ ...current, [layer]: status }))
+    }
 
     let pending = 9
 
@@ -120,21 +138,25 @@ export function useMapData(): MapDataState {
         setGeoError(null)
         setGeoLoading(false)
         setLoading(false)
+        markLayer('geo', 'available')
       })
       .catch((error: unknown) => {
         const message = errorMessage(error, 'البيانات المكانية')
         setGeoError(message)
         setGeoLoading(false)
         setErrors((prev) => appendError(prev, message))
+        markLayer('geo', 'unavailable')
       })
       .finally(finishOne)
 
     void fetchUriAll()
       .then((result) => {
         setUriByRoadId(new Map(result.results.map((item) => [item.road_id, item])))
+        markLayer('uri', 'available')
       })
       .catch((error: unknown) => {
         setErrors((prev) => appendError(prev, errorMessage(error, 'موثوقية الطرق')))
+        markLayer('uri', 'unavailable')
       })
       .finally(finishOne)
 
@@ -143,18 +165,22 @@ export function useMapData(): MapDataState {
         setUiiByProjectId(
           new Map(result.results.map((item) => [item.project_id, item])),
         )
+        markLayer('uii', 'available')
       })
       .catch((error: unknown) => {
         setErrors((prev) => appendError(prev, errorMessage(error, 'أثر المشاريع')))
+        markLayer('uii', 'unavailable')
       })
       .finally(finishOne)
 
     void fetchProjects()
       .then((result) => {
         setProjectsById(new Map(result.map((item) => [item.project_id, item])))
+        markLayer('projects', 'available')
       })
       .catch((error: unknown) => {
         setErrors((prev) => appendError(prev, errorMessage(error, 'Projects')))
+        markLayer('projects', 'unavailable')
       })
       .finally(finishOne)
 
@@ -163,9 +189,11 @@ export function useMapData(): MapDataState {
         setFacilitiesById(
           new Map(result.map((item) => [item.facility_id, item])),
         )
+        markLayer('facilities', 'available')
       })
       .catch((error: unknown) => {
         setErrors((prev) => appendError(prev, errorMessage(error, 'Facilities')))
+        markLayer('facilities', 'unavailable')
       })
       .finally(finishOne)
 
@@ -181,37 +209,37 @@ export function useMapData(): MapDataState {
           list.sort((a, b) => b.date.localeCompare(a.date))
         }
         setComplaintsByRoadId(grouped)
-        setComplaintsAvailable(true)
+        markLayer('complaints', 'available')
       })
       .catch((error: unknown) => {
-        setComplaintsAvailable(false)
         setErrors((prev) =>
           appendError(prev, errorMessage(error, 'Complaints')),
         )
+        markLayer('complaints', 'unavailable')
       })
       .finally(finishOne)
 
     void fetchRoads()
       .then((result) => {
         setRoadsById(new Map(result.map((item) => [item.road_id, item])))
-        setRoadsAvailable(true)
+        markLayer('roads', 'available')
       })
       .catch((error: unknown) => {
-        setRoadsAvailable(false)
         setErrors((prev) => appendError(prev, errorMessage(error, 'Roads')))
+        markLayer('roads', 'unavailable')
       })
       .finally(finishOne)
 
     void fetchRoadAdjacency()
       .then((result) => {
         setRoadAdjacency(result)
-        setRoadAdjacencyAvailable(true)
+        markLayer('roadAdjacency', 'available')
       })
       .catch((error: unknown) => {
-        setRoadAdjacencyAvailable(false)
         setErrors((prev) =>
           appendError(prev, errorMessage(error, 'Road adjacency')),
         )
+        markLayer('roadAdjacency', 'unavailable')
       })
       .finally(finishOne)
 
@@ -224,11 +252,11 @@ export function useMapData(): MapDataState {
           grouped.set(record.road_id, list)
         }
         setTrafficByRoadId(grouped)
-        setTrafficAvailable(true)
+        markLayer('traffic', 'available')
       })
       .catch((error: unknown) => {
-        setTrafficAvailable(false)
         setErrors((prev) => appendError(prev, errorMessage(error, 'Traffic')))
+        markLayer('traffic', 'unavailable')
       })
       .finally(finishOne)
   }, [])
@@ -237,8 +265,30 @@ export function useMapData(): MapDataState {
     void load()
   }, [load])
 
+  useEffect(() => {
+    let cancelled = false
+    void fetchModelContext()
+      .then((context) => {
+        if (!cancelled) setModelReferenceDate(context.reference_date)
+      })
+      .catch(() => {
+        if (!cancelled) setModelReferenceDate(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const disclaimer =
     'هندسة مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج، وليست بيانات GIS بلدية رسمية.'
+  const availability = useMemo(
+    () => summarizeDataAvailability(layerAvailability),
+    [layerAvailability],
+  )
+  const complaintsAvailable = layerAvailability.complaints === 'available'
+  const roadsAvailable = layerAvailability.roads === 'available'
+  const roadAdjacencyAvailable = layerAvailability.roadAdjacency === 'available'
+  const trafficAvailable = layerAvailability.traffic === 'available'
 
   return useMemo(
     () => ({
@@ -262,6 +312,8 @@ export function useMapData(): MapDataState {
       geoLoading,
       geoError,
       errors,
+      availability,
+      modelReferenceDate,
       disclaimer,
       reload: load,
     }),
@@ -286,6 +338,8 @@ export function useMapData(): MapDataState {
       geoLoading,
       geoError,
       errors,
+      availability,
+      modelReferenceDate,
       disclaimer,
       load,
     ],

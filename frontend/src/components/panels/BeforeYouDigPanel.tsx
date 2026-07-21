@@ -1,8 +1,11 @@
+import { useEffect, useRef } from 'react'
+
 import {
   MAP_BEFORE_YOU_DIG_CTA_AR,
   MAP_BEFORE_YOU_DIG_NEED_ROAD_AR,
   MAP_BEFORE_YOU_DIG_NEXT_AR,
   MAP_BEFORE_YOU_DIG_NEXT_HINT_AR,
+  MAP_BEFORE_YOU_DIG_READ_ONLY_AR,
   facilityNameLabelAr,
   projectTypeLabelAr,
   roadNameLabelAr,
@@ -60,6 +63,30 @@ export function BeforeYouDigPanel({
   uoiLoading,
   uoiAvailable,
 }: BeforeYouDigPanelProps) {
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  useEffect(() => {
+    if (!open) return
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    closeButtonRef.current?.focus()
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseRef.current()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [open])
+
   if (!open) return null
 
   const projectLookup = new Map<string, { project_type?: string | null }>()
@@ -78,6 +105,7 @@ export function BeforeYouDigPanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="before-you-dig-title"
+        aria-describedby="before-you-dig-read-only"
         className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[rgba(64,130,230,0.35)] bg-[linear-gradient(180deg,#0b1830,#07101f)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.28)] px-4 py-3">
@@ -93,6 +121,7 @@ export function BeforeYouDigPanel({
             </h2>
           </div>
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
             className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
@@ -102,6 +131,13 @@ export function BeforeYouDigPanel({
         </header>
 
         <div className="space-y-4 px-4 py-4">
+          <p
+            id="before-you-dig-read-only"
+            className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
+          >
+            {MAP_BEFORE_YOU_DIG_READ_ONLY_AR}
+          </p>
+
           {!selectedRoad ? (
             <div className="rounded-xl border border-[rgba(255,179,71,0.35)] bg-[rgba(255,179,71,0.08)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text)]">
               {MAP_BEFORE_YOU_DIG_NEED_ROAD_AR}

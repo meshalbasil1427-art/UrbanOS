@@ -1,20 +1,20 @@
 import type { ReactNode } from 'react'
 
-import { fetchModelContext } from '../../lib/api'
 import {
   MAP_MODEL_BADGE_UNTIL_AR,
   modelDataUntilBadgeAr,
 } from '../../lib/displayLabels'
 import { PRODUCT_STEPS } from '../../lib/productSteps'
 import type { ProductStep } from '../../lib/productSteps'
+import type { SystemAvailabilityStatus } from '../../types/dataAvailability'
 import { AppRail } from './AppRail'
 import { MobileTabBar } from './MobileTabBar'
 import { RasedBrand } from './RasedBrand'
-import { useEffect, useState } from 'react'
 
 interface ProductShellProps {
   step: ProductStep
-  apiConnected: boolean
+  apiAvailability: SystemAvailabilityStatus
+  modelReferenceDate: string | null
   onNavigate: (step: ProductStep) => void
   onRetryConnection?: () => void
   children: ReactNode
@@ -22,31 +22,26 @@ interface ProductShellProps {
 
 export function ProductShell({
   step,
-  apiConnected,
+  apiAvailability,
+  modelReferenceDate,
   onNavigate,
   onRetryConnection,
   children,
 }: ProductShellProps) {
-  const [referenceDate, setReferenceDate] = useState<string | null>(null)
   const isCommand = step === 'map'
   const currentLabel = PRODUCT_STEPS.find(({ id }) => id === step)?.label ?? ''
+  const connectivityLabel = {
+    loading: 'جارٍ الاتصال',
+    available: 'متصلة',
+    partial: 'متصلة جزئيًا',
+    unavailable: 'غير متصلة',
+  }[apiAvailability]
+  const fullyConnected = apiAvailability === 'available'
+  const canRetry =
+    apiAvailability === 'partial' || apiAvailability === 'unavailable'
 
-  useEffect(() => {
-    let cancelled = false
-    void fetchModelContext()
-      .then((context) => {
-        if (!cancelled) setReferenceDate(context.reference_date)
-      })
-      .catch(() => {
-        if (!cancelled) setReferenceDate(null)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const modelBadge = referenceDate
-    ? modelDataUntilBadgeAr(referenceDate)
+  const modelBadge = modelReferenceDate
+    ? modelDataUntilBadgeAr(modelReferenceDate)
     : MAP_MODEL_BADGE_UNTIL_AR
 
   return (
@@ -99,13 +94,13 @@ export function ProductShell({
               {modelBadge}
             </span>
             <span
-              className={`rased-connectivity${apiConnected ? '' : ' rased-connectivity--offline'}`}
+              className={`rased-connectivity${fullyConnected ? '' : ' rased-connectivity--offline'}`}
               role="status"
             >
               <span className="rased-connectivity__dot" aria-hidden="true" />
-              {apiConnected ? 'متصلة' : 'غير متصلة'}
+              {connectivityLabel}
             </span>
-            {!apiConnected && onRetryConnection ? (
+            {canRetry && onRetryConnection ? (
               <button
                 type="button"
                 className="rased-connectivity__retry"

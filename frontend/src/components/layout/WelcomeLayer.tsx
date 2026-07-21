@@ -14,15 +14,27 @@ interface WelcomeLayerProps {
  */
 export function WelcomeLayer({ onDismiss }: WelcomeLayerProps) {
   const primaryRef = useRef<HTMLButtonElement>(null)
+  const onDismissRef = useRef(onDismiss)
 
   useEffect(() => {
+    onDismissRef.current = onDismiss
+  }, [onDismiss])
+
+  useEffect(() => {
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
     primaryRef.current?.focus()
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onDismiss()
+      if (event.key === 'Escape') onDismissRef.current()
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onDismiss])
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (previouslyFocused?.isConnected) previouslyFocused.focus()
+    }
+  }, [])
 
   return (
     <div
@@ -30,6 +42,7 @@ export function WelcomeLayer({ onDismiss }: WelcomeLayerProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-layer-title"
+      aria-describedby="welcome-layer-description"
       onClick={(event) => {
         if (event.target === event.currentTarget) onDismiss()
       }}
@@ -40,7 +53,7 @@ export function WelcomeLayer({ onDismiss }: WelcomeLayerProps) {
           <br />
           في سياق قرار واحد.
         </p>
-        <p className="welcome-layer__body">
+        <p id="welcome-layer-description" className="welcome-layer__body">
           تربط راصد الطرق والمشاريع والمرافق والبلاغات، وتكشف التعارضات وفرص التنسيق قبل
           تنفيذ الأعمال.
         </p>

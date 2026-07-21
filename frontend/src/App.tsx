@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 
 import { ProductShell } from './components/layout/ProductShell'
 import { WelcomeLayer } from './components/layout/WelcomeLayer'
@@ -16,6 +16,12 @@ import {
 } from './context/ProductContext'
 import { useMapData } from './hooks/useMapData'
 import type { ProductStep } from './lib/productSteps'
+import type {
+  DistrictGeoResponse,
+  FacilityGeoResponse,
+  ProjectGeoResponse,
+  RoadGeoResponse,
+} from './types/api'
 
 const WELCOME_DISMISSED_KEY = 'rased.welcome.dismissed'
 
@@ -40,17 +46,21 @@ function ProductApp() {
     }
   })
 
-  const dismissWelcome = () => {
+  const dismissWelcome = useCallback(() => {
     setWelcomeDismissed(true)
     try {
       window.localStorage.setItem(WELCOME_DISMISSED_KEY, '1')
     } catch {
       /* localStorage unavailable — the layer simply reappears next visit. */
     }
-  }
+  }, [])
 
   const geo = mapData.geo
-  const apiConnected = geo !== null
+  const apiAvailability = mapData.availability.overall
+  const apiConnected = apiAvailability === 'available'
+  const canRetryConnection =
+    mapData.availability.unavailableLayers.length > 0 &&
+    !Object.values(mapData.availability.layers).includes('loading')
 
   const mapSelection = useMemo(() => {
     if (!geo) return null
@@ -80,27 +90,51 @@ function ProductApp() {
     selectedDistrictName,
   ])
 
-  const handleSelectRoad = (roadId: string) => {
+  const handleSelectRoad = useCallback((roadId: string) => {
     selectRoad(roadId)
     selectProject(null)
     setSelectedFacilityId(null)
     setSelectedDistrictName(null)
-  }
+  }, [selectProject, selectRoad])
 
-  const handleSelectProject = (projectId: string) => {
+  const handleSelectProject = useCallback((projectId: string) => {
     selectProject(projectId)
     const project = geo?.projects.find((item) => item.project_id === projectId)
     if (project) selectRoad(project.road_id)
     setSelectedFacilityId(null)
     setSelectedDistrictName(null)
-  }
+  }, [geo, selectProject, selectRoad])
 
-  const handleClearSelection = () => {
+  const handleSelectFacility = useCallback((facility: FacilityGeoResponse) => {
+    selectProject(null)
+    selectRoad(facility.road_id)
+    setSelectedDistrictName(null)
+    setSelectedFacilityId(facility.facility_id)
+  }, [selectProject, selectRoad])
+
+  const handleSelectDistrict = useCallback((district: DistrictGeoResponse) => {
+    selectProject(null)
+    selectRoad(null)
+    setSelectedFacilityId(null)
+    setSelectedDistrictName(district.district_name)
+  }, [selectProject, selectRoad])
+
+  const handleMapRoadSelect = useCallback(
+    (road: RoadGeoResponse) => handleSelectRoad(road.road_id),
+    [handleSelectRoad],
+  )
+
+  const handleMapProjectSelect = useCallback(
+    (project: ProjectGeoResponse) => handleSelectProject(project.project_id),
+    [handleSelectProject],
+  )
+
+  const handleClearSelection = useCallback(() => {
     selectRoad(null)
     selectProject(null)
     setSelectedFacilityId(null)
     setSelectedDistrictName(null)
-  }
+  }, [selectProject, selectRoad])
 
   if (mapData.loading && !geo) {
     return (
@@ -115,9 +149,10 @@ function ProductApp() {
       <div dir="rtl" lang="ar" className="urban-app h-full">
         <ProductShell
           step={step}
-          apiConnected={false}
+          apiAvailability={apiAvailability}
+          modelReferenceDate={mapData.modelReferenceDate}
           onNavigate={setStep}
-          onRetryConnection={mapData.reload}
+          onRetryConnection={canRetryConnection ? mapData.reload : undefined}
         >
           <div className="flex h-full items-center justify-center p-6">
             <div className="max-w-lg">
@@ -140,9 +175,10 @@ function ProductApp() {
     <div dir="rtl" lang="ar" className="urban-app h-full">
       <ProductShell
         step={step}
-        apiConnected={apiConnected}
+        apiAvailability={apiAvailability}
+        modelReferenceDate={mapData.modelReferenceDate}
         onNavigate={setStep}
-        onRetryConnection={mapData.reload}
+        onRetryConnection={canRetryConnection ? mapData.reload : undefined}
       >
         {step === 'overview' ? (
           <StageOverviewView
@@ -202,20 +238,10 @@ function ProductApp() {
             spatialLoading={mapData.geoLoading}
             spatialError={mapData.geoError}
             onRetrySpatial={mapData.reload}
-            onRoadSelect={(road) => handleSelectRoad(road.road_id)}
-            onProjectSelect={(project) => handleSelectProject(project.project_id)}
-            onFacilitySelect={(facility) => {
-              selectProject(null)
-              selectRoad(facility.road_id)
-              setSelectedDistrictName(null)
-              setSelectedFacilityId(facility.facility_id)
-            }}
-            onDistrictSelect={(district) => {
-              selectProject(null)
-              selectRoad(null)
-              setSelectedFacilityId(null)
-              setSelectedDistrictName(district.district_name)
-            }}
+            onRoadSelect={handleMapRoadSelect}
+            onProjectSelect={handleMapProjectSelect}
+            onFacilitySelect={handleSelectFacility}
+            onDistrictSelect={handleSelectDistrict}
             onClearSelection={handleClearSelection}
             onNavigate={setStep}
           />

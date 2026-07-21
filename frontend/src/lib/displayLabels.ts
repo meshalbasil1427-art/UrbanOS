@@ -23,10 +23,13 @@ export const MAP_OSM_ATTRIBUTION_AR =
 
 export const MAP_BEFORE_YOU_DIG_CTA_AR = 'قبل أن تحفر'
 
+export const MAP_BEFORE_YOU_DIG_READ_ONLY_AR =
+  'ملخص سياقي للقراءة فقط ضمن النموذج الأولي؛ لا ينشئ طلبًا أو تصريحًا.'
+
 export const MAP_BEFORE_YOU_DIG_NEXT_AR = 'بدء فحص مشروع افتراضي'
 
 export const MAP_BEFORE_YOU_DIG_NEXT_HINT_AR =
-  'سيُفعّل فحص المشروع الافتراضي في المرحلة التالية.'
+  'إدخال المشاريع المقترحة غير متاح في النموذج الحالي.'
 
 export const MAP_ROAD_EMPTY_SPATIAL_AR =
   'لا تتوفر مشاريع أو مرافق مرتبطة بهذا الطريق في نطاق النموذج الحالي.'
@@ -39,7 +42,7 @@ export const MAP_PROJECT_POSITION_NOTE_SHORT_AR =
   'الموقع تقريبي ومشتق من ارتباط المشروع بالطريق.'
 
 export const MAP_BEFORE_YOU_DIG_NEED_ROAD_AR =
-  'اختر طريقًا أولًا لبدء فحص مشروع افتراضي.'
+  'اختر طريقًا أولًا لعرض ملخص ما قبل الحفر.'
 
 export const MAP_EMPTY_SELECTION_AR = 'اختر طريقًا أو مشروعًا للبدء'
 
