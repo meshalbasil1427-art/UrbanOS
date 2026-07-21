@@ -1,10 +1,12 @@
 # Cockpit URL and case-state contract
 
-Status: Stage 1 contract. The parser, serializer, and view model are defined and tested, but are not wired into the current navigation. Router adoption is intentionally deferred.
+Status: Implemented in Stage 2. The Stage 1 parser, serializer, and view
+model now drive the running application through a focused browser History API
+adapter.
 
 ## Canonical route
 
-The future decision cockpit has one canonical path: `/cockpit`. A link may address either one entity or one coordination pair:
+The decision cockpit has one canonical path: `/cockpit`. A link may address either one entity or one coordination pair:
 
 - `/cockpit`
 - `/cockpit?entity=road:R001`
@@ -43,7 +45,10 @@ Browser history state may hold map camera position and panel scroll position. Th
 
 Local storage may hold durable personal preferences only: rail expansion, comfortable/compact density, and welcome dismissal. It must not hold the active entity, pair, evidence tab, filters, recommendation, or model results as authoritative state.
 
-The legacy `/` path parses as a neutral cockpit entry for migration safety. It is not the future canonical share URL. Stage 2 may redirect `/` to `/cockpit` after router integration; existing in-app entry behavior remains unchanged in Stage 1.
+The legacy `/` path resolves to `/cockpit` with `replaceState`. Valid query
+state is parsed and retained during that replacement. Malformed or unknown
+state is removed by the serializer, so root migration cannot create a redirect
+loop.
 
 ## Normalized `CockpitCase`
 
@@ -63,8 +68,71 @@ Every resolved case separates:
 
 Road cases may contain URI evidence. Project cases may contain UII plus linked-road URI evidence. Coordination cases may contain UOI evidence. Facilities and districts deliberately have no invented score. This model does not change, merge, or replace any backend response schema.
 
-## Stage 2 integration rules
+## Implemented navigation rules
 
-The URL is the authority for shareable selection and filter state after the router is introduced. The current map workspace already consumes selection as controlled state and must not add a second local selection source. Map/search/list actions should push a canonical URL; evidence-tab changes may replace or push according to the final navigation design. Back/Forward must reconstruct a case through the parser and current API data, never from stale cached scores. Unavailable or unauthorized entities must resolve to an explicit unavailable/error case without redirect loops.
+The URL is the authority for shareable selection, filter, layer, and supported
+evidence-tab state. `MapSelection` is derived from the parsed URL only; there is
+no controlled/local shadow selection.
 
-Native map objects are not assumed to be keyboard accessible. Stage 2 must introduce a synchronized semantic list or result surface that selects the same URL-addressable case as the map.
+- Selecting a road, project, facility, or coordination pair pushes one history
+  entry.
+- Clearing a case pushes a neutral entry, retains filters and layers, and
+  resets the evidence tab to `summary`.
+- Selecting the already-current case is a no-op and does not push.
+- Filter, layer, district, search, and methodology-tab changes replace the
+  current entry. These controls describe the current view and should not create
+  one Back step per keystroke or toggle.
+- Root migration and malformed URL normalization replace the current entry.
+- Back and Forward only consume `popstate`; they never trigger a write-back
+  effect. The resulting URL is reparsed and resolved against current API data.
+- Camera and scroll state remain eligible for `history.state`, but Stage 2 does
+  not serialize or restore map camera coordinates.
+
+Vercel rewrites direct frontend paths to `index.html`, making `/cockpit` links
+refresh-safe in the documented production host.
+
+## Resolution lifecycle
+
+`CockpitCase` resolution is separate from URL parsing:
+
+1. A syntactically valid target is `loading` while geography is pending.
+2. Once geography is available, identity is resolved without fallback.
+3. Missing IDs become `unavailable`; they are not changed to a different road,
+   project, or facility.
+4. Resolved identity with loading or failed analytical evidence is `partial`.
+   The requested URL remains intact.
+5. Complete supported evidence is `ready`. A geography failure before identity
+   resolution is `error`.
+6. Malformed targets never enter semantic resolution: parsing yields the
+   neutral case and canonical replacement removes the malformed parameter.
+
+Filter tokens are applied only when they exist in the loaded product
+vocabulary. Unknown semantic values may remain shareable but do not silently
+filter the current dataset.
+
+## Coordination-pair transition
+
+A valid pair URL resolves both project identities and then looks up the exact
+pair in the existing UOI response. The temporary read-only drawer states
+explicitly that projects are not merged, rescheduled, or approved. If both
+projects exist but no pair score is returned, the case remains a valid partial
+coordination case with unavailable evidence. If either project ID is unknown,
+the pair is unavailable.
+
+## Keyboard selection
+
+The existing map control rail contains a bounded semantic list for roads,
+projects, and facilities. Results use native buttons, are deterministically
+sorted and capped per entity kind, and invoke the same canonical selection
+callbacks as map geometry.
+
+## Deferred gaps
+
+- Only the existing methodology disclosure is mapped to evidence-tab UI.
+  `evidence`, `relationships`, and `history` remain preserved URL contract
+  values for a later cockpit surface.
+- Districts remain a URL-backed filter because the backend has no durable
+  district ID.
+- The final coordination workspace, priority queue, and Decision Cockpit shell
+  remain deferred.
+- Stage 2 does not capture camera or panel-scroll history context.

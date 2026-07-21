@@ -46,7 +46,11 @@ Localhost origins (`http://localhost:5173`, `http://localhost:3000`) remain allo
 | `VITE_GOOGLE_MAPS_API_KEY` | From Google Cloud; never commit |
 | `VITE_GOOGLE_MAPS_MAP_ID` | Map ID paired with the API key |
 
-SPA note: navigation is in-app state (no React Router paths). No frontend `vercel.json` rewrite is required for `/api`.
+SPA note: the frontend has one canonical browser route, `/cockpit`, plus the
+legacy `/` entry. `frontend/vercel.json` rewrites direct requests to
+`index.html`, so shared cockpit links and refreshes resolve through the Vite
+application. Production API calls use `VITE_API_BASE_URL`; the rewrite does not
+change backend contracts.
 
 ### Google Maps domain restriction
 
@@ -66,7 +70,8 @@ Do not commit `.env.local` or API keys.
 4. Deploy the **frontend** project (Root Directory: `frontend`).
 5. Set backend `RASED_ALLOWED_ORIGINS` to the frontend production URL.
 6. Redeploy the **backend** so CORS picks up the new origin.
-7. Open the frontend URL and confirm map load, KPI strip, and a road/project decision request succeed.
+7. Open `/cockpit`, refresh a road/project deep link, and confirm map load, KPI
+   strip, and decision requests succeed.
 
 ## Local development reminder
 

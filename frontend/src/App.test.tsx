@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
@@ -25,6 +26,15 @@ const initialPaths = [
 beforeEach(() => {
   window.localStorage.setItem('rased.welcome.dismissed', '1')
 })
+
+function renderAt(
+  href: string,
+  overrides: Parameters<typeof installApiMock>[0] = {},
+) {
+  window.history.replaceState(null, '', href)
+  installApiMock(overrides)
+  return render(<App />)
+}
 
 describe('Arabic-first application shell', () => {
   it('renders the current map-first RTL shell and model date', async () => {
@@ -108,5 +118,155 @@ describe('Arabic-first application shell', () => {
     expect(await screen.findByText('إعدادات خرائط Google غير مكتملة')).toBeVisible()
     await waitFor(() => expect(screen.getByText('متصلة')).toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('canonical cockpit routing', () => {
+  it('resolves the legacy root and neutral cockpit safely', async () => {
+    renderAt('/')
+
+    expect(await screen.findByText('القرار يبدأ من الطريق')).toBeVisible()
+    await waitFor(() => expect(window.location.pathname).toBe('/cockpit'))
+    expect(window.location.search).toBe('')
+  })
+
+  it.each([
+    [
+      '/cockpit?entity=road:R001',
+      'طريق الملك سلمان — القسم الشمالي',
+    ],
+    ['/cockpit?entity=project:P010', 'توسعة الطريق'],
+    ['/cockpit?entity=facility:F001', 'مركز صحي تجريبي'],
+  ])('restores a direct entity link %s', async (href, heading) => {
+    renderAt(href)
+
+    expect(
+      await screen.findByRole('heading', { name: heading }),
+    ).toBeVisible()
+    expect(window.location.pathname + window.location.search).toBe(href)
+  })
+
+  it('restores a valid coordination pair in the transitional surface', async () => {
+    renderAt('/cockpit?pair=P010,P011')
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'توسعة الطريق + تمديدات ألياف بصرية',
+      }),
+    ).toBeVisible()
+    expect(await screen.findByText(/لا يدمج المشاريع/)).toBeInTheDocument()
+  })
+
+  it('shows an explicit unavailable state for an unknown valid ID', async () => {
+    renderAt('/cockpit?entity=road:R999')
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'الحالة المطلوبة غير متاحة',
+      }),
+    ).toBeVisible()
+    expect(window.location.search).toBe('?entity=road:R999')
+  })
+
+  it('neutralizes malformed state and keeps valid pair precedence', async () => {
+    const { unmount } = renderAt('/cockpit?entity=road:nope')
+    expect(await screen.findByText('القرار يبدأ من الطريق')).toBeVisible()
+    await waitFor(() => expect(window.location.search).toBe(''))
+    unmount()
+
+    renderAt('/cockpit?entity=road:R001&pair=P010,P011')
+    expect(
+      await screen.findByRole('heading', {
+        name: 'توسعة الطريق + تمديدات ألياف بصرية',
+      }),
+    ).toBeVisible()
+    await waitFor(() =>
+      expect(window.location.search).toBe('?pair=P010,P011'),
+    )
+  })
+
+  it('uses the semantic entity list to push and clear canonical cases', async () => {
+    const user = userEvent.setup()
+    renderAt(
+      '/cockpit?layers=roads,projects&status=planned&tab=methodology',
+    )
+    await screen.findByText('إعدادات خرائط Google غير مكتملة')
+
+    await user.click(screen.getByRole('button', { name: 'فتح' }))
+    const results = screen.getByLabelText('نتائج الكيانات')
+    await user.click(within(results).getByRole('button', { name: /R001/ }))
+
+    expect(window.location.search).toContain('entity=road:R001')
+    expect(window.location.search).toContain('layers=roads,projects')
+    expect(window.location.search).toContain('status=planned')
+    expect(window.location.search).toContain('tab=methodology')
+
+    await user.click(
+      screen.getByRole('button', { name: 'إغلاق تفاصيل الحالة المختارة' }),
+    )
+    expect(window.location.search).not.toContain('entity=')
+    expect(window.location.search).toContain('layers=roads,projects')
+    expect(window.location.search).toContain('status=planned')
+    expect(window.location.search).not.toContain('tab=')
+  })
+
+  it('does not navigate when the current case is selected again', async () => {
+    const user = userEvent.setup()
+    renderAt('/cockpit?entity=road:R001')
+    await screen.findByRole('heading', {
+      name: 'طريق الملك سلمان — القسم الشمالي',
+    })
+    const pushSpy = vi.spyOn(window.history, 'pushState')
+
+    await user.click(screen.getByRole('button', { name: 'فتح' }))
+    await user.click(
+      within(screen.getByLabelText('نتائج الكيانات')).getByRole('button', {
+        name: /R001/,
+      }),
+    )
+
+    expect(pushSpy).not.toHaveBeenCalled()
+  })
+
+  it('restores road and project cases through Back and Forward', async () => {
+    const user = userEvent.setup()
+    renderAt('/cockpit')
+    await screen.findByText('إعدادات خرائط Google غير مكتملة')
+    await user.click(screen.getByRole('button', { name: 'فتح' }))
+    const results = screen.getByLabelText('نتائج الكيانات')
+
+    await user.click(within(results).getByRole('button', { name: /R001/ }))
+    await user.click(within(results).getByRole('button', { name: /P010/ }))
+    expect(window.location.search).toBe('?entity=project:P010')
+
+    window.history.back()
+    await waitFor(() =>
+      expect(window.location.search).toBe('?entity=road:R001'),
+    )
+    expect(
+      await screen.findByRole('heading', {
+        name: 'طريق الملك سلمان — القسم الشمالي',
+      }),
+    ).toBeVisible()
+
+    window.history.forward()
+    await waitFor(() =>
+      expect(window.location.search).toBe('?entity=project:P010'),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'توسعة الطريق' }),
+    ).toBeVisible()
+  })
+
+  it('keeps the project URL and presentation through partial API failure', async () => {
+    renderAt('/cockpit?entity=project:P010', {
+      '/api/uii/all': new Error('UII unavailable'),
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'توسعة الطريق' }),
+    ).toBeVisible()
+    expect(window.location.search).toBe('?entity=project:P010')
+    expect(await screen.findByText('متصلة جزئيًا')).toBeInTheDocument()
   })
 })

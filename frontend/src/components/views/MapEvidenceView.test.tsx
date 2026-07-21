@@ -26,6 +26,8 @@ import { useLazyProjectDecision } from '../../hooks/useLazyProjectDecision'
 import { useLazyRoadDecision } from '../../hooks/useLazyRoadDecision'
 import { useLazyUoiAll } from '../../hooks/useLazyUoiAll'
 import { useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
+import { DEFAULT_LAYER_VISIBILITY } from '../../lib/cockpitViewState'
+import { emptyProjectFilters } from '../ui/ProjectFilters'
 import { MapEvidenceView } from './MapEvidenceView'
 
 vi.mock('../map/MapView', () => ({
@@ -118,6 +120,13 @@ function MapEvidenceHarness({
   onClearSelection: () => void
 }) {
   const [selection, setSelection] = useState<MapSelection | null>(null)
+  const [visibility, setVisibility] = useState(DEFAULT_LAYER_VISIBILITY)
+  const [filters, setFilters] = useState(emptyProjectFilters)
+  const [query, setQuery] = useState('')
+  const [districtFilter, setDistrictFilter] = useState('')
+  const [evidenceTab, setEvidenceTab] = useState<
+    'summary' | 'evidence' | 'relationships' | 'history' | 'methodology'
+  >('summary')
   const uriByRoadId = !scoresAvailable
     ? new Map()
     : new Map(uriAll.results.map((item) => [item.road_id, item]))
@@ -143,6 +152,15 @@ function MapEvidenceHarness({
       complaintsByRoadId={new Map([['R001', complaints]])}
       complaintsAvailable
       selection={selection}
+      cockpitCase={{ status: 'neutral' }}
+      visibility={visibility}
+      filters={filters}
+      query={query}
+      districtFilter={districtFilter}
+      evidenceTab={evidenceTab}
+      projectDecision={vi.mocked(useLazyProjectDecision)('P010')}
+      roadDecision={vi.mocked(useLazyRoadDecision)('R001')}
+      uoiAll={vi.mocked(useLazyUoiAll)(true)}
       spatialLoading={false}
       spatialError={null}
       onRoadSelect={(road) => setSelection({ type: 'road', road })}
@@ -150,6 +168,22 @@ function MapEvidenceHarness({
       onFacilitySelect={(facility) => setSelection({ type: 'facility', facility })}
       onDistrictSelect={(district) => setSelection({ type: 'district', district })}
       onClearSelection={clearSelection}
+      onVisibilityChange={setVisibility}
+      onFiltersChange={setFilters}
+      onQueryChange={setQuery}
+      onDistrictFilterChange={setDistrictFilter}
+      onEvidenceTabChange={setEvidenceTab}
+      onSearchReset={() => {
+        setQuery('')
+        setDistrictFilter('')
+      }}
+      onResetView={() => {
+        clearSelection()
+        setFilters(emptyProjectFilters())
+        setQuery('')
+        setDistrictFilter('')
+        setEvidenceTab('summary')
+      }}
       onNavigate={vi.fn()}
     />
   )
@@ -211,7 +245,7 @@ describe('current map entity selection', () => {
     expect(screen.queryByRole('heading', { name: facilityGeo.facility_id })).toBeNull()
   })
 
-  it('clears a selected project when filters hide it', async () => {
+  it('keeps a selected project when filters hide its map geometry', async () => {
     const user = userEvent.setup()
     const { onClearSelection } = renderMapEvidence()
 
@@ -221,9 +255,9 @@ describe('current map entity selection', () => {
     await user.click(screen.getByRole('button', { name: 'فتح' }))
     await user.selectOptions(screen.getByLabelText('الحالة'), 'planned')
 
-    await waitFor(() => expect(onClearSelection).toHaveBeenCalled())
-    expect(screen.queryByLabelText('تفاصيل الحالة المختارة')).not.toBeInTheDocument()
-    expect(screen.getByText('القرار يبدأ من الطريق')).toBeInTheDocument()
+    await waitFor(() => expect(onClearSelection).not.toHaveBeenCalled())
+    expect(screen.getByLabelText('تفاصيل الحالة المختارة')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'توسعة الطريق' })).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'اختبار اختيار المشروع P010' }),
     ).not.toBeInTheDocument()

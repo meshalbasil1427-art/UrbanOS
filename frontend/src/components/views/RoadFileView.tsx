@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 
 import { RoadTimeline } from '../road/RoadTimeline'
 import {
@@ -358,14 +358,7 @@ export function RoadFileView({
     [roads, uriByRoadId],
   )
 
-  const fallbackRoadId = sortedRoads[0]?.road_id ?? null
-  const activeRoadId = selectedRoadId ?? fallbackRoadId
-
-  useEffect(() => {
-    if (!selectedRoadId && fallbackRoadId) {
-      onSelectRoad(fallbackRoadId)
-    }
-  }, [selectedRoadId, fallbackRoadId, onSelectRoad])
+  const activeRoadId = selectedRoadId
 
   const selectedRoad = sortedRoads.find((road) => road.road_id === activeRoadId) ?? null
 
@@ -450,7 +443,11 @@ export function RoadFileView({
             onNavigate={onNavigate}
           />
         ) : (
-          <p className="text-slate-500">لا توجد طرق متاحة.</p>
+          <p className="text-slate-500">
+            {sortedRoads.length > 0
+              ? 'اختر طريقًا لعرض ملفه التشغيلي.'
+              : 'لا توجد طرق متاحة.'}
+          </p>
         )}
       </div>
     </div>

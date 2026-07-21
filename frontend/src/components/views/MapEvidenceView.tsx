@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   MAP_OSM_ATTRIBUTION_AR,
@@ -9,7 +9,6 @@ import {
   agencyLabelAr,
   districtLabelAr,
   projectTypeLabelAr,
-  roadNameLabelAr,
   uiiBandLabelAr,
 } from '../../lib/displayLabels'
 import {
@@ -18,10 +17,8 @@ import {
   INDEX_URI_TECHNICAL_AR,
 } from '../../lib/mapCopy'
 import { isPriorityUriBand } from '../../lib/mapStyles'
-import { useLazyProjectDecision } from '../../hooks/useLazyProjectDecision'
-import { useLazyRoadDecision } from '../../hooks/useLazyRoadDecision'
-import { useLazyUoiAll } from '../../hooks/useLazyUoiAll'
 import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
+import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
   ComplaintResponse,
@@ -30,17 +27,23 @@ import type {
   FacilityResponse,
   MapSelection,
   ProjectGeoResponse,
+  ProjectDecisionInsight,
   ProjectResponse,
+  RoadDecisionInsight,
   RoadGeoResponse,
   UIIResult,
+  UOIPairResult,
   URIResult,
 } from '../../types/api'
+import type { CockpitCase } from '../../types/cockpitCase'
+import { CockpitEntityList } from '../map/CockpitEntityList'
 import { MapControls } from '../map/MapControls'
 import { MapDecisionHint } from '../map/MapDecisionHint'
 import { MapLegend } from '../map/MapLegend'
 import { MapView } from '../map/MapView'
 import { MapWorkspaceSkeleton } from '../map/MapWorkspaceSkeleton'
 import { BeforeYouDigPanel } from '../panels/BeforeYouDigPanel'
+import { CockpitCaseNotice } from '../panels/CockpitCaseNotice'
 import { DecisionDrawer } from '../panels/DecisionDrawer'
 import { LayerToggle, type LayerVisibility } from '../ui/LayerToggle'
 import {
@@ -64,6 +67,28 @@ interface MapEvidenceViewProps {
   complaintsByRoadId: Map<string, ComplaintResponse[]>
   complaintsAvailable: boolean
   selection: MapSelection | null
+  cockpitCase: CockpitCase
+  visibility: LayerVisibility
+  filters: ProjectFiltersState
+  query: string
+  districtFilter: string
+  evidenceTab: CockpitEvidenceTab
+  projectDecision: {
+    decision: ProjectDecisionInsight | null
+    loading: boolean
+    error: string | null
+  }
+  roadDecision: {
+    decision: RoadDecisionInsight | null
+    loading: boolean
+    error: string | null
+  }
+  uoiAll: {
+    pairs: UOIPairResult[]
+    available: boolean
+    loading: boolean
+    error: string | null
+  }
   spatialLoading: boolean
   spatialError: string | null
   onRoadSelect: (road: RoadGeoResponse) => void
@@ -71,15 +96,15 @@ interface MapEvidenceViewProps {
   onFacilitySelect: (facility: FacilityGeoResponse) => void
   onDistrictSelect: (district: DistrictGeoResponse) => void
   onClearSelection: () => void
+  onVisibilityChange: (visibility: LayerVisibility) => void
+  onFiltersChange: (filters: ProjectFiltersState) => void
+  onQueryChange: (query: string) => void
+  onDistrictFilterChange: (district: string) => void
+  onEvidenceTabChange: (tab: CockpitEvidenceTab) => void
+  onSearchReset: () => void
+  onResetView: () => void
   onNavigate: (step: ProductStep) => void
   onRetrySpatial?: () => void
-}
-
-const DEFAULT_VISIBILITY: LayerVisibility = {
-  roads: true,
-  projects: true,
-  facilities: true,
-  districts: false,
 }
 
 function countActiveFilters(filters: ProjectFiltersState): number {
@@ -100,6 +125,15 @@ export function MapEvidenceView({
   complaintsByRoadId: _complaintsByRoadId,
   complaintsAvailable: _complaintsAvailable,
   selection,
+  cockpitCase,
+  visibility,
+  filters,
+  query,
+  districtFilter,
+  evidenceTab,
+  projectDecision,
+  roadDecision,
+  uoiAll,
   spatialLoading,
   spatialError,
   onRoadSelect,
@@ -107,20 +141,22 @@ export function MapEvidenceView({
   onFacilitySelect,
   onDistrictSelect,
   onClearSelection,
+  onVisibilityChange,
+  onFiltersChange,
+  onQueryChange,
+  onDistrictFilterChange,
+  onEvidenceTabChange,
+  onSearchReset,
+  onResetView,
   onNavigate,
   onRetrySpatial,
 }: MapEvidenceViewProps) {
-  const [visibility, setVisibility] = useState(DEFAULT_VISIBILITY)
-  const [filters, setFilters] = useState<ProjectFiltersState>(emptyProjectFilters)
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
   const [overviewToken, setOverviewToken] = useState('initial')
   const [cameraToken, setCameraToken] = useState('')
-  const [roadSearch, setRoadSearch] = useState('')
-  const [districtFilter, setDistrictFilter] = useState('')
   const [railExpanded, setRailExpanded] = useState(
     () => typeof window !== 'undefined' && window.innerWidth >= 1400,
   )
-  const [methodologyOpen, setMethodologyOpen] = useState(false)
   const mapStageRef = useRef<HTMLDivElement>(null)
   const roadSearchRef = useRef<HTMLInputElement>(null)
 
@@ -153,15 +189,6 @@ export function MapEvidenceView({
 
   const selectedProjectId =
     activeSelection?.type === 'project' ? activeSelection.project.project_id : null
-  const selectedRoadIdForDecision =
-    activeSelection?.type === 'road'
-      ? activeSelection.road.road_id
-      : beforeYouDigOpen && selectedRoadIdForFocus
-        ? selectedRoadIdForFocus
-        : null
-
-  const projectDecision = useLazyProjectDecision(selectedProjectId)
-  const roadDecision = useLazyRoadDecision(selectedRoadIdForDecision)
 
   const uoiProjectIds = useMemo(() => {
     if (selectedProjectId) return [selectedProjectId]
@@ -177,7 +204,6 @@ export function MapEvidenceView({
   /** Global coordination metric for the floating strip — independent of
    *  selection, unlike `uoiCandidates` above. Same "strong" definition as
    *  the conflicts view (`STRONG_BANDS`), so the two surfaces agree. */
-  const uoiAll = useLazyUoiAll(true)
   const strongCoordinationCount = useMemo(
     () => uoiAll.pairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
     [uoiAll.pairs],
@@ -217,17 +243,6 @@ export function MapEvidenceView({
       return true
     })
   }, [projects, filters, uiiByProjectId, projectsById, districtFilter, roadLookup])
-
-  useEffect(() => {
-    if (
-      activeSelection?.type === 'project' &&
-      !filteredProjects.some(
-        (project) => project.project_id === activeSelection.project.project_id,
-      )
-    ) {
-      onClearSelection()
-    }
-  }, [filteredProjects, activeSelection, onClearSelection])
 
   const relatedProjects = useMemo(() => {
     if (!selectedRoadIdForFocus) return []
@@ -269,25 +284,6 @@ export function MapEvidenceView({
     return [...names].sort((a, b) => a.localeCompare(b, 'ar'))
   }, [roads, districts])
 
-  const sortedRoads = useMemo(() => {
-    const query = roadSearch.trim().toLowerCase()
-    return [...roads]
-      .filter((road) => {
-        if (districtFilter && (road.district ?? '') !== districtFilter) {
-          return false
-        }
-        if (!query) return true
-        const name = roadNameLabelAr(road.road_name).toLowerCase()
-        return (
-          name.includes(query) ||
-          (road.road_name ?? '').toLowerCase().includes(query)
-        )
-      })
-      .sort((a, b) =>
-        roadNameLabelAr(a.road_name).localeCompare(roadNameLabelAr(b.road_name), 'ar'),
-      )
-  }, [roads, roadSearch, districtFilter])
-
   const activeFilterCount = countActiveFilters(filters)
   const visibleCounts = {
     roads: visibility.roads ? roads.length : 0,
@@ -311,19 +307,22 @@ export function MapEvidenceView({
   }
 
   const handlePromptBrowsePriority = () => {
-    setDistrictFilter('')
-    setRoadSearch('')
+    onSearchReset()
     setRailExpanded(true)
   }
 
   const handleResetMap = () => {
-    onClearSelection()
-    setFilters(emptyProjectFilters())
-    setRoadSearch('')
-    setDistrictFilter('')
+    onResetView()
     setOverviewToken(`reset-${Date.now()}`)
     setCameraToken('')
   }
+
+  const toggleVisibility = useCallback(
+    (layer: keyof LayerVisibility) => {
+      onVisibilityChange({ ...visibility, [layer]: !visibility[layer] })
+    },
+    [onVisibilityChange, visibility],
+  )
 
   const selectRoadAndFit = (road: RoadGeoResponse) => {
     onRoadSelect(road)
@@ -362,6 +361,12 @@ export function MapEvidenceView({
     projects.length > 0 ||
     facilities.length > 0 ||
     districts.length > 0
+  const hasCaseNotice =
+    cockpitCase.status === 'loading' ||
+    cockpitCase.status === 'unavailable' ||
+    cockpitCase.status === 'error' ||
+    ((cockpitCase.status === 'ready' || cockpitCase.status === 'partial') &&
+      cockpitCase.value.kind === 'coordination')
 
   if (spatialLoading && !hasAnySpatial) {
     return <MapWorkspaceSkeleton />
@@ -382,7 +387,11 @@ export function MapEvidenceView({
   }
 
   return (
-    <div className={`command-workspace ${activeSelection ? 'has-drawer' : ''}`}>
+    <div
+      className={`command-workspace ${
+        activeSelection || hasCaseNotice ? 'has-drawer' : ''
+      }`}
+    >
       <aside className={`control-rail ${railExpanded ? 'is-expanded' : ''}`}>
         <Button
           variant="ghost"
@@ -410,9 +419,9 @@ export function MapEvidenceView({
               <input
                 ref={roadSearchRef}
                 type="search"
-                value={roadSearch}
-                onChange={(event) => setRoadSearch(event.target.value)}
-                placeholder="اسم الطريق…"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                placeholder="طريق أو مشروع أو مرفق…"
                 className="mt-1.5 w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
               />
             </label>
@@ -421,7 +430,9 @@ export function MapEvidenceView({
               تصفية الحي
               <select
                 value={districtFilter}
-                onChange={(event) => setDistrictFilter(event.target.value)}
+                onChange={(event) =>
+                  onDistrictFilterChange(event.target.value)
+                }
                 className="mt-1.5 w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
               >
                 <option value="">كل الأحياء</option>
@@ -433,38 +444,17 @@ export function MapEvidenceView({
               </select>
             </label>
 
-            <ul className="max-h-44 space-y-1 overflow-y-auto">
-              {sortedRoads.map((road) => {
-                const active = focusRoadId === road.road_id
-                const priority = isPriorityUriBand(uriByRoadId.get(road.road_id)?.band)
-                return (
-                  <li key={road.road_id}>
-                    <button
-                      type="button"
-                      onClick={() => selectRoadAndFit(road)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-right text-sm transition ${
-                        active
-                          ? 'border-[rgba(75,212,255,0.55)] bg-[rgba(35,136,255,0.16)] text-[var(--urban-text)]'
-                          : 'border-[rgba(64,130,230,0.22)] bg-transparent text-[var(--urban-text-muted)] hover:border-[rgba(71,167,255,0.45)]'
-                      }`}
-                    >
-                      <span className="block font-medium">
-                        {roadNameLabelAr(road.road_name)}
-                      </span>
-                      {priority ? (
-                        <span
-                          className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
-                          style={{ background: 'var(--rased-warning)' }}
-                          role="img"
-                          aria-label="طريق ذو أولوية متابعة"
-                          title="طريق ذو أولوية متابعة"
-                        />
-                      ) : null}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+            <CockpitEntityList
+              roads={roads}
+              projects={projects}
+              facilities={facilities}
+              query={query}
+              district={districtFilter}
+              selection={activeSelection}
+              onRoadSelect={selectRoadAndFit}
+              onProjectSelect={selectProjectAndFit}
+              onFacilitySelect={selectFacilityAndFit}
+            />
 
             <div>
               <p className="mb-2 text-xs font-semibold text-[var(--urban-text-muted)]">
@@ -495,8 +485,8 @@ export function MapEvidenceView({
               <ProjectFilters
                 filters={filters}
                 options={filterOptions}
-                onChange={setFilters}
-                onReset={() => setFilters(emptyProjectFilters())}
+                onChange={onFiltersChange}
+                onReset={() => onFiltersChange(emptyProjectFilters())}
                 activeCount={activeFilterCount}
               />
             </div>
@@ -508,7 +498,7 @@ export function MapEvidenceView({
               <LayerToggle
                 visibility={visibility}
                 counts={visibleCounts}
-                onChange={setVisibility}
+                onChange={onVisibilityChange}
               />
             </div>
 
@@ -524,11 +514,15 @@ export function MapEvidenceView({
               <button
                 type="button"
                 className="urban-chip"
-                onClick={() => setMethodologyOpen((value) => !value)}
+                onClick={() =>
+                  onEvidenceTabChange(
+                    evidenceTab === 'methodology' ? 'summary' : 'methodology',
+                  )
+                }
               >
                 {PROTOTYPE_DATA_BADGE_AR}
               </button>
-              {methodologyOpen ? (
+              {evidenceTab === 'methodology' ? (
                 <div className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.9)] p-2.5 text-[11px] leading-relaxed text-[var(--urban-text-muted)]">
                   <p>{MAP_OSM_GEOMETRY_TRUST_AR}</p>
                   <p className="mt-1.5">{MAP_DERIVED_POSITION_NOTE_AR}</p>
@@ -549,7 +543,7 @@ export function MapEvidenceView({
           type="button"
           className={`kpi-card${visibility.roads ? ' is-active' : ''}`}
           aria-pressed={visibility.roads}
-          onClick={() => setVisibility((value) => ({ ...value, roads: !value.roads }))}
+          onClick={() => toggleVisibility('roads')}
         >
           <p className="kpi-card__value">{roads.length}</p>
           <p className="kpi-card__label">طريقًا مشمولًا</p>
@@ -558,7 +552,7 @@ export function MapEvidenceView({
           type="button"
           className={`kpi-card${visibility.projects ? ' is-active' : ''}`}
           aria-pressed={visibility.projects}
-          onClick={() => setVisibility((value) => ({ ...value, projects: !value.projects }))}
+          onClick={() => toggleVisibility('projects')}
         >
           <p className="kpi-card__value">{projects.length}</p>
           <p className="kpi-card__label">مشروعًا</p>
@@ -613,7 +607,7 @@ export function MapEvidenceView({
         {hasAnySpatial ? <MapLegend /> : null}
 
         <div className="map-end-stack">
-          {!activeSelection && hasAnySpatial ? (
+          {cockpitCase.status === 'neutral' && hasAnySpatial ? (
             <MapDecisionHint
               onSearchRoad={handlePromptSearchRoad}
               onBrowsePriority={handlePromptBrowsePriority}
@@ -646,6 +640,8 @@ export function MapEvidenceView({
           onSelectProject={selectProjectAndFit}
         />
       ) : null}
+
+      <CockpitCaseNotice cockpitCase={cockpitCase} onClose={onClearSelection} />
 
       <BeforeYouDigPanel
         open={beforeYouDigOpen}

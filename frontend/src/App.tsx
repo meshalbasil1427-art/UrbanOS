@@ -9,13 +9,26 @@ import { ProjectConflictsView } from './components/views/ProjectConflictsView'
 import { ProjectTrafficImpactView } from './components/views/ProjectTrafficImpactView'
 import { RoadFileView } from './components/views/RoadFileView'
 import { StageOverviewView } from './components/views/StageOverviewView'
-import {
-  ProductContextProvider,
-  resolveMapSelection,
-  useProductContext,
-} from './context/ProductContext'
+import type { LayerVisibility } from './components/ui/LayerToggle'
+import type { ProjectFiltersState } from './components/ui/ProjectFilters'
+import { useCockpitNavigation } from './hooks/useCockpitNavigation'
+import { useLazyProjectDecision } from './hooks/useLazyProjectDecision'
+import { useLazyRoadDecision } from './hooks/useLazyRoadDecision'
+import { useLazyUoiAll } from './hooks/useLazyUoiAll'
 import { useMapData } from './hooks/useMapData'
+import type {
+  CockpitUrlSelection,
+  CockpitUrlState,
+} from './lib/cockpitUrlState'
+import {
+  layersFromVisibility,
+  visibilityFromUrl,
+} from './lib/cockpitViewState'
 import type { ProductStep } from './lib/productSteps'
+import {
+  resolveCockpitCase,
+  resolveMapSelectionFromUrl,
+} from './lib/resolveCockpitCase'
 import type {
   DistrictGeoResponse,
   FacilityGeoResponse,
@@ -26,18 +39,11 @@ import type {
 const WELCOME_DISMISSED_KEY = 'rased.welcome.dismissed'
 
 function ProductApp() {
+  const { urlState, navigate } = useCockpitNavigation()
   const mapData = useMapData()
-  const { selectedRoadId, selectedProjectId, selectRoad, selectProject } =
-    useProductContext()
   /* The map workspace is the product's front door — every other step is a
    * supporting page reached through the rail, not the entry experience. */
   const [step, setStep] = useState<ProductStep>('map')
-  const [selectedFacilityId, setSelectedFacilityId] = useState<string | null>(
-    null,
-  )
-  const [selectedDistrictName, setSelectedDistrictName] = useState<string | null>(
-    null,
-  )
   const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
     try {
       return window.localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
@@ -62,62 +68,156 @@ function ProductApp() {
     mapData.availability.unavailableLayers.length > 0 &&
     !Object.values(mapData.availability.layers).includes('loading')
 
-  const mapSelection = useMemo(() => {
-    if (!geo) return null
-    if (selectedFacilityId) {
-      const facility = geo.facilities.find(
-        (item) => item.facility_id === selectedFacilityId,
-      )
-      if (facility) return { type: 'facility' as const, facility }
-    }
-    if (selectedDistrictName) {
-      const district = geo.districts.find(
-        (item) => item.district_name === selectedDistrictName,
-      )
-      if (district) return { type: 'district' as const, district }
-    }
-    return resolveMapSelection({
-      selectedRoadId,
-      selectedProjectId,
-      roads: geo.roads,
-      projects: geo.projects,
-    })
-  }, [
+  const mapSelection = useMemo(
+    () => resolveMapSelectionFromUrl(urlState, geo),
+    [geo, urlState],
+  )
+  const roadDecision = useLazyRoadDecision(
+    mapSelection?.type === 'road' ? mapSelection.road.road_id : null,
+  )
+  const projectDecision = useLazyProjectDecision(
+    mapSelection?.type === 'project' ? mapSelection.project.project_id : null,
+  )
+  const uoiAll = useLazyUoiAll(true)
+
+  const cockpitCase = resolveCockpitCase({
+    urlState,
     geo,
-    selectedRoadId,
-    selectedProjectId,
-    selectedFacilityId,
-    selectedDistrictName,
-  ])
+    geoLoading: mapData.geoLoading,
+    geoError: mapData.geoError,
+    layers: mapData.availability.layers,
+    uriByRoadId: mapData.uriByRoadId,
+    uiiByProjectId: mapData.uiiByProjectId,
+    modelReferenceDate: mapData.modelReferenceDate,
+    roadDecision,
+    projectDecision,
+    uoi: uoiAll,
+  })
+  const selectedRoadId =
+    mapSelection?.type === 'road'
+      ? mapSelection.road.road_id
+      : mapSelection?.type === 'project'
+        ? mapSelection.project.road_id
+        : mapSelection?.type === 'facility'
+          ? mapSelection.facility.road_id
+          : null
+  const selectedProjectId =
+    mapSelection?.type === 'project' ? mapSelection.project.project_id : null
 
-  const handleSelectRoad = useCallback((roadId: string) => {
-    selectRoad(roadId)
-    selectProject(null)
-    setSelectedFacilityId(null)
-    setSelectedDistrictName(null)
-  }, [selectProject, selectRoad])
+  const filterVocabulary = useMemo(() => {
+    const statuses = new Set<string>()
+    const projectTypes = new Set<string>()
+    const agencies = new Set<string>()
+    const uiiBands = new Set<string>()
+    const districts = new Set<string>()
+    for (const project of geo?.projects ?? []) {
+      if (project.status) statuses.add(project.status)
+      if (project.project_type) projectTypes.add(project.project_type)
+    }
+    for (const project of mapData.projectsById.values()) {
+      if (project.agency) agencies.add(project.agency)
+    }
+    for (const uii of mapData.uiiByProjectId.values()) {
+      if (uii.band) uiiBands.add(uii.band)
+    }
+    for (const road of geo?.roads ?? []) {
+      if (road.district) districts.add(road.district)
+    }
+    return { statuses, projectTypes, agencies, uiiBands, districts }
+  }, [geo, mapData.projectsById, mapData.uiiByProjectId])
 
-  const handleSelectProject = useCallback((projectId: string) => {
-    selectProject(projectId)
-    const project = geo?.projects.find((item) => item.project_id === projectId)
-    if (project) selectRoad(project.road_id)
-    setSelectedFacilityId(null)
-    setSelectedDistrictName(null)
-  }, [geo, selectProject, selectRoad])
+  const {
+    status: urlStatus,
+    projectType: urlProjectType,
+    agency: urlAgency,
+    uiiBand: urlUiiBand,
+  } = urlState.filters
+  const filters = useMemo<ProjectFiltersState>(
+    () => ({
+      status: filterVocabulary.statuses.has(urlStatus ?? '')
+        ? (urlStatus ?? '')
+        : '',
+      projectType: filterVocabulary.projectTypes.has(
+        urlProjectType ?? '',
+      )
+        ? (urlProjectType ?? '')
+        : '',
+      agency: filterVocabulary.agencies.has(urlAgency ?? '')
+        ? (urlAgency ?? '')
+        : '',
+      uiiBand: filterVocabulary.uiiBands.has(urlUiiBand ?? '')
+        ? (urlUiiBand ?? '')
+        : '',
+    }),
+    [
+      filterVocabulary,
+      urlAgency,
+      urlProjectType,
+      urlStatus,
+      urlUiiBand,
+    ],
+  )
+  const districtFilter = filterVocabulary.districts.has(
+    urlState.filters.district ?? '',
+  )
+    ? (urlState.filters.district ?? '')
+    : ''
+  const visibility = useMemo(
+    () => visibilityFromUrl(urlState.layers),
+    [urlState.layers],
+  )
 
-  const handleSelectFacility = useCallback((facility: FacilityGeoResponse) => {
-    selectProject(null)
-    selectRoad(facility.road_id)
-    setSelectedDistrictName(null)
-    setSelectedFacilityId(facility.facility_id)
-  }, [selectProject, selectRoad])
+  const navigateSelection = useCallback(
+    (selection: CockpitUrlSelection) => {
+      navigate({
+        ...urlState,
+        selection,
+      })
+    },
+    [navigate, urlState],
+  )
 
-  const handleSelectDistrict = useCallback((district: DistrictGeoResponse) => {
-    selectProject(null)
-    selectRoad(null)
-    setSelectedFacilityId(null)
-    setSelectedDistrictName(district.district_name)
-  }, [selectProject, selectRoad])
+  const handleSelectRoad = useCallback(
+    (roadId: string) =>
+      navigateSelection({
+        kind: 'entity',
+        entity: { kind: 'road', id: roadId },
+      }),
+    [navigateSelection],
+  )
+
+  const handleSelectProject = useCallback(
+    (projectId: string) =>
+      navigateSelection({
+        kind: 'entity',
+        entity: { kind: 'project', id: projectId },
+      }),
+    [navigateSelection],
+  )
+
+  const handleSelectFacility = useCallback(
+    (facility: FacilityGeoResponse) =>
+      navigateSelection({
+        kind: 'entity',
+        entity: { kind: 'facility', id: facility.facility_id },
+      }),
+    [navigateSelection],
+  )
+
+  const handleSelectDistrict = useCallback(
+    (district: DistrictGeoResponse) => {
+      navigate({
+        ...urlState,
+        selection: { kind: 'neutral' },
+        filters: {
+          ...urlState.filters,
+          district: district.district_name,
+        },
+        evidenceTab: 'summary',
+      })
+    },
+    [navigate, urlState],
+  )
 
   const handleMapRoadSelect = useCallback(
     (road: RoadGeoResponse) => handleSelectRoad(road.road_id),
@@ -130,11 +230,92 @@ function ProductApp() {
   )
 
   const handleClearSelection = useCallback(() => {
-    selectRoad(null)
-    selectProject(null)
-    setSelectedFacilityId(null)
-    setSelectedDistrictName(null)
-  }, [selectProject, selectRoad])
+    navigate({
+      ...urlState,
+      selection: { kind: 'neutral' },
+      evidenceTab: 'summary',
+    })
+  }, [navigate, urlState])
+
+  const replaceUrlState = useCallback(
+    (nextState: CockpitUrlState) => {
+      navigate(nextState, { replace: true })
+    },
+    [navigate],
+  )
+
+  const handleFiltersChange = useCallback(
+    (nextFilters: ProjectFiltersState) => {
+      replaceUrlState({
+        ...urlState,
+        filters: {
+          ...urlState.filters,
+          status: nextFilters.status || undefined,
+          projectType: nextFilters.projectType || undefined,
+          agency: nextFilters.agency || undefined,
+          uiiBand: nextFilters.uiiBand || undefined,
+        },
+      })
+    },
+    [replaceUrlState, urlState],
+  )
+
+  const handleVisibilityChange = useCallback(
+    (nextVisibility: LayerVisibility) => {
+      replaceUrlState({
+        ...urlState,
+        layers: layersFromVisibility(nextVisibility),
+      })
+    },
+    [replaceUrlState, urlState],
+  )
+
+  const handleQueryChange = useCallback(
+    (query: string) => {
+      replaceUrlState({
+        ...urlState,
+        filters: { ...urlState.filters, query: query || undefined },
+      })
+    },
+    [replaceUrlState, urlState],
+  )
+
+  const handleDistrictFilterChange = useCallback(
+    (district: string) => {
+      replaceUrlState({
+        ...urlState,
+        filters: { ...urlState.filters, district: district || undefined },
+      })
+    },
+    [replaceUrlState, urlState],
+  )
+
+  const handleEvidenceTabChange = useCallback(
+    (evidenceTab: CockpitUrlState['evidenceTab']) => {
+      replaceUrlState({ ...urlState, evidenceTab })
+    },
+    [replaceUrlState, urlState],
+  )
+
+  const handleSearchReset = useCallback(() => {
+    replaceUrlState({
+      ...urlState,
+      filters: {
+        ...urlState.filters,
+        district: undefined,
+        query: undefined,
+      },
+    })
+  }, [replaceUrlState, urlState])
+
+  const handleResetView = useCallback(() => {
+    navigate({
+      ...urlState,
+      selection: { kind: 'neutral' },
+      filters: {},
+      evidenceTab: 'summary',
+    })
+  }, [navigate, urlState])
 
   if (mapData.loading && !geo) {
     return (
@@ -158,7 +339,9 @@ function ProductApp() {
             <div className="max-w-lg">
               <ErrorState
                 messages={
-                  mapData.errors.length > 0
+                  cockpitCase.status === 'error'
+                    ? [cockpitCase.message]
+                    : mapData.errors.length > 0
                     ? mapData.errors
                     : ['تعذر الاتصال بخدمة منصة راصد.']
                 }
@@ -219,6 +402,7 @@ function ProductApp() {
             trafficByRoadId={mapData.trafficByRoadId}
             trafficAvailable={mapData.trafficAvailable}
             selectedProjectId={selectedProjectId}
+            projectDecision={projectDecision}
             onSelectProject={handleSelectProject}
             onNavigate={setStep}
           />
@@ -235,6 +419,15 @@ function ProductApp() {
             complaintsByRoadId={mapData.complaintsByRoadId}
             complaintsAvailable={mapData.complaintsAvailable}
             selection={mapSelection}
+            cockpitCase={cockpitCase}
+            visibility={visibility}
+            filters={filters}
+            query={urlState.filters.query ?? ''}
+            districtFilter={districtFilter}
+            evidenceTab={urlState.evidenceTab}
+            projectDecision={projectDecision}
+            roadDecision={roadDecision}
+            uoiAll={uoiAll}
             spatialLoading={mapData.geoLoading}
             spatialError={mapData.geoError}
             onRetrySpatial={mapData.reload}
@@ -243,6 +436,13 @@ function ProductApp() {
             onFacilitySelect={handleSelectFacility}
             onDistrictSelect={handleSelectDistrict}
             onClearSelection={handleClearSelection}
+            onVisibilityChange={handleVisibilityChange}
+            onFiltersChange={handleFiltersChange}
+            onQueryChange={handleQueryChange}
+            onDistrictFilterChange={handleDistrictFilterChange}
+            onEvidenceTabChange={handleEvidenceTabChange}
+            onSearchReset={handleSearchReset}
+            onResetView={handleResetView}
             onNavigate={setStep}
           />
         )}
@@ -254,11 +454,7 @@ function ProductApp() {
 }
 
 function App() {
-  return (
-    <ProductContextProvider>
-      <ProductApp />
-    </ProductContextProvider>
-  )
+  return <ProductApp />
 }
 
 export default App

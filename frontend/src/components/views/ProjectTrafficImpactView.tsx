@@ -1,6 +1,5 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
-import { useLazyProjectDecision } from '../../hooks/useLazyProjectDecision'
 import {
   decisionFlagLabelAr,
   municipalRecommendation,
@@ -34,6 +33,7 @@ import {
 } from '../../lib/preliminaryExecutionUtils'
 import type {
   FacilityGeoResponse,
+  ProjectDecisionInsight,
   ProjectGeoResponse,
   ProjectResponse,
   RoadAdjacencyResponse,
@@ -54,6 +54,11 @@ interface ProjectTrafficImpactViewProps {
   trafficByRoadId: Map<string, TrafficRecordResponse[]>
   trafficAvailable: boolean
   selectedProjectId: string | null
+  projectDecision: {
+    decision: ProjectDecisionInsight | null
+    loading: boolean
+    error: string | null
+  }
   onSelectProject: (projectId: string) => void
   onNavigate: (step: ProductStep) => void
 }
@@ -100,6 +105,7 @@ function ProjectImpactDetail({
   roadAdjacencyAvailable,
   trafficByRoadId,
   trafficAvailable,
+  projectDecision,
 }: {
   geo: ProjectGeoResponse
   operational: ProjectResponse | undefined
@@ -110,8 +116,13 @@ function ProjectImpactDetail({
   roadAdjacencyAvailable: boolean
   trafficByRoadId: Map<string, TrafficRecordResponse[]>
   trafficAvailable: boolean
+  projectDecision: {
+    decision: ProjectDecisionInsight | null
+    loading: boolean
+    error: string | null
+  }
 }) {
-  const { decision, loading, error } = useLazyProjectDecision(geo.project_id)
+  const { decision, loading, error } = projectDecision
   const roadLookup = useMemo(() => buildRoadLookup(geoRoads), [geoRoads])
   const linkedRoad = roadLookup.get(geo.road_id)
   const projectType = geo.project_type ?? operational?.project_type
@@ -449,6 +460,7 @@ export function ProjectTrafficImpactView({
   trafficByRoadId,
   trafficAvailable,
   selectedProjectId,
+  projectDecision,
   onSelectProject,
   onNavigate,
 }: ProjectTrafficImpactViewProps) {
@@ -457,14 +469,7 @@ export function ProjectTrafficImpactView({
     [geoProjects, uiiByProjectId],
   )
 
-  const fallbackProjectId = sortedProjects[0]?.projectId ?? null
-  const activeProjectId = selectedProjectId ?? fallbackProjectId
-
-  useEffect(() => {
-    if (!selectedProjectId && fallbackProjectId) {
-      onSelectProject(fallbackProjectId)
-    }
-  }, [selectedProjectId, fallbackProjectId, onSelectProject])
+  const activeProjectId = selectedProjectId
 
   const selected = sortedProjects.find((item) => item.projectId === activeProjectId) ?? null
   const roadLookup = useMemo(() => buildRoadLookup(geoRoads), [geoRoads])
@@ -572,9 +577,14 @@ export function ProjectTrafficImpactView({
             roadAdjacencyAvailable={roadAdjacencyAvailable}
             trafficByRoadId={trafficByRoadId}
             trafficAvailable={trafficAvailable}
+            projectDecision={projectDecision}
           />
         ) : (
-          <p className="text-slate-500">لا توجد مشاريع متاحة.</p>
+          <p className="text-slate-500">
+            {sortedProjects.length > 0
+              ? 'اختر مشروعًا لعرض أثره المروري.'
+              : 'لا توجد مشاريع متاحة.'}
+          </p>
         )}
 
         {selected ? (
