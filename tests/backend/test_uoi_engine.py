@@ -3,7 +3,6 @@
 import csv
 from datetime import date, datetime
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import networkx as nx
@@ -11,7 +10,7 @@ import pytest
 
 from app.core import uoi_config as cfg
 from app.core.dependencies import get_uoi_calculation_service
-from app.graph.exceptions import UOIPairGatedOutError
+from app.graph.exceptions import UOIPairGatedOutError, UOISelfPairError
 from app.graph.store import GraphStore
 from app.schemas.uii import UIISubScoreBreakdown, UIIResult
 from app.schemas.uri import URIResult, URISubScoreBreakdown
@@ -283,11 +282,37 @@ def test_candidate_gating_skips_scoring_and_nested_calls(uoi_service, graph_snap
     mock_uri.assert_not_called()
 
 
-def test_calculate_uoi_all_increments_pairs_gated_out(uoi_service):
+def test_direct_self_pair_is_rejected_before_nested_scoring(uoi_service):
+    service: UOICalculationService = uoi_service
+    service._uii_service = MagicMock()
+    service._uri_service = MagicMock()
+
+    with pytest.raises(UOISelfPairError, match="cannot be evaluated.*itself"):
+        service.calculate_uoi_pair("P001", "P001", reference_date=date(2025, 6, 1))
+
+    service._uii_service.assert_not_called()
+    service._uri_service.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_candidate_results_exclude_target_project(uoi_service, client):
+    result = uoi_service.get_candidates_for_project(
+        "P001", top_n=50, reference_date=date(2025, 6, 1)
+    )
+    assert all(
+        pair.project_id_a != pair.project_id_b
+        and "P001" in {pair.project_id_a, pair.project_id_b}
+        for pair in result.candidates
+    )
+
+
+@pytest.mark.asyncio
+async def test_calculate_uoi_all_increments_pairs_gated_out(uoi_service, client):
     result = uoi_service.calculate_uoi_all(reference_date=date(2025, 6, 1))
     assert result.pairs_evaluated > 0
     assert result.pairs_gated_out > 0
     assert result.pairs_evaluated == len(result.results) + result.pairs_gated_out
+    assert all(pair.project_id_a != pair.project_id_b for pair in result.results)
 
 
 def test_overlaps_with_not_a_weighted_sub_score(uoi_service, graph_snapshot):
@@ -428,6 +453,15 @@ async def test_uoi_unknown_project_returns_404(client):
         "/api/uoi/pair", params={"project_a": "P404", "project_b": "P001"}
     )
     assert pair_response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_uoi_self_pair_returns_422(client):
+    response = await client.get(
+        "/api/uoi/pair", params={"project_a": "P001", "project_b": "P001"}
+    )
+    assert response.status_code == 422
+    assert "cannot be evaluated" in response.json()["detail"]
 
 
 @pytest.mark.asyncio

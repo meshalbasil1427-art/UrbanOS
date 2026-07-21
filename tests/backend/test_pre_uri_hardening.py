@@ -5,7 +5,7 @@ import inspect
 
 import pytest
 
-from app.core.dependencies import get_graph_query_service, get_graph_registry_service
+from app.core.dependencies import get_graph_query_service
 from app.graph.ids import road_node_id
 from app.graph.store import GraphStore
 from app.schemas import graph as graph_schemas

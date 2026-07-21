@@ -33,5 +33,9 @@ class UOIProjectNotFoundError(GraphError):
     """Raised when a requested project is not present in the knowledge graph."""
 
 
+class UOISelfPairError(GraphError):
+    """Raised when a project is evaluated for coordination with itself."""
+
+
 class UOIPairGatedOutError(GraphError):
     """Raised when a project pair fails candidate gating and is not scored."""

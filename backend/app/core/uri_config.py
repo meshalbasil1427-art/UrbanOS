@@ -24,15 +24,34 @@ COMPLAINT_POINTS_CAP = 40
 TRAFFIC_VOLUME_CAP = 3000
 FREE_FLOW_SPEED_KMH = 80
 
+CONGESTION_LEVEL_ALIASES: dict[str, str] = {
+    "low": "light",
+    "free": "light",
+    "medium": "moderate",
+    "heavy": "high",
+    "critical": "severe",
+}
+
 CONGESTION_LEVEL_WEIGHTS: dict[str, float] = {
-    "low": 0.1,
-    "medium": 0.4,
+    "light": 0.1,
     "moderate": 0.4,
     "high": 0.7,
     "severe": 1.0,
-    "light": 0.1,
 }
 CONGESTION_UNKNOWN_WEIGHT = 0.4
+
+
+def normalize_congestion_level(value: object) -> str:
+    """Return the canonical congestion level used by URI calculations."""
+    normalized = str(value).strip().lower().replace("-", "_").replace(" ", "_")
+    return CONGESTION_LEVEL_ALIASES.get(normalized, normalized)
+
+
+def congestion_level_weight(value: object) -> float:
+    """Resolve a traffic label to its stress weight with a safe neutral fallback."""
+    normalized = normalize_congestion_level(value)
+    return CONGESTION_LEVEL_WEIGHTS.get(normalized, CONGESTION_UNKNOWN_WEIGHT)
+
 
 TRAFFIC_STRESS_VOLUME_WEIGHT = 0.45
 TRAFFIC_STRESS_CONGESTION_WEIGHT = 0.35

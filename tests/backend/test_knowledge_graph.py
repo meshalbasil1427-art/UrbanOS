@@ -23,8 +23,9 @@ from app.graph.constants import (
 from app.graph.exceptions import GraphConstructionError
 from app.graph.ids import project_node_id, road_node_id, traffic_node_id
 from app.graph.store import GraphStore
-from app.main import app
+from app.models.road_adjacency import RoadAdjacency
 from app.services.graph_construction import GraphConstructionService
+from app.services.graph_query import GraphQueryService
 from app.services.graph_validation import GraphValidationService
 from app.core.dependencies import (
     get_complaint_service,
@@ -210,8 +211,79 @@ async def test_adjacent_to_edges_are_reciprocal(client):
     response = await client.get(f"/api/graph/edges/{EDGE_ADJACENT_TO}")
     edges = response.json()
     edge_pairs = {(edge["source_node_id"], edge["target_node_id"]) for edge in edges}
+    assert len(edges) == 22
+    assert len(edge_pairs) == len(edges)
     for source, target in list(edge_pairs):
         assert (target, source) in edge_pairs
+
+
+def test_adjacency_normalization_collapses_forward_reverse_and_duplicate_rows():
+    construction = get_graph_construction_service()
+    records = [
+        RoadAdjacency(
+            source_road_id="R001",
+            target_road_id="R002",
+            connection_type="arterial_link",
+            distance_m=320,
+        ),
+        RoadAdjacency(
+            source_road_id="R002",
+            target_road_id="R001",
+            connection_type="arterial_connector",
+            distance_m=320,
+        ),
+        RoadAdjacency(
+            source_road_id="R001",
+            target_road_id="R002",
+            connection_type="arterial_link",
+            distance_m=320,
+        ),
+    ]
+
+    normalized = construction._normalize_adjacency_records(records)
+    assert len(normalized) == 1
+    assert normalized[0].source_road_id == "R001"
+    assert normalized[0].target_road_id == "R002"
+    assert normalized[0].connection_type == "arterial_connector"
+
+    graph = nx.MultiDiGraph()
+    graph.add_node(road_node_id("R001"))
+    graph.add_node(road_node_id("R002"))
+    construction._add_adjacency_edges(graph, {"R001", "R002"}, normalized[0])
+
+    assert graph.number_of_edges() == 2
+    assert len(graph.get_edge_data(road_node_id("R001"), road_node_id("R002"))) == 1
+    assert len(graph.get_edge_data(road_node_id("R002"), road_node_id("R001"))) == 1
+
+    query = GraphQueryService(GraphStore.instance())
+    assert query.shortest_path(
+        road_node_id("R001"),
+        road_node_id("R002"),
+        directed=True,
+        graph_snapshot=graph,
+    ).exists
+    assert query.shortest_path(
+        road_node_id("R002"),
+        road_node_id("R001"),
+        directed=True,
+        graph_snapshot=graph,
+    ).exists
+
+
+@pytest.mark.asyncio
+async def test_adjacency_api_preserves_curated_source_rows(client):
+    response = await client.get("/api/road-adjacency")
+    assert response.status_code == 200
+    rows = response.json()
+    assert len(rows) == 14
+    assert any(
+        row["source_road_id"] == "R002" and row["target_road_id"] == "R009"
+        for row in rows
+    )
+    assert any(
+        row["source_road_id"] == "R009" and row["target_road_id"] == "R002"
+        for row in rows
+    )
 
 
 @pytest.mark.asyncio

@@ -61,19 +61,31 @@ class URICalculationService:
                 graph_snapshot=graph,
             )
 
-    def calculate_uri_all(self, reference_date: date | None = None) -> URIAllResponse:
+    def calculate_uri_all(
+        self,
+        reference_date: date | None = None,
+        graph_snapshot: nx.MultiDiGraph | None = None,
+    ) -> URIAllResponse:
         """Calculate URI for every road in the knowledge graph."""
-        graph = self._graph_store.get_active_graph()
+        graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "URICalculationService.calculate_uri_all"):
             ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
             results: list[URIResult] = []
-            for road_id in self._list_road_ids():
+            for road_id in self._list_road_ids(graph_snapshot=graph):
                 node_id = road_node_id(road_id)
-                road_attrs = self._get_road_attributes(node_id)
+                road_attrs = self._get_road_attributes(node_id, graph_snapshot=graph)
                 if road_attrs is None:
                     continue
-                results.append(self._calculate_uri(node_id, road_id, road_attrs, ref_date))
+                results.append(
+                    self._calculate_uri(
+                        node_id,
+                        road_id,
+                        road_attrs,
+                        ref_date,
+                        graph_snapshot=graph,
+                    )
+                )
             return URIAllResponse(
                 results=sorted(results, key=lambda item: item.road_id),
                 count=len(results),
@@ -246,9 +258,8 @@ class URICalculationService:
             attrs = record.attributes
             volumes.append(float(attrs.get("traffic_volume", 0)))
             speeds.append(float(attrs.get("average_speed", 0)))
-            congestion = self._normalize(attrs.get("congestion_level", ""))
             congestion_weights.append(
-                cfg.CONGESTION_LEVEL_WEIGHTS.get(congestion, cfg.CONGESTION_UNKNOWN_WEIGHT)
+                cfg.congestion_level_weight(attrs.get("congestion_level", ""))
             )
 
         avg_volume = sum(volumes) / len(volumes)
@@ -443,6 +454,5 @@ class URICalculationService:
         while month <= 0:
             month += 12
             year -= 1
-        day = min(complaint_date.day, 28)
         earliest = date(year, month, min(reference_date.day, 28))
         return earliest <= complaint_date <= reference_date

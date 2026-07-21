@@ -35,7 +35,6 @@ from app.graph.nodes import (
 from app.models.complaint import Complaint
 from app.models.facility import Facility
 from app.models.project import Project
-from app.models.road import Road
 from app.models.road_adjacency import RoadAdjacency
 from app.models.traffic import TrafficRecord
 from app.services.complaint_service import ComplaintService
@@ -121,12 +120,46 @@ class GraphConstructionService:
         for record in traffic_records:
             self._add_traffic_node(graph, node_ids, road_ids, record)
 
-        for adjacency in adjacency_records:
+        for adjacency in self._normalize_adjacency_records(adjacency_records):
             self._add_adjacency_edges(graph, road_ids, adjacency)
 
         self._add_project_overlap_edges(graph, projects)
 
         return graph
+
+    @staticmethod
+    def _normalize_adjacency_records(
+        adjacency_records: list[RoadAdjacency],
+    ) -> list[RoadAdjacency]:
+        """Collapse duplicate/reverse rows into one canonical undirected road pair.
+
+        The raw CSV and its API remain unchanged. For graph attributes, the shortest
+        record wins; equal-distance records use the lexical connection type so the
+        result does not depend on source-row order.
+        """
+        by_pair: dict[tuple[str, str], RoadAdjacency] = {}
+        for record in adjacency_records:
+            source_road_id, target_road_id = sorted(
+                (record.source_road_id, record.target_road_id)
+            )
+            candidate = record.model_copy(
+                update={
+                    "source_road_id": source_road_id,
+                    "target_road_id": target_road_id,
+                }
+            )
+            pair = (source_road_id, target_road_id)
+            current = by_pair.get(pair)
+            if current is None or (
+                candidate.distance_m,
+                candidate.connection_type,
+            ) < (
+                current.distance_m,
+                current.connection_type,
+            ):
+                by_pair[pair] = candidate
+
+        return [by_pair[pair] for pair in sorted(by_pair)]
 
     def _add_node(self, graph: nx.MultiDiGraph, node_ids: set[str], node) -> None:
         if node.node_id in node_ids:

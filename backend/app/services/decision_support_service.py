@@ -12,7 +12,7 @@ from app.core import decision_config as cfg
 from app.core.config import resolve_reference_date
 from app.graph.constants import EDGE_LOCATED_ON
 from app.graph.exceptions import UIIProjectNoAffectedRoadsError, UOIPairGatedOutError
-from app.graph.ids import project_node_id, road_node_id
+from app.graph.ids import road_node_id
 from app.graph.read_safety import read_only_graph
 from app.graph.store import GraphStore
 from app.schemas.decision import (

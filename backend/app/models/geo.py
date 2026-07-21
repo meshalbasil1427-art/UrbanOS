@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from enum import Enum
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 
 RIYADH_LAT_MIN = 24.0

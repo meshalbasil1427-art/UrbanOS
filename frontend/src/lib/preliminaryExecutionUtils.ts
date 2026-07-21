@@ -16,20 +16,49 @@ export interface PreliminaryAlternativeRoad {
   direction: 'from_linked' | 'to_linked'
 }
 
-const CONGESTION_RANK: Record<string, number> = {
+type CanonicalTrafficCondition = 'light' | 'moderate' | 'high' | 'severe'
+
+const TRAFFIC_CONDITION_ALIASES: Record<string, CanonicalTrafficCondition> = {
+  low: 'light',
+  free: 'light',
+  medium: 'moderate',
+  heavy: 'high',
+  critical: 'severe',
+}
+
+const TRAFFIC_CONDITION_RANK: Record<CanonicalTrafficCondition, number> = {
   light: 0,
-  low: 0,
-  free: 0,
   moderate: 1,
-  medium: 1,
-  heavy: 2,
   high: 2,
   severe: 3,
-  critical: 3,
+}
+
+const TRAFFIC_CONDITION_LABEL_AR: Record<CanonicalTrafficCondition, string> = {
+  light: 'منخفض',
+  moderate: 'متوسط',
+  high: 'مرتفع',
+  severe: 'شديد',
+}
+
+export function normalizeTrafficCondition(level: string): CanonicalTrafficCondition | null {
+  const normalized = level.trim().toLowerCase().replace(/[-\s]+/g, '_')
+  if (normalized in TRAFFIC_CONDITION_ALIASES) {
+    return TRAFFIC_CONDITION_ALIASES[normalized]
+  }
+  if (normalized in TRAFFIC_CONDITION_RANK) {
+    return normalized as CanonicalTrafficCondition
+  }
+  return null
+}
+
+export function trafficConditionLabelAr(level: string): string {
+  const normalized = normalizeTrafficCondition(level)
+  return normalized ? TRAFFIC_CONDITION_LABEL_AR[normalized] : 'غير معروف'
 }
 
 function congestionRank(level: string): number {
-  return CONGESTION_RANK[level.toLowerCase()] ?? 2
+  const normalized = normalizeTrafficCondition(level)
+  return normalized ? TRAFFIC_CONDITION_RANK[normalized] : TRAFFIC_CONDITION_RANK.moderate
 }
 
 function formatHourLabelAr(hour: number): string {

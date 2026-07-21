@@ -19,7 +19,11 @@ from app.graph.constants import (
     NODE_TYPE_PROJECT,
     NODE_TYPE_ROAD,
 )
-from app.graph.exceptions import UOIPairGatedOutError, UOIProjectNotFoundError
+from app.graph.exceptions import (
+    UOIPairGatedOutError,
+    UOIProjectNotFoundError,
+    UOISelfPairError,
+)
 from app.graph.ids import project_node_id, road_node_id
 from app.graph.read_safety import read_only_graph
 from app.graph.store import GraphStore
@@ -69,6 +73,7 @@ class UOICalculationService:
         graph_snapshot: nx.MultiDiGraph | None = None,
     ) -> UOIPairResult:
         """Calculate UOI for one project pair."""
+        self._ensure_distinct_projects(project_id_a, project_id_b)
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "UOICalculationService.calculate_uoi_pair"):
             project_a, project_b = self._canonical_pair(project_id_a, project_id_b)
@@ -163,6 +168,7 @@ class UOICalculationService:
         reference_date: date,
         graph_snapshot: nx.MultiDiGraph,
     ) -> UOIPairResult:
+        self._ensure_distinct_projects(context_a.project_id, context_b.project_id)
         project_a, project_b = self._canonical_pair(context_a.project_id, context_b.project_id)
         if context_a.project_id != project_a:
             context_a, context_b = context_b, context_a
@@ -554,6 +560,13 @@ class UOICalculationService:
         if node.attributes.get("node_type") != NODE_TYPE_PROJECT:
             return None
         return node.attributes
+
+    @staticmethod
+    def _ensure_distinct_projects(project_id_a: str, project_id_b: str) -> None:
+        if project_id_a == project_id_b:
+            raise UOISelfPairError(
+                f"Project '{project_id_a}' cannot be evaluated for coordination with itself."
+            )
 
     @staticmethod
     def _canonical_pair(project_id_a: str, project_id_b: str) -> tuple[str, str]:

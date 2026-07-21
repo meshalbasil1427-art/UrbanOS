@@ -30,6 +30,7 @@ import {
   buildPreliminaryAlternativeRoads,
   buildPreliminaryExecutionWindows,
   connectionTypeLabelAr,
+  trafficConditionLabelAr,
 } from '../../lib/preliminaryExecutionUtils'
 import type {
   FacilityGeoResponse,
@@ -366,7 +367,7 @@ function ProjectImpactDetail({
                       نافذة {index + 1}: الساعة {window.hourLabelAr}
                     </p>
                     <span className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-xs text-slate-400">
-                      {window.congestionLevel}
+                      {trafficConditionLabelAr(window.congestionLevel)}
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-slate-300">

@@ -2,13 +2,14 @@
 
 import re
 from datetime import date, datetime
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import networkx as nx
 import pytest
 
 from app.core import decision_config as cfg
 from app.core.dependencies import get_decision_support_service
+from app.graph.exceptions import UOISelfPairError
 from app.graph.store import GraphStore
 from app.schemas.decision import DecisionFlag
 from app.schemas.uii import UIISubScoreBreakdown, UIIResult, UIIWeightedContribution
@@ -528,6 +529,10 @@ async def test_decision_api_endpoints(client):
     assert overview_payload["project_insights"]
     assert overview_payload["road_insights"]
     assert "flag_counts" in overview_payload
+    assert all(
+        insight["project_id_a"] != insight["project_id_b"]
+        for insight in overview_payload["coordination_insights"]
+    )
 
 
 @pytest.mark.asyncio
@@ -548,6 +553,24 @@ async def test_decision_unknown_coordination_returns_404(client):
         "/api/decision/coordination", params={"project_a": "P404", "project_b": "P001"}
     )
     assert response.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_decision_self_pair_cannot_create_coordination_flags(decision_service, client):
+    with pytest.raises(UOISelfPairError):
+        decision_service.get_coordination_decision_insight(
+            "P001", "P001", reference_date=date(2025, 6, 1)
+        )
+
+
+@pytest.mark.asyncio
+async def test_decision_self_pair_returns_422(client):
+    response = await client.get(
+        "/api/decision/coordination",
+        params={"project_a": "P001", "project_b": "P001"},
+    )
+    assert response.status_code == 422
+    assert "cannot be evaluated" in response.json()["detail"]
 
 
 @pytest.mark.asyncio

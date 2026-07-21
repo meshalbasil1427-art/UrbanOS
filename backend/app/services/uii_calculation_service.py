@@ -12,10 +12,6 @@ from app.core.config import resolve_reference_date
 from app.graph.constants import (
     EDGE_ADJACENT_TO,
     EDGE_LOCATED_ON,
-    EDGE_NEAR_FACILITY,
-    EDGE_REPORTED_ON,
-    EDGE_TRAFFIC_OBSERVED_ON,
-    EDGE_WITHIN_DISTRICT,
     NODE_TYPE_COMPLAINT,
     NODE_TYPE_FACILITY,
     NODE_TYPE_PROJECT,

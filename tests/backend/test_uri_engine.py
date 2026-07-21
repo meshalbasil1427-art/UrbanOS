@@ -1,17 +1,19 @@
 """Urban Reliability Index engine tests."""
 
+import csv
 from datetime import date
+from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 import pytest
 
 from app.core import uri_config as cfg
-from app.core.dependencies import get_graph_query_service, get_uri_calculation_service
-from app.graph.ids import road_node_id
+from app.core.dependencies import get_uri_calculation_service
 from app.graph.store import GraphStore
 from app.schemas.uri import URISubScoreBreakdown
 from app.services.uri_calculation_service import URICalculationService
+
+TRAFFIC_CSV = Path(__file__).resolve().parents[2] / "backend" / "app" / "data" / "traffic.csv"
 
 
 def _neighbor(node_type: str, **attrs):
@@ -96,6 +98,40 @@ def test_traffic_stress_score(uri_service):
     missing_score, notes = service.calculate_traffic_stress_score(_neighbors())
     assert missing_score == float(cfg.NEUTRAL_SCORE_MISSING_TRAFFIC)
     assert notes
+
+
+def test_all_dataset_traffic_labels_have_authoritative_weights(uri_service):
+    with TRAFFIC_CSV.open(encoding="utf-8", newline="") as handle:
+        dataset_labels = {
+            row["congestion_level"].strip().lower() for row in csv.DictReader(handle)
+        }
+
+    assert dataset_labels == {"light", "moderate", "high", "heavy", "severe"}
+    expected_weights = {
+        "light": 0.1,
+        "moderate": 0.4,
+        "high": 0.7,
+        "heavy": 0.7,
+        "severe": 1.0,
+    }
+    assert {
+        label: cfg.congestion_level_weight(label) for label in sorted(dataset_labels)
+    } == expected_weights
+
+    service: URICalculationService = uri_service
+    common = {"traffic_volume": 2000, "average_speed": 35}
+    high_score, _ = service.calculate_traffic_stress_score(
+        _neighbors(_neighbor("TrafficRecordNode", congestion_level="high", **common))
+    )
+    heavy_score, _ = service.calculate_traffic_stress_score(
+        _neighbors(_neighbor("TrafficRecordNode", congestion_level=" HEAVY ", **common))
+    )
+    assert heavy_score == high_score
+
+
+def test_unknown_traffic_label_uses_safe_neutral_weight():
+    assert cfg.normalize_congestion_level("unexpected label") == "unexpected_label"
+    assert cfg.congestion_level_weight("unexpected label") == cfg.CONGESTION_UNKNOWN_WEIGHT
 
 
 def test_project_activity_score(uri_service):

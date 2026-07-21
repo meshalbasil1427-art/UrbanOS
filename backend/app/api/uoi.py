@@ -5,7 +5,11 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.dependencies import get_uoi_calculation_service
-from app.graph.exceptions import UOIPairGatedOutError, UOIProjectNotFoundError
+from app.graph.exceptions import (
+    UOIPairGatedOutError,
+    UOIProjectNotFoundError,
+    UOISelfPairError,
+)
 from app.schemas.uoi import UOIAllResponse, UOICandidatesResponse, UOIPairResult
 from app.services.uoi_calculation_service import UOICalculationService
 
@@ -28,9 +32,13 @@ async def get_uoi_pair(
         )
     except UOIProjectNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except UOISelfPairError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
+        ) from exc
     except UOIPairGatedOutError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
 
 
