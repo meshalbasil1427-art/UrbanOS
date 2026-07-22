@@ -5,6 +5,8 @@ import {
 } from '../../lib/mapCopy'
 import type { MapSelection, UIIResult, URIResult } from '../../types/api'
 import type { CoordinationMapContext } from './MapView'
+import type { TomTomEvidenceState } from '../../types/tomTom'
+import { LiveTrafficEvidence } from '../traffic/LiveTrafficEvidence'
 
 interface MapContextCardProps {
   selection: MapSelection | null
@@ -13,6 +15,8 @@ interface MapContextCardProps {
   uiiByProjectId: Map<string, UIIResult>
   canOpenBeforeYouDig: boolean
   onBeforeYouDig: () => void
+  liveEvidence: TomTomEvidenceState
+  onRefreshLiveEvidence: () => void
 }
 
 export function MapContextCard({
@@ -22,6 +26,8 @@ export function MapContextCard({
   uiiByProjectId,
   canOpenBeforeYouDig,
   onBeforeYouDig,
+  liveEvidence,
+  onRefreshLiveEvidence,
 }: MapContextCardProps) {
   if (coordination) {
     return (
@@ -42,6 +48,7 @@ export function MapContextCard({
         <p className="map-context-card__eyebrow">طريق محل المراجعة</p>
         <p className="map-context-card__title">{roadNameLabelAr(selection.road.road_name)}</p>
         <p>{roadReliabilityStatusAr(uri?.final_score)}{uri ? ` · ${uri.final_score}/100` : ''}</p>
+        <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} compact />
         {canOpenBeforeYouDig ? <button type="button" onClick={onBeforeYouDig}>فتح تقييم ما قبل التنفيذ</button> : null}
       </aside>
     )
@@ -54,6 +61,7 @@ export function MapContextCard({
         <p className="map-context-card__eyebrow">مشروع محدد</p>
         <p className="map-context-card__title">{projectTypeLabelAr(selection.project.project_type)}</p>
         <p>{projectImpactStatusAr(uii?.band)}{uii ? ` · ${uii.final_score}/100` : ''}</p>
+        <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} compact />
         {canOpenBeforeYouDig ? <button type="button" onClick={onBeforeYouDig}>فحص الطريق قبل التنفيذ</button> : null}
       </aside>
     )

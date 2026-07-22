@@ -18,6 +18,7 @@ import {
 } from '../../lib/mapCopy'
 import { isPriorityUriBand } from '../../lib/mapStyles'
 import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
+import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
 import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
@@ -380,6 +381,7 @@ export function MapEvidenceView({
     }
     return null
   }, [activeSelection, roadLookup])
+  const tomTom = useTomTomEvidence(selectedRoadForDig)
 
   const hasAnySpatial =
     roads.length > 0 ||
@@ -622,12 +624,15 @@ export function MapEvidenceView({
           coordinationContext={coordinationContext}
           relatedProjects={relatedProjects}
           relatedFacilities={relatedFacilities}
+          routes={tomTom.evidence.routes}
+          incidents={tomTom.evidence.incidents}
           cameraToken={cameraToken}
           overviewToken={overviewToken}
           onRoadSelect={selectRoadAndFit}
           onProjectSelect={selectProjectAndFit}
           onFacilitySelect={selectFacilityAndFit}
           onDistrictSelect={selectDistrictAndFit}
+          onVisibilityChange={onVisibilityChange}
         />
 
         <MapContextCard
@@ -636,6 +641,8 @@ export function MapEvidenceView({
           uriByRoadId={uriByRoadId}
           uiiByProjectId={uiiByProjectId}
           canOpenBeforeYouDig={selectedRoadForDig != null}
+          liveEvidence={tomTom.evidence}
+          onRefreshLiveEvidence={tomTom.refresh}
           onBeforeYouDig={() => setBeforeYouDigOpen(true)}
         />
 
@@ -702,6 +709,8 @@ export function MapEvidenceView({
         uiiByProjectId={uiiByProjectId}
         uoiLoading={uoiCandidates.loading}
         uoiAvailable={uoiCandidates.available}
+        liveEvidence={tomTom.evidence}
+        onRefreshLiveEvidence={tomTom.refresh}
       />
     </div>
   )

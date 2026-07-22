@@ -58,6 +58,8 @@ function Harness({
         }
         uoiLoading={false}
         uoiAvailable={withRoad && withEvidence}
+        liveEvidence={{ status: 'idle', traffic: null, incidents: [], routes: [], error: null, refreshedAt: null }}
+        onRefreshLiveEvidence={() => {}}
       />
     </>
   )

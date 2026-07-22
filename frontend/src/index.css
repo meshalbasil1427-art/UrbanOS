@@ -654,6 +654,117 @@ body {
   font-family: inherit;
 }
 
+.tomtom-map .leaflet-container {
+  background: #07101f;
+  font-family: inherit;
+}
+
+.tomtom-map .leaflet-control-zoom {
+  border: 1px solid rgba(75, 212, 255, 0.28);
+  box-shadow: 0 10px 24px rgba(1, 7, 18, 0.38);
+}
+
+.tomtom-map .leaflet-control-zoom a {
+  border-color: rgba(75, 212, 255, 0.2);
+  background: rgba(8, 21, 43, 0.94);
+  color: #f4f8ff;
+}
+
+.tomtom-map .leaflet-control-attribution {
+  background: rgba(4, 9, 20, 0.78);
+  color: #b8c7df;
+}
+
+.tomtom-map .leaflet-control-attribution a {
+  color: #4bd4ff;
+}
+
+.tomtom-layer-controls {
+  position: absolute;
+  z-index: 500;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: flex;
+  max-width: min(44rem, calc(100% - 1.5rem));
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  pointer-events: auto;
+}
+
+.tomtom-layer-controls button {
+  min-height: 2rem;
+  border: 1px solid rgba(96, 133, 188, 0.4);
+  border-radius: 0.65rem;
+  background: rgba(7, 16, 31, 0.88);
+  padding: 0.35rem 0.7rem;
+  color: #b8c7df;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+}
+
+.tomtom-layer-controls button.is-active {
+  border-color: rgba(75, 212, 255, 0.65);
+  background: rgba(35, 136, 255, 0.2);
+  color: #f4f8ff;
+}
+
+.tomtom-layer-controls button:focus-visible {
+  outline: 2px solid var(--urban-cyan);
+  outline-offset: 2px;
+}
+
+.tomtom-layer-controls p {
+  flex-basis: 100%;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: rgba(91, 39, 15, 0.92);
+  padding: 0.35rem 0.65rem;
+  color: #ffe1ac;
+  font-size: 0.68rem;
+}
+
+.tomtom-map__disclosure {
+  position: absolute;
+  z-index: 500;
+  inset-inline-start: 0.75rem;
+  inset-block-end: 1.6rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: rgba(4, 9, 20, 0.8);
+  padding: 0.3rem 0.55rem;
+  color: #b8c7df;
+  font-size: 0.62rem;
+  pointer-events: none;
+}
+
+.tomtom-map__view-note {
+  position: absolute;
+  z-index: 500;
+  inset-inline-end: 0.75rem;
+  inset-block-end: 1.6rem;
+  max-width: 20rem;
+  margin: 0;
+  border-radius: 0.5rem;
+  background: rgba(91, 39, 15, 0.88);
+  padding: 0.3rem 0.55rem;
+  color: #ffe1ac;
+  font-size: 0.62rem;
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .tomtom-layer-controls {
+    max-width: calc(100% - 4.5rem);
+  }
+
+  .tomtom-layer-controls button {
+    min-height: 1.8rem;
+    padding-inline: 0.5rem;
+    font-size: 0.64rem;
+  }
+}
+
 /**
  * Schematic operations map — resilient fallback rendered when no Google Maps
  * key/mapId is configured. Draws the real backend geometry as an SVG so the
@@ -1166,6 +1277,148 @@ body {
 .map-context-card button:focus-visible {
   outline: 2px solid var(--rased-accent-primary);
   outline-offset: 3px;
+}
+
+.live-traffic-card {
+  border: 1px solid rgba(75, 212, 255, 0.28);
+  border-radius: 0.85rem;
+  background: rgba(4, 13, 28, 0.72);
+  padding: 0.9rem;
+}
+
+.live-traffic-card--compact {
+  margin-top: 0.75rem;
+  padding: 0.7rem;
+}
+
+.live-traffic-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.live-traffic-card__eyebrow {
+  color: var(--urban-cyan);
+  font-size: 0.65rem;
+  font-weight: 800;
+}
+
+.live-traffic-card h3,
+.live-traffic-card h4 {
+  margin: 0.15rem 0 0;
+  color: var(--urban-text);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.live-traffic-card__header button,
+.map-context-card .live-traffic-card__header button {
+  display: inline-flex;
+  min-height: 1.9rem;
+  margin: 0;
+  align-items: center;
+  border: 1px solid rgba(75, 212, 255, 0.35);
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.55rem;
+  color: var(--urban-cyan);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.live-traffic-card__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.live-traffic-card__metrics > div {
+  min-width: 0;
+  border-radius: 0.6rem;
+  background: rgba(35, 136, 255, 0.1);
+  padding: 0.55rem;
+}
+
+.live-traffic-card__metrics strong {
+  display: block;
+  margin: 0;
+  color: #f4f8ff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-traffic-card__metrics span,
+.live-traffic-card__source,
+.live-traffic-card__empty,
+.live-traffic-card__warning,
+.live-traffic-card__alert,
+.live-traffic-card__routes > div p {
+  color: var(--urban-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.55;
+}
+
+.live-traffic-card__metrics span { display: block; margin-top: 0.2rem; }
+.live-traffic-card__empty,
+.live-traffic-card__warning,
+.live-traffic-card__alert { margin-top: 0.65rem; }
+.live-traffic-card__warning { color: #ffd08a; }
+.live-traffic-card__alert { color: #ff9b9b; font-weight: 800; }
+.live-traffic-card__source { margin-top: 0.7rem; }
+
+.live-traffic-card__incidents,
+.live-traffic-card__routes {
+  margin-top: 0.85rem;
+  border-top: 1px solid rgba(64, 130, 230, 0.22);
+  padding-top: 0.75rem;
+}
+
+.live-traffic-card__incidents ul,
+.live-traffic-card__routes ol {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.live-traffic-card__incidents li,
+.live-traffic-card__routes li {
+  display: grid;
+  gap: 0.2rem;
+  border-radius: 0.6rem;
+  background: rgba(16, 36, 68, 0.7);
+  padding: 0.55rem 0.65rem;
+  color: var(--urban-text);
+  font-size: 0.72rem;
+}
+
+.live-traffic-card__incidents li span,
+.live-traffic-card__routes li small { color: var(--urban-text-muted); }
+
+.live-traffic-card__routes--compact ol {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.live-traffic-card__routes--compact li {
+  padding: 0.4rem;
+  text-align: center;
+}
+
+.live-traffic-card__routes--compact li strong {
+  margin: 0;
+  color: #f4f8ff;
+}
+
+.live-traffic-card__routes--compact > p {
+  margin-top: 0.45rem;
+  color: var(--urban-text-muted);
+  font-size: 0.64rem;
+}
+
+@media (max-width: 520px) {
+  .live-traffic-card__metrics { grid-template-columns: 1fr; }
 }
 
 .map-legend__title {

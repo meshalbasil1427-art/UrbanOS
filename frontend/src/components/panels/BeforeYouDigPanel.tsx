@@ -29,6 +29,8 @@ import {
   roadReliabilityStatusAr,
 } from '../../lib/mapCopy'
 import { TechnicalDetails } from '../ui/TechnicalDetails'
+import { LiveTrafficEvidence } from '../traffic/LiveTrafficEvidence'
+import type { TomTomEvidenceState } from '../../types/tomTom'
 import type {
   FacilityGeoResponse,
   ProjectGeoResponse,
@@ -77,6 +79,8 @@ interface BeforeYouDigPanelProps {
   uiiByProjectId: Map<string, UIIResult>
   uoiLoading: boolean
   uoiAvailable: boolean
+  liveEvidence: TomTomEvidenceState
+  onRefreshLiveEvidence: () => void
 }
 
 export function BeforeYouDigPanel({
@@ -92,6 +96,8 @@ export function BeforeYouDigPanel({
   uiiByProjectId,
   uoiLoading,
   uoiAvailable,
+  liveEvidence,
+  onRefreshLiveEvidence,
 }: BeforeYouDigPanelProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
@@ -175,6 +181,29 @@ export function BeforeYouDigPanel({
           title: 'فحص إشارات القرار مع الجهة المختصة',
           reason: `${reviewFlags.length} إشارات مستندة إلى الأدلة الحالية.`,
           status: 'للمراجعة',
+        }
+      : null,
+    liveEvidence.traffic && (liveEvidence.traffic.roadClosure || liveEvidence.traffic.delaySeconds >= 60)
+      ? {
+          title: 'مراجعة خطة إدارة الحركة وفق الحالة الحية',
+          reason: liveEvidence.traffic.roadClosure
+            ? 'تظهر إشارة إغلاق حية على المقطع المروري الأقرب.'
+            : `يظهر تأخير حي يقدّر بنحو ${Math.round(liveEvidence.traffic.delaySeconds / 60)} دقائق.`,
+          status: 'تحقق مطلوب',
+        }
+      : null,
+    liveEvidence.incidents.length > 0
+      ? {
+          title: 'التحقق من الحوادث والإغلاقات القريبة',
+          reason: `${liveEvidence.incidents.length} واقعة حية ضمن النطاق القريب؛ لا ترتبط تلقائيًا بمشاريع راصد.`,
+          status: 'دليل إضافي',
+        }
+      : null,
+    liveEvidence.routes.length > 1
+      ? {
+          title: 'مقارنة بدائل الحركة قبل اعتماد الخطة',
+          reason: `${liveEvidence.routes.length} مسارات مرورية متاحة للمراجعة البشرية.`,
+          status: 'للمقارنة',
         }
       : null,
   ].filter((action): action is { title: string; reason: string; status: string } => action != null)
@@ -360,6 +389,12 @@ export function BeforeYouDigPanel({
                   </ul>
                 ) : <p className="mt-2 text-sm text-[var(--urban-text-muted)]">استكمال المراجعة البلدية المعتادة وفق الإجراءات المعتمدة.</p>}
               </section>
+
+              <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} />
+
+              <p className="rounded-xl border border-cyan-400/25 bg-cyan-950/15 px-4 py-3 text-xs leading-relaxed text-[var(--urban-text-muted)]">
+                يعتمد تقييم راصد الأساسي على بيانات نموذجية، وتُعرض بيانات TomTom الحية بوصفها دليلًا مروريًا إضافيًا. القرار النهائي للجهة المختصة.
+              </p>
 
               <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
