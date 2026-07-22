@@ -68,15 +68,15 @@ function ProductApp() {
     mapData.availability.unavailableLayers.length > 0 &&
     !Object.values(mapData.availability.layers).includes('loading')
 
-  const mapSelection = useMemo(
+  const urlMapSelection = useMemo(
     () => resolveMapSelectionFromUrl(urlState, geo),
     [geo, urlState],
   )
   const roadDecision = useLazyRoadDecision(
-    mapSelection?.type === 'road' ? mapSelection.road.road_id : null,
+    urlMapSelection?.type === 'road' ? urlMapSelection.road.road_id : null,
   )
   const projectDecision = useLazyProjectDecision(
-    mapSelection?.type === 'project' ? mapSelection.project.project_id : null,
+    urlMapSelection?.type === 'project' ? urlMapSelection.project.project_id : null,
   )
   const uoiAll = useLazyUoiAll(true)
 
@@ -94,15 +94,15 @@ function ProductApp() {
     uoi: uoiAll,
   })
   const selectedRoadId =
-    mapSelection?.type === 'road'
-      ? mapSelection.road.road_id
-      : mapSelection?.type === 'project'
-        ? mapSelection.project.road_id
-        : mapSelection?.type === 'facility'
-          ? mapSelection.facility.road_id
+    urlMapSelection?.type === 'road'
+      ? urlMapSelection.road.road_id
+      : urlMapSelection?.type === 'project'
+        ? urlMapSelection.project.road_id
+        : urlMapSelection?.type === 'facility'
+          ? urlMapSelection.facility.road_id
           : null
   const selectedProjectId =
-    mapSelection?.type === 'project' ? mapSelection.project.project_id : null
+    urlMapSelection?.type === 'project' ? urlMapSelection.project.project_id : null
 
   const filterVocabulary = useMemo(() => {
     const statuses = new Set<string>()
@@ -162,6 +162,13 @@ function ProductApp() {
   )
     ? (urlState.filters.district ?? '')
     : ''
+  const mapSelection = useMemo(() => {
+    if (urlMapSelection || !districtFilter) return urlMapSelection
+    const district = geo?.districts.find(
+      (candidate) => candidate.district_name === districtFilter,
+    )
+    return district ? { type: 'district' as const, district } : null
+  }, [districtFilter, geo?.districts, urlMapSelection])
   const visibility = useMemo(
     () => visibilityFromUrl(urlState.layers),
     [urlState.layers],
@@ -250,6 +257,7 @@ function ProductApp() {
     navigate({
       ...urlState,
       selection: { kind: 'neutral' },
+      filters: { ...urlState.filters, district: undefined },
       evidenceTab: 'summary',
     })
   }, [navigate, urlState])
