@@ -1,15 +1,27 @@
 import { useEffect } from 'react'
 
 import type { CockpitCase } from '../../types/cockpitCase'
+import type { FacilityGeoResponse, ProjectResponse, RoadGeoResponse, UOIPairResult } from '../../types/api'
+import { facilityNameLabelAr, formatProjectScheduleAr, roadNameLabelAr } from '../../lib/displayLabels'
 
 interface CockpitCaseNoticeProps {
   cockpitCase: CockpitCase
   onClose: () => void
+  coordinationPair?: UOIPairResult | null
+  projectsById?: Map<string, ProjectResponse>
+  roadLookup?: Map<string, RoadGeoResponse>
+  relatedFacilities?: FacilityGeoResponse[]
+  onBeforeYouDig?: () => void
 }
 
 export function CockpitCaseNotice({
   cockpitCase,
   onClose,
+  coordinationPair,
+  projectsById = new Map(),
+  roadLookup = new Map(),
+  relatedFacilities = [],
+  onBeforeYouDig,
 }: CockpitCaseNoticeProps) {
   const visible =
     cockpitCase.status === 'loading' ||
@@ -39,6 +51,7 @@ export function CockpitCaseNotice({
   let title = 'جاري استعادة الحالة المطلوبة'
   let detail = 'يتم حل الرابط مقابل البيانات المتاحة حاليًا.'
   let score: number | undefined
+  let projectIds: readonly [string, string] | null = null
 
   if (cockpitCase.status === 'unavailable') {
     title = 'الحالة المطلوبة غير متاحة'
@@ -55,6 +68,7 @@ export function CockpitCaseNotice({
     title = cockpitCase.value.projectLabelsAr.join(' + ')
     const uoi = cockpitCase.value.evidence.uoi
     score = uoi?.score
+    projectIds = cockpitCase.value.projectIds
     detail =
       uoi?.availability === 'loading'
         ? 'جاري تحميل دليل فرصة التنسيق.'
@@ -62,6 +76,14 @@ export function CockpitCaseNotice({
           ? 'عرض انتقالي للقراءة فقط. لا يدمج المشاريع ولا يغيّر جدولها.'
           : 'المشروعان متاحان، لكن دليل فرصة التنسيق غير متوفر حاليًا.'
   }
+
+  const projectA = projectIds ? projectsById.get(projectIds[0]) : undefined
+  const projectB = projectIds ? projectsById.get(projectIds[1]) : undefined
+  const roadA = projectA ? roadLookup.get(projectA.road_id) : undefined
+  const roadB = projectB ? roadLookup.get(projectB.road_id) : undefined
+  const sharedRoad = roadA && roadB && roadA.road_id === roadB.road_id ? roadA : undefined
+  const scheduleA = formatProjectScheduleAr(projectA?.planned_start, projectA?.planned_end)
+  const scheduleB = formatProjectScheduleAr(projectB?.planned_start, projectB?.planned_end)
 
   return (
     <aside className="decision-drawer" aria-label="تفاصيل حالة الرابط">
@@ -93,6 +115,29 @@ export function CockpitCaseNotice({
         <p className="text-sm leading-relaxed text-[var(--urban-text-muted)]">
           {detail}
         </p>
+        {projectIds ? <>
+          <section className="rounded-xl border border-cyan-400/35 bg-cyan-950/20 p-3">
+            <p className="text-xs font-semibold text-[var(--urban-cyan)]">فرصة تنسيق قوية</p>
+            <p className="mt-2 text-sm font-bold">المشروعان مرتبطان {sharedRoad ? 'بالمحور نفسه' : 'بمحورين متصلين'} خلال فترة زمنية متقاربة.</p>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--urban-text-muted)]">يوصى بمراجعة توقيت المشروعين وفرصة تنفيذ الأعمال ضمن نافذة منسقة. لا يدمج راصد المشاريع ولا يعيد جدولتها.</p>
+          </section>
+          <dl className="grid gap-2 text-sm">
+            <div className="rounded-lg border border-[rgba(64,130,230,0.24)] p-2.5"><dt className="font-semibold">{projectIds[0]}</dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleA.startLabel} · {scheduleA.endLabel}</dd></div>
+            <div className="rounded-lg border border-[rgba(64,130,230,0.24)] p-2.5"><dt className="font-semibold">{projectIds[1]}</dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleB.startLabel} · {scheduleB.endLabel}</dd></div>
+          </dl>
+          <section>
+            <h3 className="text-sm font-bold">أدلة العلاقة</h3>
+            <ul className="mt-2 space-y-1.5 text-xs text-[var(--urban-text-muted)]">
+              {sharedRoad ? <li>الطريق نفسه: {roadNameLabelAr(sharedRoad.road_name)}</li> : <li>طريقان متصلان ضمن نطاق النموذج.</li>}
+              {coordinationPair?.breakdown.temporal_proximity_score != null ? <li>تقارب زمني مدعوم بمحرك UOI.</li> : null}
+              {coordinationPair?.breakdown.spatial_proximity_score != null ? <li>تقارب مكاني مدعوم بمحرك UOI.</li> : null}
+              {(coordinationPair?.breakdown.shared_facility_exposure_score ?? 0) > 0 ? <li>تعرض مشترك لمرافق حساسة.</li> : null}
+              {relatedFacilities.length > 0 ? <li>مرافق مرتبطة: {relatedFacilities.map((facility) => facilityNameLabelAr(facility.facility_name)).join('، ')}</li> : null}
+            </ul>
+          </section>
+          {coordinationPair?.explanation_notes.length ? <details className="rounded-lg border border-[rgba(64,130,230,0.24)] p-3"><summary className="cursor-pointer text-sm font-bold">تفصيل دليل UOI</summary><ul className="mt-2 space-y-1 text-xs text-[var(--urban-text-muted)]">{coordinationPair.explanation_notes.map((note) => <li key={note}>{note}</li>)}</ul></details> : null}
+          {onBeforeYouDig ? <button type="button" onClick={onBeforeYouDig} className="urban-cta w-full">فتح تقييم ما قبل التنفيذ</button> : null}
+        </> : null}
       </div>
     </aside>
   )

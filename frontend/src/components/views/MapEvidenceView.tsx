@@ -301,11 +301,18 @@ export function MapEvidenceView({
   }, [projects, selectedRoadIdForFocus])
 
   const relatedFacilities = useMemo(() => {
-    if (!selectedRoadIdForFocus) return []
+    const roadId = selectedRoadIdForFocus ?? coordinationContext?.projects[0].road_id
+    if (!roadId) return []
     return facilities.filter(
-      (facility) => facility.road_id === selectedRoadIdForFocus,
+      (facility) => facility.road_id === roadId,
     )
-  }, [facilities, selectedRoadIdForFocus])
+  }, [facilities, selectedRoadIdForFocus, coordinationContext])
+
+  const selectedCoordinationPair = useMemo(() => {
+    if (!coordinationContext) return null
+    const ids = new Set(coordinationContext.projects.map((project) => project.project_id))
+    return uoiAll.pairs.find((pair) => ids.has(pair.project_id_a) && ids.has(pair.project_id_b)) ?? null
+  }, [coordinationContext, uoiAll.pairs])
 
   const priorityRoads = useMemo(
     () => roads.filter((road) => isPriorityUriBand(uriByRoadId.get(road.road_id)?.band)),
@@ -392,6 +399,12 @@ export function MapEvidenceView({
   }
 
   const selectedRoadForDig = useMemo(() => {
+    if (!activeSelection && coordinationContext) {
+      const roadId = coordinationContext.projects[0].road_id
+      return coordinationContext.projects.every((project) => project.road_id === roadId)
+        ? roadLookup.get(roadId) ?? null
+        : null
+    }
     if (!activeSelection) return null
     if (activeSelection.type === 'road') return activeSelection.road
     if (activeSelection.type === 'project') {
@@ -401,7 +414,7 @@ export function MapEvidenceView({
       return roadLookup.get(activeSelection.facility.road_id) ?? null
     }
     return null
-  }, [activeSelection, roadLookup])
+  }, [activeSelection, roadLookup, coordinationContext])
   const tomTom = useTomTomEvidence(selectedRoadForDig)
 
   const selectedProject = activeSelection?.type === 'project' ? activeSelection.project : null
@@ -693,7 +706,7 @@ export function MapEvidenceView({
           uiiByProjectId={uiiByProjectId}
           visibility={visibility}
           selection={activeSelection}
-          focusRoadId={selectedRoadIdForFocus}
+          focusRoadId={selectedRoadIdForFocus ?? selectedRoadForDig?.road_id ?? null}
           coordinationContext={coordinationContext}
           relatedProjects={relatedProjects}
           relatedFacilities={relatedFacilities}
@@ -744,6 +757,10 @@ export function MapEvidenceView({
           roadLookup={roadLookup}
           relatedProjects={relatedProjects}
           relatedFacilities={relatedFacilities}
+          allProjects={projects}
+          allFacilities={facilities}
+          complaintsByRoadId={complaintsByRoadId}
+          uoiPairs={uoiAll.pairs}
           projectDecision={projectDecision.decision}
           projectDecisionLoading={projectDecision.loading}
           projectDecisionError={projectDecision.error}
@@ -764,7 +781,15 @@ export function MapEvidenceView({
         />
       ) : null}
 
-      <CockpitCaseNotice cockpitCase={cockpitCase} onClose={onClearSelection} />
+      <CockpitCaseNotice
+        cockpitCase={cockpitCase}
+        onClose={onClearSelection}
+        coordinationPair={selectedCoordinationPair}
+        projectsById={projectsById}
+        roadLookup={roadLookup}
+        relatedFacilities={relatedFacilities}
+        onBeforeYouDig={selectedRoadForDig ? openBeforeYouDig : undefined}
+      />
 
       <BeforeYouDigPanel
         open={beforeYouDigOpen}

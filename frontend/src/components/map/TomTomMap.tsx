@@ -134,11 +134,12 @@ export function TomTomMap(props: TomTomMapProps) {
     [props.projects, props.uiiByProjectId],
   )
   const visibleRoads = useMemo(() => props.roads.filter((road) =>
-    props.tomTomLayers.allRoads ||
-    road.road_id === props.focusRoadId ||
-    isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band) ||
-    props.coordinationContext?.projects.some((project) => project.road_id === road.road_id),
-  ), [props.roads, props.tomTomLayers.allRoads, props.focusRoadId, props.uriByRoadId, props.coordinationContext])
+    props.mode === 'coordination'
+      ? props.coordinationContext?.projects.some((project) => project.road_id === road.road_id)
+      : props.tomTomLayers.allRoads ||
+        road.road_id === props.focusRoadId ||
+        isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band),
+  ), [props.roads, props.mode, props.tomTomLayers.allRoads, props.focusRoadId, props.uriByRoadId, props.coordinationContext])
   const visibleFacilities = useMemo(() => {
     if (props.mode === 'overview') return props.tomTomLayers.facilities ? props.facilities : []
     const related = new Set(props.relatedFacilities.map((facility) => facility.facility_id))
@@ -212,11 +213,12 @@ export function TomTomMap(props: TomTomMapProps) {
         </> : null}
 
         {props.visibility.projects ? props.projects.filter((project) =>
-          showIndividualOrdinaryProjects ||
-          priorityProjectIds.has(project.project_id) ||
-          coordinationIds.has(project.project_id) ||
-          project.project_id === selectedProjectId ||
-          (props.mode !== 'overview' && props.relatedProjects.some((related) => related.project_id === project.project_id)),
+          props.mode === 'coordination'
+            ? coordinationIds.has(project.project_id)
+            : showIndividualOrdinaryProjects ||
+              priorityProjectIds.has(project.project_id) ||
+              project.project_id === selectedProjectId ||
+              (props.mode !== 'overview' && props.relatedProjects.some((related) => related.project_id === project.project_id)),
         ).map((project) => {
           const selected = selectedProjectId === project.project_id || coordinationIds.has(project.project_id)
           const severe = ['High', 'Severe', 'Critical'].includes(props.uiiByProjectId.get(project.project_id)?.band ?? '')

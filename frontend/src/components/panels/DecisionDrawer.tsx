@@ -71,6 +71,10 @@ interface DecisionDrawerProps {
   roadLookup: Map<string, RoadGeoResponse>
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
+  allProjects: ProjectGeoResponse[]
+  allFacilities: FacilityGeoResponse[]
+  complaintsByRoadId: Map<string, unknown[]>
+  uoiPairs: UOIPairResult[]
   projectDecision: ProjectDecisionInsight | null
   projectDecisionLoading: boolean
   projectDecisionError: string | null
@@ -205,6 +209,10 @@ export function DecisionDrawer({
   roadLookup,
   relatedProjects,
   relatedFacilities,
+  allProjects,
+  allFacilities,
+  complaintsByRoadId,
+  uoiPairs,
   projectDecision,
   projectDecisionLoading,
   projectDecisionError,
@@ -315,14 +323,18 @@ export function DecisionDrawer({
         ) : null}
 
         {selection.type === 'district' ? (
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold">
-              {districtLabelAr(selection.district.district_name)}
-            </h2>
-            <p className="text-sm text-[var(--urban-text-muted)]">
-              حدود مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج.
-            </p>
-          </div>
+          <DistrictBody
+            districtName={selection.district.district_name}
+            projects={allProjects}
+            facilities={allFacilities}
+            roadLookup={roadLookup}
+            uiiByProjectId={uiiByProjectId}
+            projectsById={projectsById}
+            complaintsByRoadId={complaintsByRoadId}
+            uoiPairs={uoiPairs}
+            onSelectProject={onSelectProject}
+            onSelectCoordination={onSelectCoordination}
+          />
         ) : null}
 
         {selection.type === 'road' || selection.type === 'project' ? (
@@ -330,6 +342,57 @@ export function DecisionDrawer({
         ) : null}
       </div>
     </aside>
+  )
+}
+
+function DistrictBody({
+  districtName,
+  projects,
+  facilities,
+  roadLookup,
+  uiiByProjectId,
+  projectsById,
+  complaintsByRoadId,
+  uoiPairs,
+  onSelectProject,
+  onSelectCoordination,
+}: {
+  districtName: string
+  projects: ProjectGeoResponse[]
+  facilities: FacilityGeoResponse[]
+  roadLookup: Map<string, RoadGeoResponse>
+  uiiByProjectId: Map<string, UIIResult>
+  projectsById: Map<string, ProjectResponse>
+  complaintsByRoadId: Map<string, unknown[]>
+  uoiPairs: UOIPairResult[]
+  onSelectProject: (project: ProjectGeoResponse) => void
+  onSelectCoordination: (pair: UOIPairResult) => void
+}) {
+  const roadIds = new Set([...roadLookup.values()].filter((road) => road.district === districtName).map((road) => road.road_id))
+  const districtProjects = projects.filter((project) => roadIds.has(project.road_id))
+  const projectIds = new Set(districtProjects.map((project) => project.project_id))
+  const activeCount = districtProjects.filter((project) => ['planned', 'in_progress', 'active'].includes(project.status ?? '')).length
+  const priorityProjects = districtProjects.filter((project) => ['High', 'Severe', 'Critical'].includes(uiiByProjectId.get(project.project_id)?.band ?? ''))
+  const strongPairs = uoiPairs.filter((pair) => projectIds.has(pair.project_id_a) && projectIds.has(pair.project_id_b) && ['High', 'Strong', 'Very High'].includes(pair.band))
+  const complaintCount = [...roadIds].reduce((sum, roadId) => sum + (complaintsByRoadId.get(roadId)?.length ?? 0), 0)
+  const facilityCount = facilities.filter((facility) => roadIds.has(facility.road_id)).length
+  return (
+    <div className="space-y-4">
+      <div><p className="text-xs font-semibold text-[var(--urban-cyan)]">ملخص الحي</p><h2 className="mt-1 text-xl font-bold">{districtLabelAr(districtName)}</h2><p className="mt-2 text-xs text-[var(--urban-text-muted)]">حدود نموذجية تقريبية وليست حدودًا بلدية رسمية.</p></div>
+      <dl className="grid grid-cols-2 gap-2 text-sm">
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">المشاريع</dt><dd className="mt-1 tabular-nums font-bold">{districtProjects.length}</dd></div>
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">قائمة أو قادمة</dt><dd className="mt-1 tabular-nums font-bold">{activeCount}</dd></div>
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">حالات الأولوية</dt><dd className="mt-1 tabular-nums font-bold">{priorityProjects.length}</dd></div>
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">فرص تنسيق قوية</dt><dd className="mt-1 tabular-nums font-bold">{strongPairs.length}</dd></div>
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">بلاغات نموذجية</dt><dd className="mt-1 tabular-nums font-bold">{complaintCount}</dd></div>
+        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">مرافق حساسة</dt><dd className="mt-1 tabular-nums font-bold">{facilityCount}</dd></div>
+      </dl>
+      <div className="grid gap-2">
+        <button type="button" disabled={priorityProjects.length === 0} onClick={() => priorityProjects[0] && onSelectProject(priorityProjects[0])} className="rounded-lg border border-cyan-400/30 px-3 py-2 text-sm font-bold disabled:opacity-45">عرض مشاريع الأولوية</button>
+        <button type="button" disabled={strongPairs.length === 0} onClick={() => strongPairs[0] && onSelectCoordination(strongPairs[0])} className="rounded-lg border border-cyan-400/30 px-3 py-2 text-sm font-bold disabled:opacity-45">عرض فرص التنسيق</button>
+      </div>
+      <TechnicalDetails><p>مشاريع الحي: {districtProjects.map((project) => resolveProjectDisplayName(project.project_id, projectsById)).join('، ') || 'لا يوجد'}</p></TechnicalDetails>
+    </div>
   )
 }
 
