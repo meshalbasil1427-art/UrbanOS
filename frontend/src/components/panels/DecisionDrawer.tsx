@@ -86,6 +86,7 @@ interface DecisionDrawerProps {
   liveEvidence: TomTomEvidenceState
   onRefreshLiveEvidence: () => void
   impactZone: ProjectImpactZone | null
+  impactZoneVisible: boolean
   onImpactZoneToggle: () => void
   onResidentCommunication: () => void
   onBeforeYouDig: () => void
@@ -224,6 +225,7 @@ export function DecisionDrawer({
   liveEvidence,
   onRefreshLiveEvidence,
   impactZone,
+  impactZoneVisible,
   onImpactZoneToggle,
   onResidentCommunication,
   onBeforeYouDig,
@@ -290,6 +292,7 @@ export function DecisionDrawer({
             projectsById={projectsById}
             onSelectCoordination={onSelectCoordination}
             impactZone={impactZone}
+            impactZoneVisible={impactZoneVisible}
             onImpactZoneToggle={onImpactZoneToggle}
             onResidentCommunication={onResidentCommunication}
           />
@@ -412,6 +415,7 @@ function ProjectBody({
   projectsById,
   onSelectCoordination,
   impactZone,
+  impactZoneVisible,
   onImpactZoneToggle,
   onResidentCommunication,
 }: {
@@ -430,6 +434,7 @@ function ProjectBody({
   projectsById: Map<string, ProjectResponse>
   onSelectCoordination: (pair: UOIPairResult) => void
   impactZone: ProjectImpactZone | null
+  impactZoneVisible: boolean
   onImpactZoneToggle: () => void
   onResidentCommunication: () => void
 }) {
@@ -460,7 +465,7 @@ function ProjectBody({
             </p>
           </div>
           <button type="button" onClick={onImpactZoneToggle} disabled={!impactZone} className="rounded-lg border border-amber-400/35 px-2.5 py-1.5 text-xs font-bold text-amber-200 disabled:cursor-not-allowed disabled:opacity-45">
-            إظهار نطاق التأثر
+            {impactZoneVisible ? 'إخفاء نطاق التأثر' : 'إظهار نطاق التأثر'}
           </button>
         </div>
         {impactZone ? <>

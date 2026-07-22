@@ -772,6 +772,7 @@ export function MapEvidenceView({
           liveEvidence={tomTom.evidence}
           onRefreshLiveEvidence={tomTom.refresh}
           impactZone={impactZone}
+          impactZoneVisible={tomTomLayers.impactZone}
           onImpactZoneToggle={() => changeTomTomLayers({ ...tomTomLayers, impactZone: !tomTomLayers.impactZone })}
           onResidentCommunication={openResidentCommunication}
           onBeforeYouDig={openBeforeYouDig}

@@ -47,6 +47,7 @@ const baseProps = {
   liveEvidence: { status: 'idle' as const, traffic: null, incidents: [], routes: [], error: null, refreshedAt: null },
   onRefreshLiveEvidence: vi.fn(),
   impactZone: null,
+  impactZoneVisible: false,
   onImpactZoneToggle: vi.fn(),
   onResidentCommunication: vi.fn(),
   onBeforeYouDig: vi.fn(),

@@ -244,7 +244,7 @@ export function BeforeYouDigPanel({
             type="button"
             onClick={onClose}
             aria-label="إغلاق تقييم ما قبل التنفيذ"
-            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] transition hover:border-[rgba(75,212,255,0.55)] hover:text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]"
+            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] transition-colors hover:border-[rgba(75,212,255,0.55)] hover:text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]"
           >
             إغلاق
           </button>

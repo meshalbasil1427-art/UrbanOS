@@ -14,13 +14,17 @@ interface CockpitCaseNoticeProps {
   onBeforeYouDig?: () => void
 }
 
+const EMPTY_PROJECTS_BY_ID = new Map<string, ProjectResponse>()
+const EMPTY_ROADS_BY_ID = new Map<string, RoadGeoResponse>()
+const EMPTY_RELATED_FACILITIES: FacilityGeoResponse[] = []
+
 export function CockpitCaseNotice({
   cockpitCase,
   onClose,
   coordinationPair,
-  projectsById = new Map(),
-  roadLookup = new Map(),
-  relatedFacilities = [],
+  projectsById = EMPTY_PROJECTS_BY_ID,
+  roadLookup = EMPTY_ROADS_BY_ID,
+  relatedFacilities = EMPTY_RELATED_FACILITIES,
   onBeforeYouDig,
 }: CockpitCaseNoticeProps) {
   const visible =
