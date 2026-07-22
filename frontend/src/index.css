@@ -1350,6 +1350,7 @@ body {
 
 .live-traffic-card__metrics span,
 .live-traffic-card__source,
+.live-traffic-card__detail,
 .live-traffic-card__empty,
 .live-traffic-card__warning,
 .live-traffic-card__alert,
@@ -1366,6 +1367,8 @@ body {
 .live-traffic-card__warning { color: #ffd08a; }
 .live-traffic-card__alert { color: #ff9b9b; font-weight: 800; }
 .live-traffic-card__source { margin-top: 0.7rem; }
+.live-traffic-card__detail { margin-top: 0.65rem; }
+.live-traffic-card__detail span { color: var(--urban-text); font-weight: 800; }
 
 .live-traffic-card__incidents,
 .live-traffic-card__routes {

@@ -41,6 +41,12 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
 
       {evidence.traffic?.roadClosure ? <p className="live-traffic-card__alert">يشير مصدر TomTom إلى إغلاق على المقطع المروري الأقرب.</p> : null}
       {evidence.error ? <p className="live-traffic-card__warning" role="status">{evidence.error}</p> : null}
+      {!compact && evidence.traffic ? (
+        <p className="live-traffic-card__detail" dir="rtl">
+          التدفق الحر <span dir="ltr">{Math.round(evidence.traffic.freeFlowSpeedKph)} كم/س</span>
+          {' · '}ثقة المصدر <span dir="ltr">{Math.round(evidence.traffic.confidence * 100)}%</span>
+        </p>
+      ) : null}
       {compact && evidence.routes.length > 0 ? (
         <div className="live-traffic-card__routes live-traffic-card__routes--compact">
           <h4>مسارات مقترحة للمراجعة</h4>
@@ -53,6 +59,9 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
           <h4>الحوادث والإغلاقات القريبة</h4>
           <ul>{evidence.incidents.slice(0, 3).map((incident) => <li key={incident.id}><strong>{incident.categoryAr}</strong><span>{incident.descriptionAr}</span></li>)}</ul>
         </div>
+      ) : null}
+      {!compact && evidence.traffic && evidence.incidents.length === 0 && !evidence.error ? (
+        <p className="live-traffic-card__empty">لا توجد حوادث أو إغلاقات حالية ضمن النطاق القريب من الطريق المحدد.</p>
       ) : null}
       {!compact ? (
         <div className="live-traffic-card__routes">
