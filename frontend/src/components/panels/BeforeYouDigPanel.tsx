@@ -6,24 +6,27 @@ import {
   MAP_BEFORE_YOU_DIG_NEXT_AR,
   MAP_BEFORE_YOU_DIG_NEXT_HINT_AR,
   MAP_BEFORE_YOU_DIG_READ_ONLY_AR,
+  districtLabelAr,
   facilityNameLabelAr,
   projectTypeLabelAr,
   roadNameLabelAr,
+  unavailableLabel,
 } from '../../lib/displayLabels'
+import { decisionFlagLabelAr } from '../../lib/decisionLabels'
 import {
   AFFECTED_FACILITIES_TITLE_AR,
   BYD_DISABLED_STEP_HINT_AR,
-  BYD_NEXT_STEP_EXPLAIN_AR,
-  COORDINATE_TOGETHER_TITLE_AR,
+  INDEX_UII_TECHNICAL_AR,
   INDEX_UOI_TECHNICAL_AR,
   INDEX_URI_TECHNICAL_AR,
+  PROJECT_IMPACT_LABEL_AR,
   PROJECTS_ON_ROAD_TITLE_AR,
   ROAD_RELIABILITY_LABEL_AR,
-  ROAD_STATUS_TITLE_AR,
+  coordinationLevelAr,
   coordinationOpportunityTitleAr,
-  formatCoordinationDegreeAr,
-  formatRoadReliabilityCompactAr,
+  projectImpactStatusAr,
   resolveProjectDisplayName,
+  roadReliabilityStatusAr,
 } from '../../lib/mapCopy'
 import { TechnicalDetails } from '../ui/TechnicalDetails'
 import type {
@@ -32,9 +35,34 @@ import type {
   ProjectResponse,
   RoadDecisionInsight,
   RoadGeoResponse,
+  UIIResult,
   UOIPairResult,
   URIResult,
 } from '../../types/api'
+
+const REVIEW_IMPACT_BANDS = new Set(['High', 'Severe', 'Critical'])
+
+function findHighestProjectImpact(
+  relatedProjects: ProjectGeoResponse[],
+  uiiByProjectId: Map<string, UIIResult>,
+): { project: ProjectGeoResponse; impact: UIIResult } | null {
+  let highest: { project: ProjectGeoResponse; impact: UIIResult } | null = null
+  for (const project of relatedProjects) {
+    const impact = uiiByProjectId.get(project.project_id)
+    if (!impact) continue
+    if (!highest || impact.final_score > highest.impact.final_score) {
+      highest = { project, impact }
+    }
+  }
+  return highest
+}
+
+function readinessTone(score: number | null | undefined): string {
+  if (score == null) return 'border-slate-700/70 bg-slate-900/70'
+  if (score <= 49) return 'border-rose-500/45 bg-rose-950/25'
+  if (score <= 59) return 'border-amber-400/45 bg-amber-950/25'
+  return 'border-cyan-400/35 bg-cyan-950/20'
+}
 
 interface BeforeYouDigPanelProps {
   open: boolean
@@ -46,6 +74,7 @@ interface BeforeYouDigPanelProps {
   relatedFacilities: FacilityGeoResponse[]
   strongOpportunities: UOIPairResult[]
   projectsById: Map<string, ProjectResponse>
+  uiiByProjectId: Map<string, UIIResult>
   uoiLoading: boolean
   uoiAvailable: boolean
 }
@@ -55,11 +84,12 @@ export function BeforeYouDigPanel({
   onClose,
   selectedRoad,
   uri,
-  roadDecision: _roadDecision,
+  roadDecision,
   relatedProjects,
   relatedFacilities,
   strongOpportunities,
   projectsById,
+  uiiByProjectId,
   uoiLoading,
   uoiAvailable,
 }: BeforeYouDigPanelProps) {
@@ -98,43 +128,64 @@ export function BeforeYouDigPanel({
   }
 
   const topOpportunity = strongOpportunities[0]
+  const highestProjectImpact = findHighestProjectImpact(
+    relatedProjects,
+    uiiByProjectId,
+  )
+  const readinessScore = uri?.final_score
+  const reviewFlags = (roadDecision?.flags ?? []).filter(
+    (flag) => flag.triggered && flag.flag_type !== 'NormalMonitoringFlag',
+  )
+  const needsMunicipalReview =
+    (readinessScore != null && readinessScore <= 59) ||
+    (highestProjectImpact != null &&
+      REVIEW_IMPACT_BANDS.has(highestProjectImpact.impact.band)) ||
+    topOpportunity != null ||
+    reviewFlags.length > 0
+  const recommendedStep = needsMunicipalReview
+    ? 'يوصى بمراجعة التوقيت وخطة إدارة الحركة'
+    : 'يوصى باستكمال المراجعة البلدية المعتادة قبل التنفيذ'
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(4,9,20,0.72)] p-3 sm:items-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(4,9,20,0.78)] p-3 backdrop-blur-[2px] sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="before-you-dig-title"
         aria-describedby="before-you-dig-read-only"
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[rgba(64,130,230,0.35)] bg-[linear-gradient(180deg,#0b1830,#07101f)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
+        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[rgba(64,130,230,0.38)] bg-[radial-gradient(circle_at_top_right,rgba(35,136,255,0.12),transparent_42%),linear-gradient(180deg,#0b1830,#07101f)] shadow-[0_24px_70px_rgba(1,7,18,0.62)]"
       >
-        <header className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.28)] px-4 py-3">
+        <header className="flex items-start justify-between gap-4 border-b border-[rgba(64,130,230,0.28)] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold text-[var(--urban-cyan)]">
-              مدخل التحضير
+              {MAP_BEFORE_YOU_DIG_CTA_AR} · قراءة بلدية
             </p>
             <h2
               id="before-you-dig-title"
-              className="mt-1 text-xl font-bold text-[var(--urban-text)]"
+              className="mt-1 text-2xl font-bold tracking-tight text-[var(--urban-text)] sm:text-3xl"
             >
-              {MAP_BEFORE_YOU_DIG_CTA_AR}
+              تقييم ما قبل التنفيذ
             </h2>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
+            aria-label="إغلاق تقييم ما قبل التنفيذ"
+            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] transition hover:border-[rgba(75,212,255,0.55)] hover:text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]"
           >
             إغلاق
           </button>
         </header>
 
-        <div className="space-y-4 px-4 py-4">
+        <div className="space-y-5 px-5 py-5 sm:px-6 sm:pb-6">
           <p
             id="before-you-dig-read-only"
-            className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
+            className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.62)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
           >
+            <strong className="font-semibold text-[var(--urban-text)]">
+              التقييم يدعم القرار ولا يستبدله.
+            </strong>{' '}
             {MAP_BEFORE_YOU_DIG_READ_ONLY_AR}
           </p>
 
@@ -144,110 +195,216 @@ export function BeforeYouDigPanel({
             </div>
           ) : (
             <>
-              <section className="space-y-1">
-                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
-                  الطريق المختار
-                </p>
-                <p className="text-lg font-bold text-[var(--urban-text)]">
-                  {roadNameLabelAr(selectedRoad.road_name)}
-                </p>
-              </section>
-
-              <section className="space-y-1">
-                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
-                  {ROAD_STATUS_TITLE_AR}
-                </p>
-                <p className="text-sm text-[var(--urban-text-muted)]">
-                  {ROAD_RELIABILITY_LABEL_AR}
-                </p>
-                <p className="text-sm font-semibold text-[var(--urban-text)]">
-                  {formatRoadReliabilityCompactAr(uri?.final_score)}
-                </p>
-              </section>
-
-              <section>
-                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
-                  {PROJECTS_ON_ROAD_TITLE_AR}
-                </p>
-                <ul className="mt-2 space-y-1.5">
-                  {relatedProjects.length === 0 ? (
-                    <li className="text-sm text-[var(--urban-text-muted)]">
-                      لا توجد مشاريع قائمة على هذا الطريق.
-                    </li>
-                  ) : (
-                    relatedProjects.map((project) => (
-                      <li
-                        key={project.project_id}
-                        className="rounded-lg border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2 text-sm text-[var(--urban-text)]"
-                      >
-                        {projectTypeLabelAr(project.project_type)}
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </section>
-
-              <section>
-                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
-                  {AFFECTED_FACILITIES_TITLE_AR}
-                </p>
-                <ul className="mt-2 space-y-1.5">
-                  {relatedFacilities.length === 0 ? (
-                    <li className="text-sm text-[var(--urban-text-muted)]">
-                      لا توجد مرافق متأثرة في النطاق الحالي.
-                    </li>
-                  ) : (
-                    relatedFacilities.map((facility) => (
-                      <li
-                        key={facility.facility_id}
-                        className="rounded-lg border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2 text-sm text-[var(--urban-text)]"
-                      >
-                        {facilityNameLabelAr(facility.facility_name)}
-                      </li>
-                    ))
-                  )}
-                </ul>
-              </section>
-
-              <section>
-                <p className="text-sm font-semibold text-[var(--urban-text-muted)]">
-                  {COORDINATE_TOGETHER_TITLE_AR}
-                </p>
-                {uoiLoading ? (
-                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
-                    جاري تحميل معلومات التنسيق…
-                  </p>
-                ) : !uoiAvailable || !topOpportunity ? (
-                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
-                    لا توجد فرص تنسيق مرتفعة مرتجعة لهذا الطريق حاليًا.
-                  </p>
-                ) : (
-                  <div className="mt-2 rounded-lg border border-[rgba(75,212,255,0.3)] bg-[rgba(35,136,255,0.1)] px-3 py-2">
-                    <p className="text-sm font-medium text-[var(--urban-text)]">
-                      {coordinationOpportunityTitleAr(
-                        resolveProjectDisplayName(
-                          topOpportunity.project_id_a,
-                          projectLookup,
-                        ),
-                        resolveProjectDisplayName(
-                          topOpportunity.project_id_b,
-                          projectLookup,
-                        ),
-                      )}
+              <section
+                className={`overflow-hidden rounded-2xl border p-4 sm:p-5 ${readinessTone(readinessScore)}`}
+              >
+                <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+                      جاهزية الطريق للمراجعة
                     </p>
-                    <p className="mt-1 text-sm text-[var(--urban-cyan)]">
-                      {formatCoordinationDegreeAr(
-                        topOpportunity.final_score,
-                        topOpportunity.band,
-                      )}
+                    <h3 className="mt-2 text-xl font-bold leading-snug text-[var(--urban-text)] sm:text-2xl">
+                      {roadNameLabelAr(selectedRoad.road_name)}
+                    </h3>
+                    <p className="mt-1 text-sm text-[var(--urban-text-muted)]">
+                      {districtLabelAr(selectedRoad.district)} · {selectedRoad.road_id}
                     </p>
                   </div>
+                  <div className="sm:min-w-40 sm:text-left">
+                    <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+                      {ROAD_RELIABILITY_LABEL_AR}
+                    </p>
+                    {readinessScore == null ? (
+                      <p className="mt-2 text-xl font-bold text-[var(--urban-text)]">
+                        {unavailableLabel()}
+                      </p>
+                    ) : (
+                      <p className="mt-1 tabular-nums text-[var(--urban-text)]" dir="ltr">
+                        <span className="text-4xl font-bold tracking-tight">
+                          {readinessScore}
+                        </span>
+                        <span className="mr-1 text-sm text-[var(--urban-text-muted)]">
+                          /100
+                        </span>
+                      </p>
+                    )}
+                    <p className="mt-1 text-sm font-semibold text-[var(--urban-text)]">
+                      {roadReliabilityStatusAr(readinessScore)}
+                    </p>
+                  </div>
+                </div>
+              </section>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <section className="rounded-xl border border-violet-400/25 bg-violet-950/18 p-4">
+                  <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+                    {PROJECT_IMPACT_LABEL_AR}
+                  </p>
+                  {highestProjectImpact ? (
+                    <>
+                      <p className="mt-2 tabular-nums text-[var(--urban-text)]" dir="ltr">
+                        <span className="text-3xl font-bold">
+                          {highestProjectImpact.impact.final_score}
+                        </span>
+                        <span className="mr-1 text-xs text-[var(--urban-text-muted)]">
+                          /100
+                        </span>
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[var(--urban-text)]">
+                        {projectImpactStatusAr(highestProjectImpact.impact.band)}
+                      </p>
+                      <p className="mt-2 text-xs text-[var(--urban-text-muted)]">
+                        أعلى أثر قائم: {' '}
+                        {projectTypeLabelAr(
+                          highestProjectImpact.project.project_type,
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-3 text-sm text-[var(--urban-text-muted)]">
+                      {unavailableLabel()}
+                    </p>
+                  )}
+                </section>
+
+                <section className="rounded-xl border border-cyan-400/25 bg-cyan-950/18 p-4">
+                  <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+                    فرصة التنسيق
+                  </p>
+                  {uoiLoading ? (
+                    <p className="mt-3 text-sm text-[var(--urban-text-muted)]">
+                      جارٍ تحميل معلومات التنسيق…
+                    </p>
+                  ) : uoiAvailable && topOpportunity ? (
+                    <>
+                      <p className="mt-2 tabular-nums text-[var(--urban-cyan)]" dir="ltr">
+                        <span className="text-3xl font-bold">
+                          {topOpportunity.final_score}
+                        </span>
+                        <span className="mr-1 text-xs text-[var(--urban-text-muted)]">
+                          /100
+                        </span>
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-[var(--urban-text)]">
+                        {coordinationLevelAr(topOpportunity.band)}
+                      </p>
+                      <p className="mt-2 text-xs leading-relaxed text-[var(--urban-text-muted)]">
+                        {coordinationOpportunityTitleAr(
+                          resolveProjectDisplayName(
+                            topOpportunity.project_id_a,
+                            projectLookup,
+                          ),
+                          resolveProjectDisplayName(
+                            topOpportunity.project_id_b,
+                            projectLookup,
+                          ),
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-3 text-sm text-[var(--urban-text-muted)]">
+                      لا توجد فرصة تنسيق مرتفعة متاحة حاليًا.
+                    </p>
+                  )}
+                </section>
+              </div>
+
+              <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-[var(--urban-text)]">
+                    الأدلة الداعمة للتقييم
+                  </h3>
+                  <div className="flex flex-wrap gap-2 text-xs text-[var(--urban-text-muted)]">
+                    <span>{relatedProjects.length} مشاريع</span>
+                    <span>·</span>
+                    <span>{relatedFacilities.length} مرافق</span>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+                      {PROJECTS_ON_ROAD_TITLE_AR}
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {relatedProjects.length === 0 ? (
+                        <li className="text-sm text-[var(--urban-text-muted)]">
+                          لا توجد مشاريع قائمة على هذا الطريق.
+                        </li>
+                      ) : (
+                        relatedProjects.map((project) => (
+                          <li
+                            key={project.project_id}
+                            className="rounded-lg bg-[rgba(16,36,68,0.72)] px-3 py-2 text-sm text-[var(--urban-text)]"
+                          >
+                            {projectTypeLabelAr(project.project_type)}
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
+                      {AFFECTED_FACILITIES_TITLE_AR}
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {relatedFacilities.length === 0 ? (
+                        <li className="text-sm text-[var(--urban-text-muted)]">
+                          لا توجد مرافق متأثرة في النطاق الحالي.
+                        </li>
+                      ) : (
+                        relatedFacilities.map((facility) => (
+                          <li
+                            key={facility.facility_id}
+                            className="rounded-lg bg-[rgba(16,36,68,0.72)] px-3 py-2 text-sm text-[var(--urban-text)]"
+                          >
+                            {facilityNameLabelAr(facility.facility_name)}
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                  </div>
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-amber-400/25 bg-amber-950/15 p-4">
+                <h3 className="text-sm font-bold text-[var(--urban-text)]">
+                  إشارات للمراجعة البلدية
+                </h3>
+                {reviewFlags.length > 0 ? (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {reviewFlags.map((flag) => (
+                      <li
+                        key={flag.flag_type}
+                        className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs font-semibold text-amber-100"
+                      >
+                        {decisionFlagLabelAr(flag.flag_type)}
+                      </li>
+                    ))}
+                  </ul>
+                ) : roadDecision ? (
+                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
+                    لا توجد إشارات قرار إضافية ضمن البيانات المتاحة.
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm text-[var(--urban-text-muted)]">
+                    إشارات القرار غير متوفرة حاليًا؛ بقيت الأدلة الأساسية ظاهرة.
+                  </p>
                 )}
               </section>
 
-              <p className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]">
-                {BYD_NEXT_STEP_EXPLAIN_AR}
-              </p>
+              <section className="rounded-2xl border border-[rgba(75,212,255,0.38)] bg-[linear-gradient(135deg,rgba(35,136,255,0.18),rgba(8,21,43,0.72))] p-4 sm:p-5">
+                <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+                  الخطوة البلدية الموصى بها
+                </p>
+                <h3 className="mt-2 text-lg font-bold leading-snug text-[var(--urban-text)] sm:text-xl">
+                  {recommendedStep}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--urban-text-muted)]">
+                  راجع تسلسل المشاريع القائمة والأثر المروري وفرص التنسيق قبل أي التزام تنفيذي.
+                </p>
+              </section>
 
               <TechnicalDetails>
                 <p>المرجع الداخلي للطريق: {selectedRoad.road_id}</p>
@@ -258,6 +415,7 @@ export function BeforeYouDigPanel({
                   </p>
                 ))}
                 <p>{INDEX_URI_TECHNICAL_AR}</p>
+                <p>{INDEX_UII_TECHNICAL_AR}</p>
                 <p>{INDEX_UOI_TECHNICAL_AR}</p>
               </TechnicalDetails>
             </>
@@ -268,7 +426,7 @@ export function BeforeYouDigPanel({
               type="button"
               disabled
               title={BYD_DISABLED_STEP_HINT_AR}
-              className="urban-cta"
+              className="urban-cta disabled:cursor-not-allowed disabled:opacity-55"
             >
               {MAP_BEFORE_YOU_DIG_NEXT_AR}
             </button>

@@ -4,15 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import {
-  MAP_BEFORE_YOU_DIG_CTA_AR,
   MAP_BEFORE_YOU_DIG_NEED_ROAD_AR,
   MAP_BEFORE_YOU_DIG_NEXT_AR,
   MAP_BEFORE_YOU_DIG_NEXT_HINT_AR,
   MAP_BEFORE_YOU_DIG_READ_ONLY_AR,
+  unavailableLabel,
 } from '../../lib/displayLabels'
-import {
-  formatRoadReliabilityCompactAr,
-} from '../../lib/mapCopy'
 import {
   facilities,
   facilityGeo,
@@ -21,11 +18,17 @@ import {
   roadDecision,
   roadGeo,
   uoiPair,
+  uiiAll,
   uriAll,
 } from '../../test/fixtures'
 import { BeforeYouDigPanel } from './BeforeYouDigPanel'
 
 const projectsById = new Map(projects.map((project) => [project.project_id, project]))
+const uiiByProjectId = new Map(
+  uiiAll.results.map((result) => [result.project_id, result]),
+)
+const emptyProjectsById = new Map()
+const emptyUiiByProjectId = new Map()
 
 function Harness({
   withRoad = true,
@@ -49,7 +52,10 @@ function Harness({
         relatedProjects={withRoad && withEvidence ? [projectGeo] : []}
         relatedFacilities={withRoad && withEvidence ? [facilityGeo] : []}
         strongOpportunities={withRoad && withEvidence ? [uoiPair] : []}
-        projectsById={withRoad && withEvidence ? projectsById : new Map()}
+        projectsById={withRoad && withEvidence ? projectsById : emptyProjectsById}
+        uiiByProjectId={
+          withRoad && withEvidence ? uiiByProjectId : emptyUiiByProjectId
+        }
         uoiLoading={false}
         uoiAvailable={withRoad && withEvidence}
       />
@@ -63,8 +69,20 @@ describe('Before You Dig safety boundary', () => {
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: 'افتح الملخص' }))
 
-    expect(screen.getByRole('dialog', { name: MAP_BEFORE_YOU_DIG_CTA_AR })).toBeInTheDocument()
+    expect(
+      screen.getByRole('dialog', { name: 'تقييم ما قبل التنفيذ' }),
+    ).toBeInTheDocument()
     expect(screen.getByText(MAP_BEFORE_YOU_DIG_READ_ONLY_AR)).toBeInTheDocument()
+    expect(screen.getByText('موثوقية الطريق')).toBeInTheDocument()
+    expect(screen.getByText('مستوى أثر المشروع')).toBeInTheDocument()
+    expect(screen.getByText('فرصة التنسيق')).toBeInTheDocument()
+    expect(screen.getByText('إشارات للمراجعة البلدية')).toBeInTheDocument()
+    expect(
+      screen.getByText('يوصى بمراجعة التوقيت وخطة إدارة الحركة'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('التقييم يدعم القرار ولا يستبدله.'),
+    ).toBeInTheDocument()
     const proposedProjectAction = screen.getByRole('button', {
       name: MAP_BEFORE_YOU_DIG_NEXT_AR,
     })
@@ -79,7 +97,9 @@ describe('Before You Dig safety boundary', () => {
     const launch = screen.getByRole('button', { name: 'افتح الملخص' })
     await user.click(launch)
 
-    const close = screen.getByRole('button', { name: 'إغلاق' })
+    const close = screen.getByRole('button', {
+      name: 'إغلاق تقييم ما قبل التنفيذ',
+    })
     expect(close).toHaveFocus()
     await user.click(close)
     expect(launch).toHaveFocus()
@@ -103,9 +123,7 @@ describe('Before You Dig safety boundary', () => {
     await user.click(screen.getByRole('button', { name: 'افتح الملخص' }))
 
     expect(screen.getByText('طريق الملك سلمان — القسم الشمالي')).toBeInTheDocument()
-    expect(
-      screen.getByText(formatRoadReliabilityCompactAr(undefined)),
-    ).toBeInTheDocument()
+    expect(screen.getAllByText(unavailableLabel()).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/لا توجد/).length).toBeGreaterThan(0)
   })
 })

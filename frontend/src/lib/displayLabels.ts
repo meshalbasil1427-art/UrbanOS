@@ -26,10 +26,10 @@ export const MAP_BEFORE_YOU_DIG_CTA_AR = 'قبل أن تحفر'
 export const MAP_BEFORE_YOU_DIG_READ_ONLY_AR =
   'ملخص سياقي للقراءة فقط ضمن النموذج الأولي؛ لا ينشئ طلبًا أو تصريحًا.'
 
-export const MAP_BEFORE_YOU_DIG_NEXT_AR = 'بدء فحص مشروع افتراضي'
+export const MAP_BEFORE_YOU_DIG_NEXT_AR = 'اقتراح للمراجعة والاعتماد'
 
 export const MAP_BEFORE_YOU_DIG_NEXT_HINT_AR =
-  'إدخال المشاريع المقترحة غير متاح في النموذج الحالي.'
+  'غير متاح في النموذج الأولي — التقييم للقراءة ودعم القرار فقط.'
 
 export const MAP_ROAD_EMPTY_SPATIAL_AR =
   'لا تتوفر مشاريع أو مرافق مرتبطة بهذا الطريق في نطاق النموذج الحالي.'

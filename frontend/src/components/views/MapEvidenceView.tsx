@@ -657,6 +657,7 @@ export function MapEvidenceView({
         relatedFacilities={selectedRoadForDig ? relatedFacilities : []}
         strongOpportunities={selectedRoadForDig ? opportunities : []}
         projectsById={projectsById}
+        uiiByProjectId={uiiByProjectId}
         uoiLoading={uoiCandidates.loading}
         uoiAvailable={uoiCandidates.available}
       />
