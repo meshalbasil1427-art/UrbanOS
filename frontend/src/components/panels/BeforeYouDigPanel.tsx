@@ -396,6 +396,15 @@ export function BeforeYouDigPanel({
                 يعتمد تقييم راصد الأساسي على بيانات نموذجية، وتُعرض بيانات TomTom الحية بوصفها دليلًا مروريًا إضافيًا. القرار النهائي للجهة المختصة.
               </p>
 
+              <section className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+                <h3 className="text-sm font-bold text-[var(--urban-text)]">سلسلة الأدلة والقرار</h3>
+                <ol className="mt-3 grid gap-2 text-xs leading-relaxed text-[var(--urban-text-muted)] sm:grid-cols-2">
+                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2"><strong className="text-[var(--urban-text)]">١ · قراءة راصد الأساسية</strong><br />موثوقية الطريق وأثر المشاريع وفرص التنسيق من بيانات النموذج.</li>
+                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2"><strong className="text-[var(--urban-text)]">٢ · الدليل المروري الحي</strong><br />سرعة وتأخير وحوادث ومسارات من TomTom عند توفر الخدمة.</li>
+                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2 sm:col-span-2"><strong className="text-[var(--urban-text)]">٣ · مراجعة بشرية واعتماد بلدي</strong><br />تتحقق الجهة المختصة من التوقيت وخطة الحركة ثم تتخذ القرار النهائي.</li>
+                </ol>
+              </section>
+
               <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--urban-text)]">

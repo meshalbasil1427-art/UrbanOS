@@ -87,6 +87,8 @@ describe('Before You Dig safety boundary', () => {
     expect(
       screen.getByText('التقييم يدعم القرار ولا يستبدله.'),
     ).toBeInTheDocument()
+    expect(screen.getByText('سلسلة الأدلة والقرار')).toBeInTheDocument()
+    expect(screen.getByText(/وتُعرض بيانات TomTom الحية بوصفها دليلًا مروريًا إضافيًا/)).toBeInTheDocument()
     const proposedProjectAction = screen.getByRole('button', {
       name: MAP_BEFORE_YOU_DIG_NEXT_AR,
     })
