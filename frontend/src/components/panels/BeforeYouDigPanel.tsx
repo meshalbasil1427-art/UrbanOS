@@ -309,6 +309,18 @@ export function BeforeYouDigPanel({
                 </section>
               </div>
 
+              <section className="rounded-2xl border border-[rgba(75,212,255,0.38)] bg-[linear-gradient(135deg,rgba(35,136,255,0.18),rgba(8,21,43,0.72))] p-4 sm:p-5">
+                <p className="text-xs font-semibold text-[var(--urban-cyan)]">
+                  الخطوة البلدية الموصى بها
+                </p>
+                <h3 className="mt-2 text-lg font-bold leading-snug text-[var(--urban-text)] sm:text-xl">
+                  {recommendedStep}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--urban-text-muted)]">
+                  راجع تسلسل المشاريع القائمة والأثر المروري وفرص التنسيق قبل أي التزام تنفيذي.
+                </p>
+              </section>
+
               <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--urban-text)]">
@@ -392,18 +404,6 @@ export function BeforeYouDigPanel({
                     إشارات القرار غير متوفرة حاليًا؛ بقيت الأدلة الأساسية ظاهرة.
                   </p>
                 )}
-              </section>
-
-              <section className="rounded-2xl border border-[rgba(75,212,255,0.38)] bg-[linear-gradient(135deg,rgba(35,136,255,0.18),rgba(8,21,43,0.72))] p-4 sm:p-5">
-                <p className="text-xs font-semibold text-[var(--urban-cyan)]">
-                  الخطوة البلدية الموصى بها
-                </p>
-                <h3 className="mt-2 text-lg font-bold leading-snug text-[var(--urban-text)] sm:text-xl">
-                  {recommendedStep}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--urban-text-muted)]">
-                  راجع تسلسل المشاريع القائمة والأثر المروري وفرص التنسيق قبل أي التزام تنفيذي.
-                </p>
               </section>
 
               <TechnicalDetails>
