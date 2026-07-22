@@ -1,127 +1,251 @@
 import {
   PHASED_JOURNEY_NOTE_AR,
   PROTOTYPE_DISCLAIMER_AR,
+  districtLabelAr,
   formatDatasetCountsAr,
+  roadNameLabelAr,
+  unavailableLabel,
 } from '../../lib/displayLabels'
+import { roadReliabilityStatusAr } from '../../lib/mapCopy'
 import type { ProductStep } from '../../lib/productSteps'
+import type {
+  ProjectGeoResponse,
+  RoadGeoResponse,
+  URIResult,
+} from '../../types/api'
+
+const VERIFIED_DEMO_ROAD_ID = 'R003'
+
+const SECONDARY_CAPABILITIES: {
+  title: string
+  description: string
+  step: ProductStep
+}[] = [
+  {
+    title: 'جواز الشارع',
+    description: 'سياق الطريق ومشاريعه ومرافقه في ملف موحّد.',
+    step: 'roadFile',
+  },
+  {
+    title: 'فرص التنسيق',
+    description: 'مراجعة الأزواج القابلة للتنسيق بين الجهات.',
+    step: 'conflicts',
+  },
+  {
+    title: 'أثر المشروع',
+    description: 'فهم مستوى الأثر وإشارات المراجعة المرورية.',
+    step: 'trafficImpact',
+  },
+]
+
+function resolvePriorityRoad(
+  roads: RoadGeoResponse[],
+  uriByRoadId: Map<string, URIResult>,
+): RoadGeoResponse | null {
+  const verifiedRoad = roads.find(
+    (road) => road.road_id === VERIFIED_DEMO_ROAD_ID,
+  )
+  if (verifiedRoad) return verifiedRoad
+
+  let priorityRoad: RoadGeoResponse | null = null
+  let lowestScore = Number.POSITIVE_INFINITY
+  for (const road of roads) {
+    const score = uriByRoadId.get(road.road_id)?.final_score
+    if (score != null && score < lowestScore) {
+      priorityRoad = road
+      lowestScore = score
+    }
+  }
+  return priorityRoad ?? roads[0] ?? null
+}
 
 interface StageOverviewViewProps {
   apiConnected: boolean
   counts: Record<string, number> | null
+  roads: RoadGeoResponse[]
+  projects: ProjectGeoResponse[]
+  uriByRoadId: Map<string, URIResult>
   onNavigate: (step: ProductStep) => void
+  onOpenPriorityRoad: (roadId: string) => void
 }
-
-const CAPABILITIES: {
-  title: string
-  description: string
-  step: ProductStep
-  ctaLabel: string
-  accent: string
-}[] = [
-  {
-    title: 'ملف شارع موحّد',
-    description:
-      'هوية الطريق، موثوقية الطريق، المشاريع، المرافق، البلاغات، والجهات المشاركة في سياق واحد.',
-    step: 'roadFile',
-    ctaLabel: 'فتح جواز الشارع ←',
-    accent: 'border-sky-700/40 bg-sky-950/20',
-  },
-  {
-    title: 'خط زمني تشغيلي',
-    description:
-      'ما حدث وما سيحدث على الطريق — صيانة، بلاغات، ومشاريع مبنية على البيانات المتوفرة فقط.',
-    step: 'roadFile',
-    ctaLabel: 'فتح الخط الزمني ←',
-    accent: 'border-violet-700/40 bg-violet-950/20',
-  },
-  {
-    title: 'كشف تعارضات المشاريع',
-    description:
-      'فرص تنسيق بين الجهات على نفس الممر أو ممرات متجاورة — للمراجعة وليس قرارًا نهائيًا.',
-    step: 'conflicts',
-    ctaLabel: 'فتح فرص التنسيق ←',
-    accent: 'border-amber-700/40 bg-amber-950/20',
-  },
-  {
-    title: 'تحليل أثر مروري',
-    description:
-      'مستوى أثر المشروع، الطرق المتأثرة، إشارات المراجعة، ونوافذ تنفيذ/مسارات بديلة مبدئية عند توفر البيانات.',
-    step: 'trafficImpact',
-    ctaLabel: 'عرض أثر المشروع ←',
-    accent: 'border-orange-700/40 bg-orange-950/20',
-  },
-]
 
 export function StageOverviewView({
   apiConnected,
   counts,
+  roads,
+  projects,
+  uriByRoadId,
   onNavigate,
+  onOpenPriorityRoad,
 }: StageOverviewViewProps) {
+  const priorityRoad = resolvePriorityRoad(roads, uriByRoadId)
+  const priorityUri = priorityRoad
+    ? uriByRoadId.get(priorityRoad.road_id)
+    : undefined
+  let priorityProjectCount = 0
+  if (priorityRoad) {
+    for (const project of projects) {
+      if (project.road_id === priorityRoad.road_id) priorityProjectCount += 1
+    }
+  }
+
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 md:px-6">
-      <header className="rounded-2xl border border-sky-800/40 bg-gradient-to-l from-sky-950/30 via-slate-900/80 to-slate-900/80 p-6 md:p-8">
-        <p className="text-sm font-semibold text-sky-300">منصة راصد — لوحة القرار البلدي</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-50 md:text-4xl">
-          منصة ذكية لدعم القرار قبل تنفيذ المشاريع البلدية
-        </h1>
-        <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-300">
-          منصة راصد تجمع بيانات الطرق والمشاريع والبلاغات والمرافق في رحلة عربية واحدة تساعد
-          البلدية على تحديد أولويات المراجعة والتنسيق بين الجهات وفهم الأثر المروري — دون
-          ادعاء قرارات تنفيذية نهائية.
+    <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
+      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-sky-300">
+            منصة راصد — لوحة القرار البلدي
+          </p>
+          <h1 className="mt-1 max-w-3xl text-2xl font-bold tracking-tight text-slate-50 md:text-3xl">
+            ابدأ بالحالة التي تتطلب المراجعة الآن
+          </h1>
+        </div>
+        <p className="max-w-xl text-sm leading-relaxed text-slate-400">
+          قراءة تشغيلية من البيانات المتاحة لتحديد الأولوية، ثم الانتقال إلى
+          الأدلة والتنسيق وتقييم ما قبل التنفيذ.
         </p>
       </header>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {CAPABILITIES.map((capability) => (
+      <section className="mt-5 overflow-hidden rounded-2xl border border-amber-400/35 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.16),transparent_42%),linear-gradient(135deg,rgba(8,21,43,0.96),rgba(15,23,42,0.9))] shadow-[0_20px_55px_rgba(2,8,23,0.35)]">
+        <div className="grid gap-6 p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-7">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-amber-300/35 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">
+                ما يتطلب الانتباه الآن
+              </span>
+              <span className="text-xs font-semibold text-slate-400">
+                أولوية للمراجعة البلدية
+              </span>
+            </div>
+
+            {priorityRoad ? (
+              <>
+                <h2 className="mt-4 text-2xl font-bold text-white md:text-3xl">
+                  {roadNameLabelAr(priorityRoad.road_name)}
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">
+                  {districtLabelAr(priorityRoad.district)} · {priorityRoad.road_id}
+                </p>
+                <p className="mt-4 max-w-2xl text-base font-semibold leading-relaxed text-slate-100">
+                  راجع توقيت المشاريع وخطة إدارة الحركة قبل أي أعمال جديدة على
+                  الطريق.
+                </p>
+              </>
+            ) : (
+              <p className="mt-4 text-base text-slate-300">
+                لا تتوفر حالة طريق قابلة للمراجعة حاليًا.
+              </p>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 md:min-w-80">
+            <div className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
+              <p className="text-xs font-semibold text-slate-400">
+                موثوقية الطريق
+              </p>
+              {priorityUri ? (
+                <>
+                  <p className="mt-2 tabular-nums text-white" dir="ltr">
+                    <span className="text-4xl font-bold tracking-tight">
+                      {priorityUri.final_score}
+                    </span>
+                    <span className="mr-1 text-xs text-slate-400">/100</span>
+                  </p>
+                  <p className="mt-1 text-xs font-semibold text-amber-200">
+                    {roadReliabilityStatusAr(priorityUri.final_score)}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-3 text-sm font-semibold text-slate-300">
+                  {unavailableLabel()}
+                </p>
+              )}
+            </div>
+            <div className="rounded-xl border border-white/10 bg-slate-950/40 p-4">
+              <p className="text-xs font-semibold text-slate-400">
+                المشاريع المرتبطة
+              </p>
+              <p className="mt-2 text-4xl font-bold text-white">
+                {priorityProjectCount}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">مشاريع قائمة</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-white/10 bg-slate-950/25 px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-7">
+          <p className="text-sm text-slate-300">
+            الخطوة التالية: افتح الحالة، افحص أثر المشاريع، ثم راجع فرصة التنسيق.
+          </p>
           <button
-            key={capability.title}
             type="button"
-            onClick={() => onNavigate(capability.step)}
-            className={`rounded-xl border p-5 text-right transition hover:ring-1 hover:ring-slate-600 ${capability.accent}`}
+            disabled={!priorityRoad}
+            onClick={() => {
+              if (priorityRoad) onOpenPriorityRoad(priorityRoad.road_id)
+            }}
+            className="shrink-0 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <h2 className="text-lg font-bold text-slate-100">{capability.title}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">{capability.description}</p>
-            <span className="mt-3 inline-block text-xs font-medium text-sky-300">
-              {capability.ctaLabel}
-            </span>
+            افتح حالة {priorityRoad?.road_id ?? 'الطريق'} على الخريطة
           </button>
-        ))}
+        </div>
+      </section>
+
+      <section className="mt-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-bold text-slate-200">مسارات المراجعة المساندة</h2>
+          <button
+            type="button"
+            onClick={() => onNavigate('map')}
+            className="text-xs font-semibold text-sky-300 transition hover:text-sky-200"
+          >
+            فتح الخريطة الكاملة ←
+          </button>
+        </div>
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {SECONDARY_CAPABILITIES.map((capability) => (
+            <button
+              key={capability.step}
+              type="button"
+              onClick={() => onNavigate(capability.step)}
+              className="rounded-xl border border-slate-800 bg-slate-900/55 p-4 text-right transition hover:border-sky-700/60 hover:bg-slate-900"
+            >
+              <h3 className="text-sm font-bold text-slate-100">
+                {capability.title}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                {capability.description}
+              </p>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="rounded-xl border border-sky-900/40 bg-sky-950/20 px-4 py-3">
+          <p className="text-sm leading-relaxed text-sky-100">
+            {PHASED_JOURNEY_NOTE_AR}
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3 lg:min-w-80">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${apiConnected ? 'bg-emerald-400' : 'bg-rose-400'}`}
+            />
+            <p className="text-xs font-semibold text-slate-300">
+              {apiConnected ? 'البيانات متصلة وجاهزة للمراجعة' : 'الخدمة غير متصلة'}
+            </p>
+          </div>
+          {counts ? (
+            <p className="mt-1 text-xs text-slate-500">
+              {formatDatasetCountsAr(counts)}
+            </p>
+          ) : null}
+        </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => onNavigate('roadFile')}
-          className="rounded-xl bg-sky-600/90 px-6 py-3 text-sm font-semibold text-white transition hover:bg-sky-500"
-        >
-          ابدأ من ملف الشارع
-        </button>
-        <button
-          type="button"
-          onClick={() => onNavigate('map')}
-          className="rounded-xl border border-slate-700 bg-slate-900/60 px-6 py-3 text-sm font-medium text-slate-300 transition hover:border-slate-500"
-        >
-          الخريطة المكانية (دليل مساند)
-        </button>
-      </div>
-
-      <div className="mt-8 rounded-xl border border-sky-900/40 bg-sky-950/20 p-5">
-        <p className="text-base leading-relaxed text-sky-100">{PHASED_JOURNEY_NOTE_AR}</p>
-      </div>
-
-      <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/50 p-5">
-        <p className="text-sm font-semibold text-slate-400">حالة النظام</p>
-        <p className="mt-2 text-base text-slate-200">
-          {apiConnected
-            ? 'البيانات التشغيلية متصلة — جاهزة للمراجعة.'
-            : 'تعذر الاتصال بالخدمة — تحقق من تشغيل الواجهة الخلفية.'}
-        </p>
-        {counts ? (
-          <p className="mt-2 text-sm text-slate-500">{formatDatasetCountsAr(counts)}</p>
-        ) : null}
-      </div>
-
-      <p className="mt-8 text-xs leading-relaxed text-slate-500">{PROTOTYPE_DISCLAIMER_AR}</p>
+      <p className="mt-5 text-xs leading-relaxed text-slate-500">
+        {PROTOTYPE_DISCLAIMER_AR}
+      </p>
     </div>
   )
 }

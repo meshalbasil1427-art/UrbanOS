@@ -186,6 +186,14 @@ function ProductApp() {
     [navigateSelection],
   )
 
+  const handleOpenOverviewRoad = useCallback(
+    (roadId: string) => {
+      setStep('map')
+      handleSelectRoad(roadId)
+    },
+    [handleSelectRoad],
+  )
+
   const handleSelectProject = useCallback(
     (projectId: string) =>
       navigateSelection({
@@ -367,7 +375,11 @@ function ProductApp() {
           <StageOverviewView
             apiConnected={apiConnected}
             counts={geo.counts}
+            roads={geo.roads}
+            projects={geo.projects}
+            uriByRoadId={mapData.uriByRoadId}
             onNavigate={setStep}
+            onOpenPriorityRoad={handleOpenOverviewRoad}
           />
         ) : step === 'roadFile' ? (
           <RoadFileView
