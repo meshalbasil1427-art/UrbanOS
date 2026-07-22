@@ -79,4 +79,22 @@ describe('StageOverviewView operational hierarchy', () => {
     await user.click(screen.getByRole('button', { name: /فتح الخريطة الكاملة/ }))
     expect(onNavigate).toHaveBeenCalledWith('map')
   })
+
+  it('keeps the overview truthful and safe when optional road evidence is absent', () => {
+    render(
+      <StageOverviewView
+        apiConnected={false}
+        counts={null}
+        roads={[]}
+        projects={[]}
+        uriByRoadId={new Map()}
+        onNavigate={vi.fn()}
+        onOpenPriorityRoad={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText('لا تتوفر حالة طريق قابلة للمراجعة حاليًا.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'افتح حالة الطريق على الخريطة' })).toBeDisabled()
+    expect(screen.getByText('غير متوفر')).toBeInTheDocument()
+  })
 })

@@ -77,6 +77,8 @@ describe('Before You Dig safety boundary', () => {
     expect(screen.getByText('مستوى أثر المشروع')).toBeInTheDocument()
     expect(screen.getByText('فرصة التنسيق')).toBeInTheDocument()
     expect(screen.getByText('إشارات للمراجعة البلدية')).toBeInTheDocument()
+    expect(screen.getByText('إجراءات المراجعة البلدية')).toBeInTheDocument()
+    expect(screen.getByText('القرار البلدي المقترح')).toBeInTheDocument()
     expect(
       screen.getByText('يوصى بمراجعة التوقيت وخطة إدارة الحركة'),
     ).toBeInTheDocument()
@@ -89,6 +91,9 @@ describe('Before You Dig safety boundary', () => {
     expect(proposedProjectAction).toBeDisabled()
     expect(screen.getByText(MAP_BEFORE_YOU_DIG_NEXT_HINT_AR)).toBeInTheDocument()
     expect(screen.getByText(facilities[0].facility_name)).toBeInTheDocument()
+    const decision = screen.getByText('القرار البلدي المقترح')
+    const score = screen.getByText('موثوقية الطريق')
+    expect(decision.compareDocumentPosition(score) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('moves focus into the modal and restores it after conventional close', async () => {

@@ -145,6 +145,39 @@ export function BeforeYouDigPanel({
   const recommendedStep = needsMunicipalReview
     ? 'يوصى بمراجعة التوقيت وخطة إدارة الحركة'
     : 'يوصى باستكمال المراجعة البلدية المعتادة قبل التنفيذ'
+  const decisionStatus = needsMunicipalReview
+    ? 'تتطلب مراجعة بلدية قبل التنفيذ'
+    : 'جاهزة للمراجعة البلدية المعتادة'
+  const municipalActions = [
+    readinessScore != null && readinessScore <= 59
+      ? {
+          title: 'التحقق من موثوقية الطريق',
+          reason: `درجة الجاهزية الحالية ${readinessScore} من 100.`,
+          status: 'مطلوب',
+        }
+      : null,
+    highestProjectImpact && REVIEW_IMPACT_BANDS.has(highestProjectImpact.impact.band)
+      ? {
+          title: 'مراجعة توقيت المشروع وخطة إدارة الحركة',
+          reason: `أعلى مستوى أثر للمشروع ${highestProjectImpact.impact.final_score} من 100.`,
+          status: 'للمراجعة',
+        }
+      : null,
+    topOpportunity
+      ? {
+          title: 'تنسيق المشروعين قبل بدء الأعمال',
+          reason: `فرصة التنسيق المسجلة ${topOpportunity.final_score} من 100.`,
+          status: 'موصى به',
+        }
+      : null,
+    reviewFlags.length > 0
+      ? {
+          title: 'فحص إشارات القرار مع الجهة المختصة',
+          reason: `${reviewFlags.length} إشارات مستندة إلى الأدلة الحالية.`,
+          status: 'للمراجعة',
+        }
+      : null,
+  ].filter((action): action is { title: string; reason: string; status: string } => action != null)
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(4,9,20,0.78)] p-3 backdrop-blur-[2px] sm:items-center">
@@ -183,9 +216,7 @@ export function BeforeYouDigPanel({
             id="before-you-dig-read-only"
             className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.62)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
           >
-            <strong className="font-semibold text-[var(--urban-text)]">
-              التقييم يدعم القرار ولا يستبدله.
-            </strong>{' '}
+            <strong className="font-semibold text-[var(--urban-text)]">التقييم يدعم القرار ولا يستبدله.</strong>{' '}
             {MAP_BEFORE_YOU_DIG_READ_ONLY_AR}
           </p>
 
@@ -195,6 +226,13 @@ export function BeforeYouDigPanel({
             </div>
           ) : (
             <>
+              <section className="rounded-2xl border border-[rgba(75,212,255,0.42)] bg-[linear-gradient(135deg,rgba(35,136,255,0.2),rgba(8,21,43,0.78))] p-4 sm:p-5">
+                <p className="text-xs font-semibold text-[var(--urban-cyan)]">القرار البلدي المقترح</p>
+                <h3 className="mt-2 text-xl font-bold leading-snug text-[var(--urban-text)] sm:text-2xl">{decisionStatus}</h3>
+                <p className="mt-2 text-sm font-semibold text-[var(--urban-text)]">{recommendedStep}</p>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--urban-text-muted)]">استنادًا إلى موثوقية الطريق وأثر المشاريع وفرص التنسيق المتاحة.</p>
+              </section>
+
               <section
                 className={`overflow-hidden rounded-2xl border p-4 sm:p-5 ${readinessTone(readinessScore)}`}
               >
@@ -309,16 +347,18 @@ export function BeforeYouDigPanel({
                 </section>
               </div>
 
-              <section className="rounded-2xl border border-[rgba(75,212,255,0.38)] bg-[linear-gradient(135deg,rgba(35,136,255,0.18),rgba(8,21,43,0.72))] p-4 sm:p-5">
-                <p className="text-xs font-semibold text-[var(--urban-cyan)]">
-                  الخطوة البلدية الموصى بها
-                </p>
-                <h3 className="mt-2 text-lg font-bold leading-snug text-[var(--urban-text)] sm:text-xl">
-                  {recommendedStep}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--urban-text-muted)]">
-                  راجع تسلسل المشاريع القائمة والأثر المروري وفرص التنسيق قبل أي التزام تنفيذي.
-                </p>
+              <section className="rounded-xl border border-[rgba(64,130,230,0.3)] bg-[rgba(8,21,43,0.62)] p-4">
+                <h3 className="text-sm font-bold text-[var(--urban-text)]">إجراءات المراجعة البلدية</h3>
+                {municipalActions.length > 0 ? (
+                  <ul className="mt-3 space-y-2">
+                    {municipalActions.map((action) => (
+                      <li key={action.title} className="grid gap-1 rounded-lg border border-[rgba(64,130,230,0.22)] bg-[rgba(16,36,68,0.65)] px-3 py-2.5 sm:grid-cols-[1fr_auto]">
+                        <div><p className="text-sm font-semibold text-[var(--urban-text)]">{action.title}</p><p className="mt-1 text-xs text-[var(--urban-text-muted)]">{action.reason}</p></div>
+                        <span className="self-start rounded-md bg-[rgba(75,212,255,0.12)] px-2 py-1 text-xs font-bold text-[var(--urban-cyan)]">{action.status}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="mt-2 text-sm text-[var(--urban-text-muted)]">استكمال المراجعة البلدية المعتادة وفق الإجراءات المعتمدة.</p>}
               </section>
 
               <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
