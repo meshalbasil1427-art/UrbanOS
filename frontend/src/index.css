@@ -1400,6 +1400,19 @@ body {
 .live-traffic-card__incidents li span,
 .live-traffic-card__routes li small { color: var(--urban-text-muted); }
 
+.live-traffic-card__route-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.live-traffic-card__route-label i {
+  width: 0.7rem;
+  height: 0.22rem;
+  flex: none;
+  border-radius: 999px;
+}
+
 .live-traffic-card__routes--compact ol {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

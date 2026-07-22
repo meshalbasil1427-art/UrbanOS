@@ -19,6 +19,7 @@ import {
 } from '../../lib/tomTomConfig'
 import { isPriorityUriBand } from '../../lib/mapStyles'
 import { projectTypeLabelAr, roadNameLabelAr } from '../../lib/displayLabels'
+import { tomTomRouteColor, tomTomRouteDash } from '../../lib/tomTomRouteStyles'
 import type { LayerVisibility } from '../ui/LayerToggle'
 import type {
   DistrictGeoResponse,
@@ -154,7 +155,7 @@ export function TomTomMap(props: TomTomMapProps) {
           return <Polyline key={road.road_id} positions={roadPoints(road)} pathOptions={{ color: selected ? '#ffffff' : priority ? '#ff775c' : '#4bd4ff', weight: selected ? 9 : priority ? 6 : 3, opacity: selected ? 1 : priority ? 0.9 : 0.5 }} eventHandlers={{ click: () => props.onRoadSelect(road) }}><Tooltip direction="top" sticky>{roadNameLabelAr(road.road_name)}</Tooltip></Polyline>
         }) : null}
 
-        {props.routes.map((route, index) => <Polyline key={route.id} positions={route.geometry.map((point) => [point.lat, point.lng])} pathOptions={{ color: index === 0 ? '#a8ff60' : index === 1 ? '#8f7cff' : '#ffd166', weight: index === 0 ? 6 : 4, opacity: 0.9, dashArray: index === 0 ? undefined : '8 8' }} />)}
+        {props.routes.map((route, index) => <Polyline key={route.id} positions={route.geometry.map((point) => [point.lat, point.lng])} pathOptions={{ color: tomTomRouteColor(index), weight: index === 0 ? 6 : 4, opacity: 0.9, dashArray: tomTomRouteDash(index) }}><Tooltip direction="top">المسار {index + 1} · {Math.round(route.travelTimeSeconds / 60)} دقيقة</Tooltip></Polyline>)}
 
         {props.visibility.projects ? props.projects.map((project) => {
           const selected = selectedProjectId === project.project_id || coordinationIds.has(project.project_id)

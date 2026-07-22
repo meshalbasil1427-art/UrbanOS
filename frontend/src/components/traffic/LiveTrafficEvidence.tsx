@@ -1,4 +1,5 @@
 import type { TomTomEvidenceState } from '../../types/tomTom'
+import { tomTomRouteColor } from '../../lib/tomTomRouteStyles'
 
 interface LiveTrafficEvidenceProps {
   evidence: TomTomEvidenceState
@@ -50,7 +51,7 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
       {compact && evidence.routes.length > 0 ? (
         <div className="live-traffic-card__routes live-traffic-card__routes--compact">
           <h4>مسارات مقترحة للمراجعة</h4>
-          <ol>{evidence.routes.map((route, index) => <li key={route.id}><span>مسار {index + 1}</span><strong dir="ltr">{formatDuration(route.travelTimeSeconds)}</strong></li>)}</ol>
+          <ol>{evidence.routes.map((route, index) => <li key={route.id}><span className="live-traffic-card__route-label"><i style={{ backgroundColor: tomTomRouteColor(index) }} aria-hidden="true" />مسار {index + 1}</span><strong dir="ltr">{formatDuration(route.travelTimeSeconds)}</strong></li>)}</ol>
           <p>للمقارنة فقط؛ اعتماد التحويل من اختصاص الجهة البلدية.</p>
         </div>
       ) : null}
@@ -66,7 +67,7 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
       {!compact ? (
         <div className="live-traffic-card__routes">
           <div><h4>مسارات مقترحة للمراجعة</h4><p>بدائل مرورية للمقارنة، وليست تحويلات معتمدة.</p></div>
-          {evidence.routes.length > 0 ? <ol>{evidence.routes.map((route, index) => <li key={route.id}><span>المسار {index + 1}{route.isPrimary ? ' · مرجعي' : ' · بديل'}</span><strong dir="ltr">{formatDuration(route.travelTimeSeconds)} · {formatDistance(route.distanceMeters)}</strong><small>تأخير {formatDuration(route.trafficDelaySeconds)}</small></li>)}</ol> : <p className="live-traffic-card__empty">لا توجد بدائل قابلة للمقارنة من الخدمة حاليًا.</p>}
+          {evidence.routes.length > 0 ? <ol>{evidence.routes.map((route, index) => <li key={route.id}><span className="live-traffic-card__route-label"><i style={{ backgroundColor: tomTomRouteColor(index) }} aria-hidden="true" />المسار {index + 1}{route.isPrimary ? ' · مرجعي' : ' · بديل'}</span><strong dir="ltr">{formatDuration(route.travelTimeSeconds)} · {formatDistance(route.distanceMeters)}</strong><small>تأخير {formatDuration(route.trafficDelaySeconds)}</small></li>)}</ol> : <p className="live-traffic-card__empty">لا توجد بدائل قابلة للمقارنة من الخدمة حاليًا.</p>}
         </div>
       ) : null}
       <p className="live-traffic-card__source">بيانات حية من TomTom · آخر تحديث {evidence.refreshedAt ? new Date(evidence.refreshedAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }) : 'غير متاح'}</p>
