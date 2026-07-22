@@ -30,7 +30,7 @@ describe('live TomTom evidence boundary', () => {
   it('labels live traffic as additional evidence and reports an honest empty incident state', () => {
     render(<LiveTrafficEvidence evidence={evidence} onRefresh={() => {}} />)
     expect(screen.getByText('دليل إضافي من TomTom · حي')).toBeInTheDocument()
-    expect(screen.getByText('لا توجد حوادث أو إغلاقات حالية ضمن النطاق القريب من الطريق المحدد.')).toBeInTheDocument()
+    expect(screen.getByText('لا توجد حوادث مؤثرة مباشرة على الحالة حاليًا.')).toBeInTheDocument()
     expect(screen.getByText('بدائل مرورية للمقارنة، وليست تحويلات معتمدة.')).toBeInTheDocument()
   })
 

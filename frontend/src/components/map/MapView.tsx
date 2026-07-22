@@ -13,6 +13,7 @@ import type {
   URIResult,
 } from '../../types/api'
 import type { AlternativeRoute, LiveTrafficIncident } from '../../types/tomTom'
+import type { MunicipalMapMode, ProjectImpactZone, TomTomVisualLayerState } from '../../types/mapDecision'
 
 const TomTomMap = lazy(() =>
   import('./TomTomMap').then((module) => ({ default: module.TomTomMap })),
@@ -40,6 +41,9 @@ interface MapViewProps {
   relatedFacilities: FacilityGeoResponse[]
   routes: AlternativeRoute[]
   incidents: LiveTrafficIncident[]
+  mode: MunicipalMapMode
+  impactZone: ProjectImpactZone | null
+  tomTomLayers: TomTomVisualLayerState
   cameraToken: string
   overviewToken: string
   onRoadSelect: (road: RoadGeoResponse) => void
@@ -47,6 +51,7 @@ interface MapViewProps {
   onFacilitySelect: (facility: FacilityGeoResponse) => void
   onDistrictSelect: (district: DistrictGeoResponse) => void
   onVisibilityChange: (visibility: LayerVisibility) => void
+  onTomTomLayersChange: (layers: TomTomVisualLayerState) => void
 }
 
 export function MapView(props: MapViewProps) {

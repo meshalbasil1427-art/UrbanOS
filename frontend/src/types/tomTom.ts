@@ -23,6 +23,9 @@ export interface LiveTrafficIncident {
   delaySeconds: number | null
   magnitude: number | null
   coordinates: GeoPoint[]
+  directRelevance: boolean
+  relevanceReasonAr: string
+  distanceMeters: number | null
 }
 
 export interface AlternativeRoute {

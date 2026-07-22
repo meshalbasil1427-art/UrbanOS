@@ -36,7 +36,7 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
         <div className="live-traffic-card__metrics">
           <div><strong dir="ltr">{Math.round(evidence.traffic.currentSpeedKph)}</strong><span>كم/س السرعة الحالية</span></div>
           <div><strong dir="ltr">{formatDuration(evidence.traffic.delaySeconds)}</strong><span>تأخير عن التدفق الحر</span></div>
-          <div><strong dir="ltr">{evidence.incidents.length}</strong><span>حوادث أو إغلاقات قريبة</span></div>
+          <div><strong dir="ltr">{evidence.incidents.length}</strong><span>حوادث مؤثرة مباشرة</span></div>
         </div>
       ) : <p className="live-traffic-card__empty">{evidence.status === 'loading' ? 'جارٍ طلب الدليل المروري للطريق المحدد…' : 'الدليل المروري الحي غير متاح حاليًا.'}</p>}
 
@@ -57,12 +57,12 @@ export function LiveTrafficEvidence({ evidence, onRefresh, compact = false }: Li
       ) : null}
       {!compact && evidence.incidents.length > 0 ? (
         <div className="live-traffic-card__incidents">
-          <h4>الحوادث والإغلاقات القريبة</h4>
-          <ul>{evidence.incidents.slice(0, 3).map((incident) => <li key={incident.id}><strong>{incident.categoryAr}</strong><span>{incident.descriptionAr}</span></li>)}</ul>
+          <h4>الحوادث والإغلاقات المؤثرة مباشرة</h4>
+          <ul>{evidence.incidents.slice(0, 3).map((incident) => <li key={incident.id}><strong>{incident.categoryAr}</strong><span>{incident.relevanceReasonAr}</span>{incident.delaySeconds != null ? <small>تأخير {formatDuration(incident.delaySeconds)}</small> : null}</li>)}</ul>
         </div>
       ) : null}
       {!compact && evidence.traffic && evidence.incidents.length === 0 && !evidence.error ? (
-        <p className="live-traffic-card__empty">لا توجد حوادث أو إغلاقات حالية ضمن النطاق القريب من الطريق المحدد.</p>
+        <p className="live-traffic-card__empty">لا توجد حوادث مؤثرة مباشرة على الحالة حاليًا.</p>
       ) : null}
       {!compact ? (
         <div className="live-traffic-card__routes">

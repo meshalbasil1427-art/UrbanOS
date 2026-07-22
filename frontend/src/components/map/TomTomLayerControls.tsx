@@ -1,32 +1,34 @@
+import type { TomTomVisualLayerState } from '../../types/mapDecision'
+
 interface TomTomLayerControlsProps {
-  trafficVisible: boolean
-  incidentsVisible: boolean
-  projectsVisible: boolean
-  priorityRoadsOnly: boolean
-  facilitiesVisible: boolean
-  coordinationVisible: boolean
+  layers: TomTomVisualLayerState
   trafficError: boolean
-  onTrafficToggle: () => void
-  onIncidentsToggle: () => void
-  onProjectsToggle: () => void
-  onPriorityRoadsToggle: () => void
-  onFacilitiesToggle: () => void
-  onCoordinationToggle: () => void
+  impactZoneAvailable: boolean
+  onToggle: (key: keyof TomTomVisualLayerState) => void
 }
 
 export function TomTomLayerControls(props: TomTomLayerControlsProps) {
   const controls = [
-    ['الحركة المرورية الحية', props.trafficVisible, props.onTrafficToggle],
-    ['الحوادث والإغلاقات', props.incidentsVisible, props.onIncidentsToggle],
-    ['مشاريع راصد', props.projectsVisible, props.onProjectsToggle],
-    ['الطرق ذات الأولوية', props.priorityRoadsOnly, props.onPriorityRoadsToggle],
-    ['المرافق', props.facilitiesVisible, props.onFacilitiesToggle],
-    ['فرص التنسيق', props.coordinationVisible, props.onCoordinationToggle],
+    ['الحركة المرورية الحية', 'traffic'],
+    ['الحوادث والإغلاقات', 'incidents'],
+    ['جميع المشاريع', 'allProjects'],
+    ['المرافق الحساسة', 'facilities'],
+    ['طرق راصد', 'allRoads'],
+    ['فرص التنسيق', 'coordination'],
+    ['نطاق التأثر', 'impactZone'],
   ] as const
   return (
     <div className="tomtom-layer-controls" aria-label="طبقات خريطة TomTom">
-      {controls.map(([label, active, onClick]) => (
-        <button key={label} type="button" aria-pressed={active} className={active ? 'is-active' : ''} onClick={onClick}>
+      {controls.map(([label, key]) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={props.layers[key]}
+          className={props.layers[key] ? 'is-active' : ''}
+          onClick={() => props.onToggle(key)}
+          disabled={key === 'impactZone' && !props.impactZoneAvailable}
+          title={key === 'impactZone' && !props.impactZoneAvailable ? 'حدد مشروعًا لعرض نطاق التأثر' : undefined}
+        >
           {label}
         </button>
       ))}

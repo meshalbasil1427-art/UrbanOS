@@ -43,7 +43,11 @@ import {
   resolveProjectDisplayName,
 } from '../../lib/mapCopy'
 import { flagBadgeClass } from '../../lib/mapStyles'
+import { IMPACT_ZONE_DISCLOSURE_AR } from '../../lib/projectImpactZone'
 import { TechnicalDetails } from '../ui/TechnicalDetails'
+import { LiveTrafficEvidence } from '../traffic/LiveTrafficEvidence'
+import type { ProjectImpactZone } from '../../types/mapDecision'
+import type { TomTomEvidenceState } from '../../types/tomTom'
 import type {
   FacilityGeoResponse,
   FacilityResponse,
@@ -75,6 +79,11 @@ interface DecisionDrawerProps {
   roadDecisionError: string | null
   opportunities: UOIPairResult[]
   uoiLoading: boolean
+  liveEvidence: TomTomEvidenceState
+  onRefreshLiveEvidence: () => void
+  impactZone: ProjectImpactZone | null
+  onImpactZoneToggle: () => void
+  onResidentCommunication: () => void
   onBeforeYouDig: () => void
   onClose: () => void
   onSelectProject: (project: ProjectGeoResponse) => void
@@ -204,6 +213,11 @@ export function DecisionDrawer({
   roadDecisionError,
   opportunities,
   uoiLoading,
+  liveEvidence,
+  onRefreshLiveEvidence,
+  impactZone,
+  onImpactZoneToggle,
+  onResidentCommunication,
   onBeforeYouDig,
   onClose,
   onSelectProject,
@@ -267,6 +281,9 @@ export function DecisionDrawer({
             relatedProjects={relatedProjects}
             projectsById={projectsById}
             onSelectCoordination={onSelectCoordination}
+            impactZone={impactZone}
+            onImpactZoneToggle={onImpactZoneToggle}
+            onResidentCommunication={onResidentCommunication}
           />
         ) : null}
 
@@ -307,6 +324,10 @@ export function DecisionDrawer({
             </p>
           </div>
         ) : null}
+
+        {selection.type === 'road' || selection.type === 'project' ? (
+          <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} compact />
+        ) : null}
       </div>
     </aside>
   )
@@ -327,6 +348,9 @@ function ProjectBody({
   relatedProjects,
   projectsById,
   onSelectCoordination,
+  impactZone,
+  onImpactZoneToggle,
+  onResidentCommunication,
 }: {
   project: ProjectGeoResponse
   uii?: UIIResult
@@ -342,6 +366,9 @@ function ProjectBody({
   relatedProjects: ProjectGeoResponse[]
   projectsById: Map<string, ProjectResponse>
   onSelectCoordination: (pair: UOIPairResult) => void
+  impactZone: ProjectImpactZone | null
+  onImpactZoneToggle: () => void
+  onResidentCommunication: () => void
 }) {
   const schedule = formatProjectScheduleAr(
     operational?.planned_start,
@@ -360,6 +387,34 @@ function ProjectBody({
           {roadNameLabelAr(road?.road_name)}
         </p>
       </div>
+
+      <section className="rounded-xl border border-amber-400/30 bg-amber-950/15 p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-amber-300">نطاق التأثر المحتمل</p>
+            <p className="mt-1 text-sm font-bold text-[var(--urban-text)]">
+              {impactZone ? `${impactZone.extendedRadiusMeters} مترًا · ${impactZone.classification === 'severe' ? 'شديد' : impactZone.classification === 'high' ? 'مرتفع' : impactZone.classification === 'moderate' ? 'متوسط' : 'منخفض'}` : 'غير متوفر لهذه الحالة'}
+            </p>
+          </div>
+          <button type="button" onClick={onImpactZoneToggle} disabled={!impactZone} className="rounded-lg border border-amber-400/35 px-2.5 py-1.5 text-xs font-bold text-amber-200 disabled:cursor-not-allowed disabled:opacity-45">
+            إظهار نطاق التأثر
+          </button>
+        </div>
+        {impactZone ? <>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            <div><dt className="text-[var(--urban-text-muted)]">تأثير مباشر</dt><dd>{impactZone.directRadiusMeters} م</dd></div>
+            <div><dt className="text-[var(--urban-text-muted)]">تأثير مرتفع</dt><dd>{impactZone.highRadiusMeters} م</dd></div>
+            <div><dt className="text-[var(--urban-text-muted)]">الأحياء</dt><dd>{impactZone.affectedDistrictIds.length || 'غير متوفر'}</dd></div>
+            <div><dt className="text-[var(--urban-text-muted)]">المرافق الحساسة</dt><dd>{impactZone.affectedFacilityIds.length}</dd></div>
+          </dl>
+          <details className="mt-3 text-xs text-[var(--urban-text-muted)]"><summary className="cursor-pointer font-semibold text-[var(--urban-text)]">لماذا هذا الحجم؟</summary><ul className="mt-2 space-y-1">{impactZone.contributingFactors.map((factor) => <li key={factor.key}>{factor.arabicLabel}: {factor.explanation}</li>)}</ul></details>
+          <p className="mt-3 text-[11px] leading-relaxed text-[var(--urban-text-muted)]">{IMPACT_ZONE_DISCLOSURE_AR}</p>
+        </> : null}
+      </section>
+
+      <button type="button" onClick={onResidentCommunication} className="w-full rounded-xl border border-cyan-400/35 bg-cyan-950/20 px-3 py-3 text-right text-sm font-bold text-[var(--urban-cyan)] hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">
+        فتح التواصل الاستباقي مع السكان
+      </button>
 
       <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
         <p className="text-xs font-semibold text-[var(--urban-cyan)]">

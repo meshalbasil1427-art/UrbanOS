@@ -3,6 +3,9 @@ interface MapLegendProps {
   mode: 'overview' | 'selection' | 'coordination'
   showFacilities: boolean
   showDistricts: boolean
+  showLiveTraffic?: boolean
+  showIncidents?: boolean
+  showImpactZone?: boolean
 }
 
 /**
@@ -11,7 +14,7 @@ interface MapLegendProps {
  * layers so meaning isn't color-only. Purely a static overlay; does not
  * depend on the Google Maps canvas being loaded.
  */
-export function MapLegend({ className, mode, showFacilities, showDistricts }: MapLegendProps) {
+export function MapLegend({ className, mode, showFacilities, showDistricts, showLiveTraffic = false, showIncidents = false, showImpactZone = false }: MapLegendProps) {
   return (
     <div className={`map-legend${className ? ` ${className}` : ''}`} aria-label="دليل ألوان الخريطة">
       <p className="map-legend__title">دليل الخريطة</p>
@@ -36,6 +39,12 @@ export function MapLegend({ className, mode, showFacilities, showDistricts }: Ma
           <span className="map-legend__swatch map-legend__swatch--district" aria-hidden="true" />
           سياق حي
         </li> : null}
+        {showImpactZone ? <>
+          <li className="map-legend__item"><span className="map-legend__swatch map-legend__swatch--impact-direct" aria-hidden="true" />تأثير مباشر</li>
+          <li className="map-legend__item"><span className="map-legend__swatch map-legend__swatch--impact-extended" aria-hidden="true" />تأثير ممتد</li>
+        </> : null}
+        {showLiveTraffic ? <li className="map-legend__item"><span className="map-legend__swatch map-legend__swatch--traffic" aria-hidden="true" />بيانات TomTom الحية</li> : null}
+        {showIncidents ? <li className="map-legend__item"><span className="map-legend__swatch map-legend__swatch--incident" aria-hidden="true" />حادث مؤثر</li> : null}
       </ul>
     </div>
   )

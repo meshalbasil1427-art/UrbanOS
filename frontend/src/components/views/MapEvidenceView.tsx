@@ -19,6 +19,7 @@ import {
 import { isPriorityUriBand } from '../../lib/mapStyles'
 import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
 import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
+import { calculateProjectImpactZone } from '../../lib/projectImpactZone'
 import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
@@ -37,9 +38,13 @@ import type {
   URIResult,
 } from '../../types/api'
 import type { CockpitCase } from '../../types/cockpitCase'
+import {
+  DEFAULT_TOMTOM_VISUAL_LAYERS,
+  type MunicipalMapMode,
+  type TomTomVisualLayerState,
+} from '../../types/mapDecision'
 import { CockpitEntityList } from '../map/CockpitEntityList'
 import { MapControls } from '../map/MapControls'
-import { MapContextCard } from '../map/MapContextCard'
 import { MapDecisionHint } from '../map/MapDecisionHint'
 import { MapLegend } from '../map/MapLegend'
 import { MapView } from '../map/MapView'
@@ -47,6 +52,7 @@ import { MapWorkspaceSkeleton } from '../map/MapWorkspaceSkeleton'
 import { BeforeYouDigPanel } from '../panels/BeforeYouDigPanel'
 import { CockpitCaseNotice } from '../panels/CockpitCaseNotice'
 import { DecisionDrawer } from '../panels/DecisionDrawer'
+import { ResidentCommunicationPanel } from '../panels/ResidentCommunicationPanel'
 import { LayerToggle, type LayerVisibility } from '../ui/LayerToggle'
 import {
   ProjectFilters,
@@ -116,6 +122,18 @@ function countActiveFilters(filters: ProjectFiltersState): number {
   ).length
 }
 
+const TOMTOM_LAYER_STORAGE_KEY = 'rased:tomtom-visual-layers:v2'
+
+function readTomTomLayers(): TomTomVisualLayerState {
+  if (typeof window === 'undefined') return DEFAULT_TOMTOM_VISUAL_LAYERS
+  try {
+    const stored = JSON.parse(window.sessionStorage.getItem(TOMTOM_LAYER_STORAGE_KEY) ?? '{}') as Partial<TomTomVisualLayerState>
+    return { ...DEFAULT_TOMTOM_VISUAL_LAYERS, ...stored }
+  } catch {
+    return DEFAULT_TOMTOM_VISUAL_LAYERS
+  }
+}
+
 export function MapEvidenceView({
   roads,
   projects,
@@ -125,8 +143,8 @@ export function MapEvidenceView({
   uiiByProjectId,
   projectsById,
   facilitiesById,
-  complaintsByRoadId: _complaintsByRoadId,
-  complaintsAvailable: _complaintsAvailable,
+  complaintsByRoadId,
+  complaintsAvailable,
   selection,
   cockpitCase,
   visibility,
@@ -156,6 +174,8 @@ export function MapEvidenceView({
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
+  const [residentCommunicationOpen, setResidentCommunicationOpen] = useState(false)
+  const [tomTomLayers, setTomTomLayers] = useState<TomTomVisualLayerState>(readTomTomLayers)
   const [overviewToken, setOverviewToken] = useState('initial')
   const [cameraToken, setCameraToken] = useState('')
   const [railExpanded, setRailExpanded] = useState(
@@ -382,6 +402,52 @@ export function MapEvidenceView({
     return null
   }, [activeSelection, roadLookup])
   const tomTom = useTomTomEvidence(selectedRoadForDig)
+
+  const selectedProject = activeSelection?.type === 'project' ? activeSelection.project : null
+  const selectedProjectDecision = selectedProject ? projectDecision.decision : null
+  const publicCommunicationPriority = selectedProjectDecision?.flags.some(
+    (flag) => flag.flag_type === 'PublicCommunicationPriorityFlag' && flag.triggered,
+  ) ?? false
+  const impactZone = useMemo(() => {
+    if (!selectedProject) return null
+    const road = roadLookup.get(selectedProject.road_id)
+    return calculateProjectImpactZone({
+      project: selectedProject,
+      operational: projectsById.get(selectedProject.project_id),
+      road,
+      uii: uiiByProjectId.get(selectedProject.project_id),
+      uri: road ? uriByRoadId.get(road.road_id) : undefined,
+      districts,
+      facilities,
+      projects,
+      liveTraffic: tomTom.evidence.traffic,
+      publicCommunicationPriority,
+    })
+  }, [selectedProject, roadLookup, projectsById, uiiByProjectId, uriByRoadId, districts, facilities, projects, tomTom.evidence.traffic, publicCommunicationPriority])
+  const mapMode: MunicipalMapMode = residentCommunicationOpen
+    ? 'resident-communication'
+    : coordinationContext
+      ? 'coordination'
+      : activeSelection?.type === 'project'
+        ? 'selected-project'
+        : activeSelection?.type === 'road'
+          ? 'selected-road'
+          : 'overview'
+
+  const changeTomTomLayers = useCallback((layers: TomTomVisualLayerState) => {
+    setTomTomLayers(layers)
+    window.sessionStorage.setItem(TOMTOM_LAYER_STORAGE_KEY, JSON.stringify(layers))
+  }, [])
+
+  const openBeforeYouDig = useCallback(() => {
+    setBeforeYouDigOpen(true)
+    if (selectedProject) changeTomTomLayers({ ...tomTomLayers, impactZone: true })
+  }, [selectedProject, tomTomLayers, changeTomTomLayers])
+
+  const openResidentCommunication = useCallback(() => {
+    setResidentCommunicationOpen(true)
+    changeTomTomLayers({ ...tomTomLayers, impactZone: true })
+  }, [tomTomLayers, changeTomTomLayers])
 
   const hasAnySpatial =
     roads.length > 0 ||
@@ -626,6 +692,9 @@ export function MapEvidenceView({
           relatedFacilities={relatedFacilities}
           routes={tomTom.evidence.routes}
           incidents={tomTom.evidence.incidents}
+          mode={mapMode}
+          impactZone={impactZone}
+          tomTomLayers={tomTomLayers}
           cameraToken={cameraToken}
           overviewToken={overviewToken}
           onRoadSelect={selectRoadAndFit}
@@ -633,17 +702,7 @@ export function MapEvidenceView({
           onFacilitySelect={selectFacilityAndFit}
           onDistrictSelect={selectDistrictAndFit}
           onVisibilityChange={onVisibilityChange}
-        />
-
-        <MapContextCard
-          selection={activeSelection}
-          coordination={coordinationContext}
-          uriByRoadId={uriByRoadId}
-          uiiByProjectId={uiiByProjectId}
-          canOpenBeforeYouDig={selectedRoadForDig != null}
-          liveEvidence={tomTom.evidence}
-          onRefreshLiveEvidence={tomTom.refresh}
-          onBeforeYouDig={() => setBeforeYouDigOpen(true)}
+          onTomTomLayersChange={changeTomTomLayers}
         />
 
         {hasAnySpatial ? (
@@ -651,6 +710,9 @@ export function MapEvidenceView({
             mode={coordinationContext ? 'coordination' : activeSelection ? 'selection' : 'overview'}
             showFacilities={visibility.facilities && relatedFacilities.length > 0}
             showDistricts={visibility.districts && !activeSelection && !coordinationContext}
+            showLiveTraffic={tomTomLayers.traffic}
+            showIncidents={tomTomLayers.incidents}
+            showImpactZone={tomTomLayers.impactZone && impactZone != null}
           />
         ) : null}
 
@@ -683,7 +745,12 @@ export function MapEvidenceView({
           roadDecisionError={roadDecision.error}
           opportunities={opportunities}
           uoiLoading={uoiCandidates.loading}
-          onBeforeYouDig={() => setBeforeYouDigOpen(true)}
+          liveEvidence={tomTom.evidence}
+          onRefreshLiveEvidence={tomTom.refresh}
+          impactZone={impactZone}
+          onImpactZoneToggle={() => changeTomTomLayers({ ...tomTomLayers, impactZone: !tomTomLayers.impactZone })}
+          onResidentCommunication={openResidentCommunication}
+          onBeforeYouDig={openBeforeYouDig}
           onClose={onClearSelection}
           onSelectProject={selectProjectAndFit}
           onSelectCoordination={selectCoordinationAndFit}
@@ -711,6 +778,24 @@ export function MapEvidenceView({
         uoiAvailable={uoiCandidates.available}
         liveEvidence={tomTom.evidence}
         onRefreshLiveEvidence={tomTom.refresh}
+        impactZone={impactZone}
+        complaintCount={selectedRoadForDig ? complaintsByRoadId.get(selectedRoadForDig.road_id)?.length ?? null : null}
+        complaintsAvailable={complaintsAvailable}
+        publicCommunicationPriority={publicCommunicationPriority}
+      />
+      <ResidentCommunicationPanel
+        open={residentCommunicationOpen}
+        project={selectedProject}
+        operational={selectedProject ? projectsById.get(selectedProject.project_id) : undefined}
+        road={selectedProject ? roadLookup.get(selectedProject.road_id) : undefined}
+        decision={selectedProjectDecision}
+        impactZone={impactZone}
+        facilities={facilities}
+        onClose={() => setResidentCommunicationOpen(false)}
+        onShowImpactZone={() => {
+          changeTomTomLayers({ ...tomTomLayers, impactZone: true })
+          setResidentCommunicationOpen(false)
+        }}
       />
     </div>
   )

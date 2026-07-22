@@ -60,6 +60,10 @@ function Harness({
         uoiAvailable={withRoad && withEvidence}
         liveEvidence={{ status: 'idle', traffic: null, incidents: [], routes: [], error: null, refreshedAt: null }}
         onRefreshLiveEvidence={() => {}}
+        impactZone={null}
+        complaintCount={withRoad && withEvidence ? 1 : null}
+        complaintsAvailable={withEvidence}
+        publicCommunicationPriority={false}
       />
     </>
   )

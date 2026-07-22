@@ -31,6 +31,8 @@ import {
 import { TechnicalDetails } from '../ui/TechnicalDetails'
 import { LiveTrafficEvidence } from '../traffic/LiveTrafficEvidence'
 import type { TomTomEvidenceState } from '../../types/tomTom'
+import type { ProjectImpactZone } from '../../types/mapDecision'
+import { IMPACT_ZONE_DISCLOSURE_AR } from '../../lib/projectImpactZone'
 import type {
   FacilityGeoResponse,
   ProjectGeoResponse,
@@ -81,6 +83,10 @@ interface BeforeYouDigPanelProps {
   uoiAvailable: boolean
   liveEvidence: TomTomEvidenceState
   onRefreshLiveEvidence: () => void
+  impactZone: ProjectImpactZone | null
+  complaintCount: number | null
+  complaintsAvailable: boolean
+  publicCommunicationPriority: boolean
 }
 
 export function BeforeYouDigPanel({
@@ -98,6 +104,10 @@ export function BeforeYouDigPanel({
   uoiAvailable,
   liveEvidence,
   onRefreshLiveEvidence,
+  impactZone,
+  complaintCount,
+  complaintsAvailable,
+  publicCommunicationPriority,
 }: BeforeYouDigPanelProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
@@ -376,6 +386,19 @@ export function BeforeYouDigPanel({
                 </section>
               </div>
 
+              {impactZone ? (
+                <section className="rounded-xl border border-amber-400/30 bg-amber-950/15 p-4">
+                  <h3 className="text-sm font-bold text-[var(--urban-text)]">نطاق التأثر المحتمل</h3>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    <div><p className="text-xs text-[var(--urban-text-muted)]">تأثير مباشر</p><strong>{impactZone.directRadiusMeters} مترًا</strong></div>
+                    <div><p className="text-xs text-[var(--urban-text-muted)]">تأثير مرتفع</p><strong>{impactZone.highRadiusMeters} مترًا</strong></div>
+                    <div><p className="text-xs text-[var(--urban-text-muted)]">تأثير ممتد</p><strong>{impactZone.extendedRadiusMeters} مترًا</strong></div>
+                  </div>
+                  <p className="mt-3 text-xs leading-relaxed text-[var(--urban-text-muted)]">يشمل {impactZone.affectedDistrictIds.length} من الأحياء و{impactZone.affectedFacilityIds.length} من المرافق الحساسة و{impactZone.relatedProjectIds.length} من المشاريع المرتبطة.</p>
+                  <p className="mt-2 text-[11px] leading-relaxed text-[var(--urban-text-muted)]">{IMPACT_ZONE_DISCLOSURE_AR}</p>
+                </section>
+              ) : null}
+
               <section className="rounded-xl border border-[rgba(64,130,230,0.3)] bg-[rgba(8,21,43,0.62)] p-4">
                 <h3 className="text-sm font-bold text-[var(--urban-text)]">إجراءات المراجعة البلدية</h3>
                 {municipalActions.length > 0 ? (
@@ -391,6 +414,30 @@ export function BeforeYouDigPanel({
               </section>
 
               <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} />
+
+              <details className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+                <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">لماذا ظهرت هذه التوصية؟</summary>
+                <div className="mt-3 space-y-2 text-sm text-[var(--urban-text-muted)]">
+                  {readinessScore != null ? <p>طريق {readinessScore <= 59 ? 'منخفض الموثوقية' : 'مستقر نسبيًا'} <span className="urban-chip">نموذج راصد</span></p> : null}
+                  {highestProjectImpact ? <p>مشروع بأثر {projectImpactStatusAr(highestProjectImpact.impact.band)} <span className="urban-chip">نموذج راصد</span></p> : null}
+                  {relatedProjects.length > 0 ? <p>{relatedProjects.length} مشاريع مرتبطة بالطريق <span className="urban-chip">بيانات نموذجية</span></p> : null}
+                  {topOpportunity ? <p>فرصة تنسيق {coordinationLevelAr(topOpportunity.band)} <span className="urban-chip">نموذج راصد</span></p> : null}
+                  {liveEvidence.traffic ? <p>التأخير المروري الحالي دليل إضافي لا يغير درجة URI الأساسية <span className="urban-chip">بيانات TomTom الحية</span></p> : null}
+                  <p className="font-semibold text-[var(--urban-text)]">النتيجة: مراجعة بشرية من الجهة المختصة قبل التنفيذ.</p>
+                </div>
+              </details>
+
+              <details className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+                <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">المؤشرات المرتبطة بالتحدي</summary>
+                <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                  <div><dt className="text-[var(--urban-text-muted)]">المشاريع المتزامنة على المحور</dt><dd>{relatedProjects.length} · متاح ضمن بيانات النموذج</dd></div>
+                  <div><dt className="text-[var(--urban-text-muted)]">زمن الرحلة الحالي</dt><dd>{liveEvidence.traffic ? `${Math.round(liveEvidence.traffic.currentTravelTimeSeconds / 60)} دقيقة · متاح من TomTom` : 'غير متوفر لهذه الحالة'}</dd></div>
+                  <div><dt className="text-[var(--urban-text-muted)]">نسبة التأخير الحالية</dt><dd>{liveEvidence.traffic ? `${liveEvidence.traffic.delayPercent}% · متاح من TomTom` : 'غير متوفر لهذه الحالة'}</dd></div>
+                  <div><dt className="text-[var(--urban-text-muted)]">عدد البلاغات والشكاوى النموذجية المرتبطة</dt><dd>{complaintsAvailable && complaintCount != null ? `${complaintCount} · متاح ضمن بيانات النموذج` : 'غير متوفر لهذه الحالة'}</dd></div>
+                  <div><dt className="text-[var(--urban-text-muted)]">متوسط زمن الرحلة التاريخي</dt><dd>غير متصل بمصدر بيانات تاريخي حاليًا</dd></div>
+                  <div><dt className="text-[var(--urban-text-muted)]">التواصل المجتمعي</dt><dd>{publicCommunicationPriority ? 'يوصى بإشعار السكان · متاح ضمن بيانات النموذج' : 'لا تظهر أولوية مرتفعة لهذه الحالة'}</dd></div>
+                </dl>
+              </details>
 
               <p className="rounded-xl border border-cyan-400/25 bg-cyan-950/15 px-4 py-3 text-xs leading-relaxed text-[var(--urban-text-muted)]">
                 يعتمد تقييم راصد الأساسي على بيانات نموذجية، وتُعرض بيانات TomTom الحية بوصفها دليلًا مروريًا إضافيًا. القرار النهائي للجهة المختصة.

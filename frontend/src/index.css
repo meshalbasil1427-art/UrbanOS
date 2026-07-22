@@ -758,6 +758,47 @@ body {
   pointer-events: none;
 }
 
+.tomtom-map__coverage {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  bottom: 2.35rem;
+  z-index: 520;
+  max-width: min(25rem, calc(100% - 1.5rem));
+  border: 1px solid rgb(75 212 255 / 0.24);
+  border-radius: 0.55rem;
+  background: rgb(5 14 29 / 0.84);
+  padding: 0.35rem 0.65rem;
+  color: var(--urban-text-muted);
+  font-size: 0.68rem;
+  backdrop-filter: blur(8px);
+}
+
+.tomtom-layer-controls button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+.map-legend__swatch--impact-direct {
+  border-color: #ef4444;
+  background: rgb(239 68 68 / 0.34);
+}
+
+.map-legend__swatch--impact-extended {
+  border-color: #eab308;
+  background: repeating-linear-gradient(135deg, rgb(234 179 8 / 0.36) 0 3px, transparent 3px 6px);
+}
+
+.map-legend__swatch--traffic {
+  border-color: #22c55e;
+  background: linear-gradient(90deg, #22c55e 0 35%, #f59e0b 35% 70%, #ef4444 70%);
+}
+
+.map-legend__swatch--incident {
+  border-color: #fff;
+  background: #ef445e;
+  border-radius: 50%;
+}
+
 @media (max-width: 767px) {
   .tomtom-layer-controls {
     inset-block-start: 4.6rem;

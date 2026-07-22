@@ -9,6 +9,7 @@ import type {
 
 const REQUEST_TIMEOUT_MS = 10_000
 const CACHE_TTL_MS = 60_000
+const DIRECT_INCIDENT_DISTANCE_METERS = 350
 
 interface CacheEntry<T> {
   value: T
@@ -138,6 +139,31 @@ function collectIncidentCoordinates(value: unknown, output: GeoPoint[] = []): Ge
   return output
 }
 
+function distanceToSegmentMeters(point: GeoPoint, start: GeoPoint, end: GeoPoint): number {
+  const metersPerDegreeLat = 111_320
+  const metersPerDegreeLng = metersPerDegreeLat * Math.cos((point.lat * Math.PI) / 180)
+  const startX = (start.lng - point.lng) * metersPerDegreeLng
+  const startY = (start.lat - point.lat) * metersPerDegreeLat
+  const endX = (end.lng - point.lng) * metersPerDegreeLng
+  const endY = (end.lat - point.lat) * metersPerDegreeLat
+  const dx = endX - startX
+  const dy = endY - startY
+  const denominator = dx * dx + dy * dy
+  if (denominator === 0) return Math.hypot(startX, startY)
+  const ratio = Math.max(0, Math.min(1, -(startX * dx + startY * dy) / denominator))
+  return Math.hypot(startX + ratio * dx, startY + ratio * dy)
+}
+
+function distanceToRoadMeters(point: GeoPoint, road: RoadGeoResponse): number {
+  let closest = Number.POSITIVE_INFINITY
+  for (const path of roadGeometryPaths(road.geometry)) {
+    for (let index = 1; index < path.length; index += 1) {
+      closest = Math.min(closest, distanceToSegmentMeters(point, path[index - 1], path[index]))
+    }
+  }
+  return closest
+}
+
 export async function fetchNearbyIncidents(
   road: RoadGeoResponse,
 ): Promise<LiveTrafficIncident[]> {
@@ -150,14 +176,22 @@ export async function fetchNearbyIncidents(
         Attributes: 'incidents(type,geometry(type,coordinates),properties(iconCategory))',
       },
     })
-    return (payload.incidents ?? []).map((incident, index) => {
+    return (payload.incidents ?? []).flatMap((incident, index) => {
       const properties = (incident.properties ?? {}) as Record<string, unknown>
       const geometry = (incident.geometry ?? {}) as Record<string, unknown>
       const category = typeof properties.iconCategory === 'string'
         ? properties.iconCategory
         : typeof incident.type === 'string' ? incident.type : 'incident'
       const categoryAr = incidentCategoryAr(category)
-      return {
+      const coordinates = collectIncidentCoordinates(geometry.coordinates)
+      const distanceMeters = coordinates.length > 0
+        ? Math.min(...coordinates.map((point) => distanceToRoadMeters(point, road)))
+        : Number.POSITIVE_INFINITY
+      if (!Number.isFinite(distanceMeters) || distanceMeters > DIRECT_INCIDENT_DISTANCE_METERS) {
+        return []
+      }
+      const roundedDistance = Math.round(distanceMeters)
+      return [{
         id: typeof incident.id === 'string' ? incident.id : `${road.road_id}-${index}`,
         category,
         categoryAr,
@@ -168,9 +202,17 @@ export async function fetchNearbyIncidents(
         magnitude: typeof properties.magnitudeOfDelay === 'number'
           ? properties.magnitudeOfDelay
           : null,
-        coordinates: collectIncidentCoordinates(geometry.coordinates),
-      }
-    })
+        coordinates,
+        directRelevance: true,
+        relevanceReasonAr: roundedDistance <= 35
+          ? `${categoryAr} يتقاطع مع ممر الطريق المحدد.`
+          : `${categoryAr} على بعد ${roundedDistance} مترًا من ممر الطريق المحدد.`,
+        distanceMeters: roundedDistance,
+      }]
+    }).sort((a, b) =>
+      (a.distanceMeters ?? Number.POSITIVE_INFINITY) -
+      (b.distanceMeters ?? Number.POSITIVE_INFINITY),
+    )
   })
 }
 

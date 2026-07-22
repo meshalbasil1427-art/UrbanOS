@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Circle,
   CircleMarker,
   MapContainer,
   Polygon,
@@ -7,6 +8,7 @@ import {
   TileLayer,
   Tooltip,
   useMap,
+  useMapEvents,
 } from 'react-leaflet'
 import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -33,6 +35,7 @@ import type {
 import type { AlternativeRoute, LiveTrafficIncident } from '../../types/tomTom'
 import type { CoordinationMapContext } from './MapView'
 import { TomTomLayerControls } from './TomTomLayerControls'
+import type { MunicipalMapMode, ProjectImpactZone, TomTomVisualLayerState } from '../../types/mapDecision'
 
 const RIYADH_CENTER: LatLngExpression = [24.7136, 46.6753]
 
@@ -51,14 +54,23 @@ interface TomTomMapProps {
   relatedFacilities: FacilityGeoResponse[]
   routes: AlternativeRoute[]
   incidents: LiveTrafficIncident[]
+  mode: MunicipalMapMode
+  impactZone: ProjectImpactZone | null
+  tomTomLayers: TomTomVisualLayerState
   cameraToken: string
   overviewToken: string
   onFatalError: () => void
   onVisibilityChange: (visibility: LayerVisibility) => void
+  onTomTomLayersChange: (layers: TomTomVisualLayerState) => void
   onRoadSelect: (road: RoadGeoResponse) => void
   onProjectSelect: (project: ProjectGeoResponse) => void
   onFacilitySelect: (facility: FacilityGeoResponse) => void
   onDistrictSelect: (district: DistrictGeoResponse) => void
+}
+
+function MapZoomObserver({ onZoom }: { onZoom: (zoom: number) => void }) {
+  const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) })
+  return null
 }
 
 function roadPoints(road: RoadGeoResponse): LatLngExpression[] {
@@ -102,29 +114,63 @@ function TomTomCamera({ selection, focusRoadId, coordinationContext, roads, proj
 }
 
 export function TomTomMap(props: TomTomMapProps) {
-  const [trafficVisible, setTrafficVisible] = useState(() => sessionStorage.getItem('rased:tomtom-traffic') !== 'off')
-  const [incidentsVisible, setIncidentsVisible] = useState(false)
-  const [coordinationVisible, setCoordinationVisible] = useState(true)
-  const [priorityRoadsOnly, setPriorityRoadsOnly] = useState(false)
   const [trafficError, setTrafficError] = useState(false)
   const [arabicViewAvailable, setArabicViewAvailable] = useState(true)
+  const [zoom, setZoom] = useState(11)
   const baseErrors = useRef(0)
   const selectedRoadId = props.selection?.type === 'road' ? props.selection.road.road_id : null
   const selectedProjectId = props.selection?.type === 'project' ? props.selection.project.project_id : null
   const selectedFacilityId = props.selection?.type === 'facility' ? props.selection.facility.facility_id : null
   const coordinationIds = useMemo(() => new Set(props.coordinationContext?.projects.map((project) => project.project_id) ?? []), [props.coordinationContext])
-
-  const toggleTraffic = () => {
-    setTrafficVisible((current) => {
-      sessionStorage.setItem('rased:tomtom-traffic', current ? 'off' : 'on')
-      return !current
-    })
+  const roadById = useMemo(
+    () => new Map(props.roads.map((road) => [road.road_id, road])),
+    [props.roads],
+  )
+  const priorityProjectIds = useMemo(
+    () => new Set(props.projects.filter((project) =>
+      ['High', 'Severe', 'Critical'].includes(props.uiiByProjectId.get(project.project_id)?.band ?? ''),
+    ).map((project) => project.project_id)),
+    [props.projects, props.uiiByProjectId],
+  )
+  const visibleRoads = useMemo(() => props.roads.filter((road) =>
+    props.tomTomLayers.allRoads ||
+    road.road_id === props.focusRoadId ||
+    isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band) ||
+    props.coordinationContext?.projects.some((project) => project.road_id === road.road_id),
+  ), [props.roads, props.tomTomLayers.allRoads, props.focusRoadId, props.uriByRoadId, props.coordinationContext])
+  const visibleFacilities = useMemo(() => {
+    if (props.mode === 'overview') return props.tomTomLayers.facilities ? props.facilities : []
+    const related = new Set(props.relatedFacilities.map((facility) => facility.facility_id))
+    return props.facilities.filter((facility) => props.tomTomLayers.facilities || related.has(facility.facility_id))
+  }, [props.mode, props.tomTomLayers.facilities, props.facilities, props.relatedFacilities])
+  const projectClusters = useMemo(() => {
+    const groups = new Map<string, ProjectGeoResponse[]>()
+    for (const project of props.projects) {
+      if (priorityProjectIds.has(project.project_id) || coordinationIds.has(project.project_id) || project.project_id === selectedProjectId) continue
+      const district = roadById.get(project.road_id)?.district ?? 'غير محدد'
+      const group = groups.get(district) ?? []
+      group.push(project)
+      groups.set(district, group)
+    }
+    return [...groups.entries()].map(([district, projects]) => ({
+      district,
+      projects,
+      center: {
+        lat: projects.reduce((sum, project) => sum + project.location.lat, 0) / projects.length,
+        lng: projects.reduce((sum, project) => sum + project.location.lng, 0) / projects.length,
+      },
+      priorityCount: projects.filter((project) => priorityProjectIds.has(project.project_id)).length,
+    }))
+  }, [props.projects, priorityProjectIds, coordinationIds, selectedProjectId, roadById])
+  const showIndividualOrdinaryProjects = zoom >= 14 || props.tomTomLayers.allProjects
+  const toggleTomTomLayer = (key: keyof TomTomVisualLayerState) => {
+    props.onTomTomLayersChange({ ...props.tomTomLayers, [key]: !props.tomTomLayers[key] })
   }
-  const toggleVisibility = (key: keyof LayerVisibility) => props.onVisibilityChange({ ...props.visibility, [key]: !props.visibility[key] })
 
   return (
     <div className="relative h-full w-full tomtom-map" dir="rtl">
       <MapContainer center={RIYADH_CENTER} zoom={11} zoomControl className="h-full w-full" preferCanvas>
+        <MapZoomObserver onZoom={setZoom} />
         <TileLayer
           key={arabicViewAvailable ? 'tomtom-arabic-view' : 'tomtom-default-view'}
           url={tomTomBaseTileUrl(arabicViewAvailable)}
@@ -142,14 +188,14 @@ export function TomTomMap(props: TomTomMapProps) {
             tileload: () => { baseErrors.current = 0 },
           }}
         />
-        {trafficVisible ? <TileLayer url={tomTomFlowTileUrl()} opacity={0.72} zIndex={250} eventHandlers={{ tileerror: () => setTrafficError(true), tileload: () => setTrafficError(false) }} /> : null}
-        {incidentsVisible ? <TileLayer url={tomTomIncidentTileUrl()} opacity={0.82} zIndex={260} /> : null}
+        {props.tomTomLayers.traffic ? <TileLayer url={tomTomFlowTileUrl()} opacity={0.58} zIndex={250} eventHandlers={{ tileerror: () => setTrafficError(true), tileload: () => setTrafficError(false) }} /> : null}
+        {props.tomTomLayers.incidents ? <TileLayer url={tomTomIncidentTileUrl()} opacity={0.72} zIndex={260} /> : null}
 
         {props.visibility.districts ? props.districts.map((district) => districtGeometryPaths(district.geometry).map((polygon, index) => (
           <Polygon key={`${district.district_name}-${index}`} positions={polygon[0].map((point) => [point.lat, point.lng])} pathOptions={{ color: '#526b91', weight: 1, fillColor: '#18325a', fillOpacity: 0.08 }} eventHandlers={{ click: () => props.onDistrictSelect(district) }} />
         ))) : null}
 
-        {props.visibility.roads ? props.roads.filter((road) => !priorityRoadsOnly || road.road_id === props.focusRoadId || isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band)).map((road) => {
+        {props.visibility.roads ? visibleRoads.map((road) => {
           const selected = road.road_id === (props.focusRoadId ?? selectedRoadId)
           const priority = isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band)
           return <Polyline key={road.road_id} positions={roadPoints(road)} pathOptions={{ color: selected ? '#ffffff' : priority ? '#ff775c' : '#4bd4ff', weight: selected ? 9 : priority ? 6 : 3, opacity: selected ? 1 : priority ? 0.9 : 0.5 }} eventHandlers={{ click: () => props.onRoadSelect(road) }}><Tooltip direction="top" sticky>{roadNameLabelAr(road.road_name)}</Tooltip></Polyline>
@@ -157,31 +203,41 @@ export function TomTomMap(props: TomTomMapProps) {
 
         {props.routes.map((route, index) => <Polyline key={route.id} positions={route.geometry.map((point) => [point.lat, point.lng])} pathOptions={{ color: tomTomRouteColor(index), weight: index === 0 ? 6 : 4, opacity: 0.9, dashArray: tomTomRouteDash(index) }}><Tooltip direction="top">المسار {index + 1} · {Math.round(route.travelTimeSeconds / 60)} دقيقة</Tooltip></Polyline>)}
 
-        {props.visibility.projects ? props.projects.map((project) => {
+        {props.impactZone && props.tomTomLayers.impactZone ? <>
+          <Circle center={[props.impactZone.center.lat, props.impactZone.center.lng]} radius={props.impactZone.extendedRadiusMeters} pathOptions={{ color: '#eab308', weight: 1.5, fillColor: '#eab308', fillOpacity: 0.06, dashArray: '7 7' }}><Tooltip>تأثير ممتد · {props.impactZone.extendedRadiusMeters} م</Tooltip></Circle>
+          <Circle center={[props.impactZone.center.lat, props.impactZone.center.lng]} radius={props.impactZone.highRadiusMeters} pathOptions={{ color: '#f59e0b', weight: 1.5, fillColor: '#f59e0b', fillOpacity: 0.1, dashArray: '4 5' }}><Tooltip>تأثير مرتفع · {props.impactZone.highRadiusMeters} م</Tooltip></Circle>
+          <Circle center={[props.impactZone.center.lat, props.impactZone.center.lng]} radius={props.impactZone.directRadiusMeters} pathOptions={{ color: '#ef4444', weight: 2, fillColor: '#ef4444', fillOpacity: 0.16 }}><Tooltip>تأثير مباشر · {props.impactZone.directRadiusMeters} م</Tooltip></Circle>
+          {props.impactZone.corridorBufferMeters && props.focusRoadId ? visibleRoads.filter((road) => road.road_id === props.focusRoadId).map((road) => <Polyline key={`impact-${road.road_id}`} positions={roadPoints(road)} pathOptions={{ color: '#f59e0b', weight: Math.min(18, Math.max(8, props.impactZone!.corridorBufferMeters! / 8)), opacity: 0.22 }} />) : null}
+        </> : null}
+
+        {props.visibility.projects ? props.projects.filter((project) =>
+          showIndividualOrdinaryProjects ||
+          priorityProjectIds.has(project.project_id) ||
+          coordinationIds.has(project.project_id) ||
+          project.project_id === selectedProjectId ||
+          (props.mode !== 'overview' && props.relatedProjects.some((related) => related.project_id === project.project_id)),
+        ).map((project) => {
           const selected = selectedProjectId === project.project_id || coordinationIds.has(project.project_id)
           const severe = ['High', 'Severe', 'Critical'].includes(props.uiiByProjectId.get(project.project_id)?.band ?? '')
           return <CircleMarker key={project.project_id} center={[project.location.lat, project.location.lng]} radius={selected ? 11 : severe ? 9 : 7} pathOptions={{ color: selected ? '#ffffff' : '#ffb454', fillColor: severe ? '#ff5f5f' : '#ffb454', fillOpacity: selected ? 1 : 0.85, weight: selected ? 4 : 2 }} eventHandlers={{ click: () => props.onProjectSelect(project) }}><Tooltip direction="top">{projectTypeLabelAr(project.project_type)}</Tooltip></CircleMarker>
         }) : null}
-        {props.visibility.facilities ? props.facilities.map((facility) => <CircleMarker key={facility.facility_id} center={[facility.location.lat, facility.location.lng]} radius={selectedFacilityId === facility.facility_id ? 9 : 6} pathOptions={{ color: '#dff7ff', fillColor: '#4bd4ff', fillOpacity: 0.9, weight: selectedFacilityId === facility.facility_id ? 4 : 2 }} eventHandlers={{ click: () => props.onFacilitySelect(facility) }}><Tooltip direction="top">{facility.facility_name ?? 'مرفق بلدي'}</Tooltip></CircleMarker>) : null}
-        {coordinationVisible && props.coordinationContext ? <Polyline positions={props.coordinationContext.projects.map((project) => [project.location.lat, project.location.lng])} pathOptions={{ color: '#bf7bff', weight: 5, dashArray: '10 8' }} /> : null}
-        {incidentsVisible ? props.incidents.flatMap((incident) => incident.coordinates.slice(0, 1).map((point, index) => <CircleMarker key={`${incident.id}-${index}`} center={[point.lat, point.lng]} radius={8} pathOptions={{ color: '#fff', fillColor: '#ff4d62', fillOpacity: 1, weight: 2 }}><Tooltip>{incident.categoryAr}</Tooltip></CircleMarker>)) : null}
+        {props.visibility.projects && !showIndividualOrdinaryProjects ? projectClusters.map((cluster) => <CircleMarker key={cluster.district} center={[cluster.center.lat, cluster.center.lng]} radius={Math.min(22, 11 + cluster.projects.length)} pathOptions={{ color: '#4bd4ff', fillColor: '#10294d', fillOpacity: 0.96, weight: 3 }} eventHandlers={{ click: (event) => {
+          event.target._map.flyTo([cluster.center.lat, cluster.center.lng], 13, { duration: 0.4 })
+          const district = props.districts.find((item) => item.district_name === cluster.district)
+          if (district) props.onDistrictSelect(district)
+        } }}><Tooltip direction="top"><strong>{cluster.district}</strong><br />{cluster.projects.length} مشاريع<br />فتح ملخص الحي</Tooltip></CircleMarker>) : null}
+        {props.visibility.facilities ? visibleFacilities.map((facility) => <CircleMarker key={facility.facility_id} center={[facility.location.lat, facility.location.lng]} radius={selectedFacilityId === facility.facility_id ? 9 : 6} pathOptions={{ color: '#dff7ff', fillColor: '#4bd4ff', fillOpacity: 0.9, weight: selectedFacilityId === facility.facility_id ? 4 : 2 }} eventHandlers={{ click: () => props.onFacilitySelect(facility) }}><Tooltip direction="top">{facility.facility_name ?? 'مرفق بلدي'}</Tooltip></CircleMarker>) : null}
+        {props.tomTomLayers.coordination && props.coordinationContext ? <Polyline positions={props.coordinationContext.projects.map((project) => [project.location.lat, project.location.lng])} pathOptions={{ color: '#bf7bff', weight: 5, dashArray: '10 8' }} /> : null}
+        {props.tomTomLayers.incidents ? props.incidents.slice(0, 3).flatMap((incident) => incident.coordinates.slice(0, 1).map((point, index) => <CircleMarker key={`${incident.id}-${index}`} center={[point.lat, point.lng]} radius={8} pathOptions={{ color: '#fff', fillColor: '#ff4d62', fillOpacity: 1, weight: 2 }}><Tooltip>{incident.relevanceReasonAr}</Tooltip></CircleMarker>)) : null}
         <TomTomCamera {...props} />
       </MapContainer>
       <TomTomLayerControls
-        trafficVisible={trafficVisible}
-        incidentsVisible={incidentsVisible}
-        projectsVisible={props.visibility.projects}
-        priorityRoadsOnly={priorityRoadsOnly}
-        facilitiesVisible={props.visibility.facilities}
-        coordinationVisible={coordinationVisible}
+        layers={props.tomTomLayers}
         trafficError={trafficError}
-        onTrafficToggle={toggleTraffic}
-        onIncidentsToggle={() => setIncidentsVisible((value) => !value)}
-        onProjectsToggle={() => toggleVisibility('projects')}
-        onPriorityRoadsToggle={() => setPriorityRoadsOnly((value) => !value)}
-        onFacilitiesToggle={() => toggleVisibility('facilities')}
-        onCoordinationToggle={() => setCoordinationVisible((value) => !value)}
+        impactZoneAvailable={props.impactZone != null}
+        onToggle={toggleTomTomLayer}
       />
+      <p className="tomtom-map__coverage">نطاق راصد التجريبي الموسع · محاور وأحياء مختارة</p>
       <p className="tomtom-map__disclosure">خرائط وبيانات حركة © TomTom · هندسة راصد نموذجية لأغراض العرض</p>
       {!arabicViewAvailable ? <p className="tomtom-map__view-note">المنظور العربي غير متاح على الاشتراك الحالي؛ الخريطة الأساسية مستمرة.</p> : null}
     </div>
