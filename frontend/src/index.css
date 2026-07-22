@@ -654,6 +654,64 @@ body {
   font-family: inherit;
 }
 
+/**
+ * Schematic operations map — resilient fallback rendered when no Google Maps
+ * key/mapId is configured. Draws the real backend geometry as an SVG so the
+ * command workspace stays interactive and on-brand without external tiles.
+ */
+.schematic-map {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      120% 90% at 50% 0%,
+      rgba(20, 42, 78, 0.9) 0%,
+      var(--rased-bg-canvas) 70%
+    );
+}
+
+.schematic-map__svg {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+
+.schematic-map__badge {
+  position: absolute;
+  bottom: 0.75rem;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  z-index: 5;
+  border: 1px solid var(--rased-border-default);
+  border-radius: var(--rased-radius-pill);
+  background: var(--rased-map-control-bg);
+  backdrop-filter: blur(8px);
+  padding: 0.25rem 0.7rem;
+  font-size: var(--rased-text-caption-size);
+  font-weight: 700;
+  color: var(--rased-text-muted);
+  white-space: nowrap;
+}
+
+.schematic-map__tooltip {
+  pointer-events: none;
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  bottom: 2.6rem;
+  z-index: 6;
+  max-width: 20rem;
+  border: 1px solid rgba(64, 130, 230, 0.35);
+  border-radius: 0.75rem;
+  background: rgba(8, 21, 43, 0.94);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #f4f8ff;
+  box-shadow: var(--rased-elevation-2);
+}
+
 .map-container .gm-style-cc,
 .map-container .gmnoprint,
 .map-container a[href^='https://maps.google.com'] {

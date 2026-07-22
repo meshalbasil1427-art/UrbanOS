@@ -7,6 +7,8 @@ import { DistrictLayer } from './DistrictLayer'
 import { FacilityLayer } from './FacilityLayer'
 import { ProjectLayer } from './ProjectLayer'
 import { RoadLayer } from './RoadLayer'
+import { SchematicMap } from './SchematicMap'
+import { isGoogleMapsConfigured } from '../../lib/googleMapsConfig'
 import { roadNameLabelAr } from '../../lib/displayLabels'
 import { roadTooltipAr } from '../../lib/mapCopy'
 import type { LayerVisibility } from '../ui/LayerToggle'
@@ -92,6 +94,31 @@ export function MapView({
       uri?.final_score,
     )
   })()
+
+  /* No Google Maps key/mapId configured — fall back to the schematic map so
+   * the map-centric decision journey stays fully usable, rendering the same
+   * real geometry with matching selection semantics. */
+  if (!isGoogleMapsConfigured()) {
+    return (
+      <SchematicMap
+        roads={roads}
+        projects={projects}
+        facilities={facilities}
+        districts={districts}
+        uriByRoadId={uriByRoadId}
+        uiiByProjectId={uiiByProjectId}
+        visibility={visibility}
+        selection={selection}
+        focusRoadId={focusRoadId}
+        relatedProjects={relatedProjects}
+        relatedFacilities={relatedFacilities}
+        onRoadSelect={onRoadSelect}
+        onProjectSelect={onProjectSelect}
+        onFacilitySelect={onFacilitySelect}
+        onDistrictSelect={onDistrictSelect}
+      />
+    )
+  }
 
   return (
     <GoogleMapsProvider>

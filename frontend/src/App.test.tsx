@@ -41,7 +41,9 @@ describe('Arabic-first application shell', () => {
     installApiMock()
     const { container } = render(<App />)
 
-    expect(await screen.findByText('إعدادات خرائط Google غير مكتملة')).toBeVisible()
+    // With no Google Maps key configured, the resilient schematic map renders
+    // the real geometry instead of an empty configuration state.
+    expect(await screen.findByText('عرض تخطيطي')).toBeVisible()
     const root = container.querySelector('.urban-app')
     expect(root).toHaveAttribute('lang', 'ar')
     expect(root).toHaveAttribute('dir', 'rtl')
@@ -75,7 +77,7 @@ describe('Arabic-first application shell', () => {
     })
     render(<App />)
 
-    expect(await screen.findByText('إعدادات خرائط Google غير مكتملة')).toBeVisible()
+    expect(await screen.findByText('عرض تخطيطي')).toBeVisible()
     expect(await screen.findByText('متصلة جزئيًا')).toBeInTheDocument()
     expect(screen.queryByText('متصلة', { exact: true })).not.toBeInTheDocument()
   })
@@ -115,7 +117,13 @@ describe('Arabic-first application shell', () => {
     })
     render(<App />)
 
-    expect(await screen.findByText('إعدادات خرائط Google غير مكتملة')).toBeVisible()
+    // Empty spatial datasets: the schematic map has nothing to project, so it
+    // shows its no-data state rather than a broken canvas.
+    expect(
+      await screen.findByText(
+        'لا توجد بيانات مكانية لعرضها في العرض التخطيطي.',
+      ),
+    ).toBeVisible()
     await waitFor(() => expect(screen.getByText('متصلة')).toBeInTheDocument())
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -190,7 +198,7 @@ describe('canonical cockpit routing', () => {
     renderAt(
       '/cockpit?layers=roads,projects&status=planned&tab=methodology',
     )
-    await screen.findByText('إعدادات خرائط Google غير مكتملة')
+    await screen.findByText('عرض تخطيطي')
 
     await user.click(screen.getByRole('button', { name: 'فتح' }))
     const results = screen.getByLabelText('نتائج الكيانات')
@@ -231,7 +239,7 @@ describe('canonical cockpit routing', () => {
   it('restores road and project cases through Back and Forward', async () => {
     const user = userEvent.setup()
     renderAt('/cockpit')
-    await screen.findByText('إعدادات خرائط Google غير مكتملة')
+    await screen.findByText('عرض تخطيطي')
     await user.click(screen.getByRole('button', { name: 'فتح' }))
     const results = screen.getByLabelText('نتائج الكيانات')
 
