@@ -773,6 +773,27 @@ body {
   backdrop-filter: blur(8px);
 }
 
+.extended-profile-badge {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 5.25rem;
+  z-index: 31;
+  display: grid;
+  max-width: 24rem;
+  gap: 0.2rem;
+  border-inline-start: 3px solid var(--urban-cyan);
+  background: rgb(5 14 29 / 0.88);
+  padding: 0.55rem 0.75rem;
+  color: var(--urban-text);
+  font-size: 0.7rem;
+  backdrop-filter: blur(10px);
+}
+
+.extended-profile-badge span {
+  color: var(--urban-text-muted);
+  line-height: 1.5;
+}
+
 .tomtom-layer-controls button:disabled {
   cursor: not-allowed;
   opacity: 0.42;

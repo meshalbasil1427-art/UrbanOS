@@ -1,7 +1,7 @@
 from datetime import date
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_DEV_ORIGINS = (
@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     # Comma-separated production frontend origins, e.g. https://YOUR-FRONTEND.vercel.app
     RASED_ALLOWED_ORIGINS: str = ""
+    RASED_DATA_PROFILE: str = "baseline"
     # Package-local data directory (backend/app/data) — not CWD-relative.
     DATA_DIR: Path = Field(
         default_factory=lambda: Path(__file__).resolve().parents[1] / "data"
@@ -46,6 +47,24 @@ class Settings(BaseSettings):
 
     # Prototype scoring clock — not live wall-clock time.
     model_reference_date: date = date(2025, 6, 15)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _select_data_profile(cls, values: object) -> object:
+        if not isinstance(values, dict) or values.get("DATA_DIR") not in (None, ""):
+            return values
+        profile = str(values.get("RASED_DATA_PROFILE", "baseline"))
+        if profile not in {"baseline", "extended_demo"}:
+            raise ValueError("RASED_DATA_PROFILE must be 'baseline' or 'extended_demo'")
+        if profile == "extended_demo":
+            return {
+                **values,
+                "DATA_DIR": Path(__file__).resolve().parents[1]
+                / "data"
+                / "profiles"
+                / "extended_demo",
+            }
+        return values
 
     @field_validator("DATA_DIR", mode="before")
     @classmethod

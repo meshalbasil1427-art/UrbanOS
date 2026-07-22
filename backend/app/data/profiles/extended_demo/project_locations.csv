@@ -1,0 +1,56 @@
+project_id,road_id,lat,lng,source_type,accuracy_level,geometry_source_note
+P001,R001,24.849514,46.668115,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P002,R001,24.842978,46.652975,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P003,R001,24.849007,46.667495,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P004,R002,24.791996,46.648980,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P005,R002,24.800175,46.652807,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P006,R002,24.791430,46.648545,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P007,R003,24.859860,46.644810,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P008,R003,24.881679,46.634054,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P009,R003,24.903426,46.623125,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P010,R004,24.780338,46.647969,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P011,R004,24.785159,46.658090,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P012,R004,24.789632,46.668316,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P013,R005,24.766769,46.648049,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P014,R005,24.763545,46.649868,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P015,R005,24.771677,46.645929,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P016,R006,24.748146,46.584632,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P017,R006,24.760454,46.579368,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P018,R007,24.784540,46.635211,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P019,R007,24.772694,46.641331,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P020,R008,24.798338,46.641248,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P021,R008,24.793775,46.630758,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P022,R008,24.797760,46.640775,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P023,R009,24.748202,46.617332,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P024,R009,24.759764,46.644508,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P025,R010,24.780385,46.663001,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P026,R010,24.775062,46.665846,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P027,R011,24.819878,46.645416,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P028,R011,24.821411,46.649015,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P029,R012,24.758027,46.605716,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P030,R012,24.750866,46.614188,derived_prototype,approximate,Derived prototype position from associated OSM-aligned road geometry; not an official project coordinate.
+P031,R013,24.8868,46.63324,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P032,R014,24.8988,46.64324,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P033,R015,24.8118,46.74824,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P034,R016,24.8238,46.75824,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P035,R017,24.7868,46.68324,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P036,R018,24.7988,46.69324,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P037,R019,24.7468,46.69824,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P038,R020,24.7588,46.70824,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P039,R013,24.889,46.635,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P040,R014,24.901,46.645,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P041,R015,24.814,46.75,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P042,R016,24.826,46.76,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P043,R017,24.789,46.685,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P044,R018,24.801,46.695,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P045,R019,24.749,46.7,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P046,R020,24.761,46.71,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P047,R013,24.8912,46.63676,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P048,R014,24.9032,46.64676,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P049,R015,24.8162,46.75176,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P050,R016,24.8282,46.76176,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P051,R017,24.7912,46.68676,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P052,R018,24.8032,46.69676,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P053,R019,24.7512,46.70176,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P054,R020,24.7632,46.71176,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.
+P055,R013,24.8934,46.63852,derived_prototype,approximate,Deterministic extended-demo project location; not an official project coordinate.

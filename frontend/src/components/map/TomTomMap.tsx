@@ -36,6 +36,7 @@ import type { AlternativeRoute, LiveTrafficIncident } from '../../types/tomTom'
 import type { CoordinationMapContext } from './MapView'
 import { TomTomLayerControls } from './TomTomLayerControls'
 import type { MunicipalMapMode, ProjectImpactZone, TomTomVisualLayerState } from '../../types/mapDecision'
+import { rasedCoverageLabelAr } from '../../lib/dataProfile'
 
 const RIYADH_CENTER: LatLngExpression = [24.7136, 46.6753]
 
@@ -237,7 +238,7 @@ export function TomTomMap(props: TomTomMapProps) {
         impactZoneAvailable={props.impactZone != null}
         onToggle={toggleTomTomLayer}
       />
-      <p className="tomtom-map__coverage">نطاق راصد التجريبي الموسع · محاور وأحياء مختارة</p>
+      <p className="tomtom-map__coverage">{rasedCoverageLabelAr}</p>
       <p className="tomtom-map__disclosure">خرائط وبيانات حركة © TomTom · هندسة راصد نموذجية لأغراض العرض</p>
       {!arabicViewAvailable ? <p className="tomtom-map__view-note">المنظور العربي غير متاح على الاشتراك الحالي؛ الخريطة الأساسية مستمرة.</p> : null}
     </div>

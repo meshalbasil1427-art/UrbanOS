@@ -97,6 +97,18 @@ cd frontend && npm install && npm run dev
 - Local dev proxies `/api` and `/health` to `http://localhost:8000`.
 - `frontend/.env.local` currently points `VITE_API_BASE_URL` at the deployed backend (`https://rased-backend-lovat.vercel.app`), so the frontend works even without a local backend. Empty it to use the local proxy.
 
+### Prompt 2 extended-demo profile
+
+The baseline remains the default. To run the deterministic extended profile (seed `20260723`), set `RASED_DATA_PROFILE=extended_demo` for the backend and `VITE_RASED_DATA_PROFILE=extended_demo` for the frontend before starting both services. Regenerate the checked-in profile only when its source definition changes:
+
+```powershell
+backend\.venv\Scripts\python.exe backend\scripts\generate_extended_demo.py
+$env:RASED_DATA_PROFILE='extended_demo'
+$env:VITE_RASED_DATA_PROFILE='extended_demo'
+```
+
+Extended-demo project, facility, complaint, and added geographic records are model data for proof of concept. TomTom remains the separate live traffic source.
+
 ## Recommended 3–5 minute demo (real IDs)
 1. **Open the map** (front door). KPI strip: 12 roads, 30 projects, 5 priority roads, 13 strong coordination opportunities. Fragile roads glow amber → "these need review before excavation."
 2. **Select road `R003` — طريق أبي بكر الصديق** (حي الصحافة) from the list or map. Drawer shows موثوقية الطريق **55/100 → تحتاج مراجعة**, proposed municipal action, reasoning, and 3 projects on the road (تحسين تقاطعات / إصلاح خط رئيسي / ترقية الإنارة).

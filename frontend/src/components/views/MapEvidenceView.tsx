@@ -20,6 +20,7 @@ import { isPriorityUriBand } from '../../lib/mapStyles'
 import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
 import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
 import { calculateProjectImpactZone } from '../../lib/projectImpactZone'
+import { isExtendedDemoProfile } from '../../lib/dataProfile'
 import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
@@ -669,6 +670,12 @@ export function MapEvidenceView({
           <p className="kpi-card__label">طرق ذات أولوية</p>
         </button>
       </div>
+      {isExtendedDemoProfile ? (
+        <aside className="extended-profile-badge" aria-label="إفصاح نطاق البيانات">
+          <strong>نطاق تجريبي موسع</strong>
+          <span>بيانات المشاريع والمرافق نموذجية لإثبات المفهوم، بينما بيانات الحركة الحية مقدمة من TomTom.</span>
+        </aside>
+      ) : null}
 
       <section className="command-map-stage" ref={mapStageRef}>
         {spatialLoading ? (
