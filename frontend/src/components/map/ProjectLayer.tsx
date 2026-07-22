@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import { AdvancedMarker } from '@vis.gl/react-google-maps'
 
 import {
@@ -60,8 +59,11 @@ export function ProjectLayer({
               type="button"
               aria-label={title}
               className={`map-gmarker map-gmarker--project ${isSelected ? 'is-selected' : ''} ${isDimmed ? 'is-dimmed' : ''} ${severe ? 'is-severe' : ''}`}
-              style={{} as CSSProperties}
-            />
+            >
+              {(isSelected || (dimUnrelated && isEmphasized)) ? (
+                <span className="map-gmarker__label">{projectTypeLabelAr(project.project_type)}</span>
+              ) : null}
+            </button>
           </AdvancedMarker>
         )
       })}

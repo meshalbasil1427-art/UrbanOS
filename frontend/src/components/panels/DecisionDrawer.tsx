@@ -78,6 +78,7 @@ interface DecisionDrawerProps {
   onBeforeYouDig: () => void
   onClose: () => void
   onSelectProject: (project: ProjectGeoResponse) => void
+  onSelectCoordination: (pair: UOIPairResult) => void
 }
 
 function ReasonList({
@@ -153,10 +154,12 @@ function OpportunityCard({
   pair,
   projectsById,
   geoProjects,
+  onSelect,
 }: {
   pair: UOIPairResult
   projectsById: Map<string, ProjectResponse>
   geoProjects: ProjectGeoResponse[]
+  onSelect: (pair: UOIPairResult) => void
 }) {
   const lookup = new Map<string, { project_type?: string | null }>()
   for (const project of geoProjects) {
@@ -169,7 +172,7 @@ function OpportunityCard({
   const nameB = resolveProjectDisplayName(pair.project_id_b, lookup)
 
   return (
-    <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+    <button type="button" onClick={() => onSelect(pair)} className="w-full rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3 text-start transition-colors hover:border-[rgba(75,212,255,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]" aria-label={`عرض فرصة التنسيق بين ${nameA} و${nameB} على الخريطة`}>
       <p className="text-sm font-bold text-[var(--urban-text)]">
         {coordinationOpportunityTitleAr(nameA, nameB)}
       </p>
@@ -179,7 +182,8 @@ function OpportunityCard({
       <p className="mt-1.5 text-xs text-[var(--urban-text-muted)]">
         {COORDINATION_REASON_SHORT_AR}
       </p>
-    </div>
+      <span className="mt-2 inline-block text-xs font-bold text-[var(--urban-cyan)]">عرض فرصة التنسيق على الخريطة</span>
+    </button>
   )
 }
 
@@ -203,6 +207,7 @@ export function DecisionDrawer({
   onBeforeYouDig,
   onClose,
   onSelectProject,
+  onSelectCoordination,
 }: DecisionDrawerProps) {
   const onCloseRef = useRef(onClose)
 
@@ -261,6 +266,7 @@ export function DecisionDrawer({
             relatedFacilities={relatedFacilities}
             relatedProjects={relatedProjects}
             projectsById={projectsById}
+            onSelectCoordination={onSelectCoordination}
           />
         ) : null}
 
@@ -278,6 +284,7 @@ export function DecisionDrawer({
             projectsById={projectsById}
             onSelectProject={onSelectProject}
             onBeforeYouDig={onBeforeYouDig}
+            onSelectCoordination={onSelectCoordination}
           />
         ) : null}
 
@@ -319,6 +326,7 @@ function ProjectBody({
   relatedFacilities,
   relatedProjects,
   projectsById,
+  onSelectCoordination,
 }: {
   project: ProjectGeoResponse
   uii?: UIIResult
@@ -333,6 +341,7 @@ function ProjectBody({
   relatedFacilities: FacilityGeoResponse[]
   relatedProjects: ProjectGeoResponse[]
   projectsById: Map<string, ProjectResponse>
+  onSelectCoordination: (pair: UOIPairResult) => void
 }) {
   const schedule = formatProjectScheduleAr(
     operational?.planned_start,
@@ -410,6 +419,7 @@ function ProjectBody({
             pair={topOpportunity}
             projectsById={projectsById}
             geoProjects={relatedProjects}
+            onSelect={onSelectCoordination}
           />
         ) : (
           <p className="text-sm text-[var(--urban-text-muted)]">
@@ -484,6 +494,7 @@ function RoadBody({
   projectsById,
   onSelectProject,
   onBeforeYouDig,
+  onSelectCoordination,
 }: {
   road: RoadGeoResponse
   uri?: URIResult
@@ -497,6 +508,7 @@ function RoadBody({
   projectsById: Map<string, ProjectResponse>
   onSelectProject: (project: ProjectGeoResponse) => void
   onBeforeYouDig: () => void
+  onSelectCoordination: (pair: UOIPairResult) => void
 }) {
   return (
     <>
@@ -597,6 +609,7 @@ function RoadBody({
                 pair={pair}
                 projectsById={projectsById}
                 geoProjects={relatedProjects}
+                onSelect={onSelectCoordination}
               />
             ))}
           </div>

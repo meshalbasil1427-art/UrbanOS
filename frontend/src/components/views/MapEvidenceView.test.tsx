@@ -165,6 +165,7 @@ function MapEvidenceHarness({
       spatialError={null}
       onRoadSelect={(road) => setSelection({ type: 'road', road })}
       onProjectSelect={(project) => setSelection({ type: 'project', project })}
+      onCoordinationSelect={vi.fn()}
       onFacilitySelect={(facility) => setSelection({ type: 'facility', facility })}
       onDistrictSelect={(district) => setSelection({ type: 'district', district })}
       onClearSelection={clearSelection}

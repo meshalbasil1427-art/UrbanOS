@@ -20,6 +20,7 @@ interface MapCameraControllerProps {
   focusRoadId: string | null
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
+  coordinationProjects: readonly [ProjectGeoResponse, ProjectGeoResponse] | null
   roads: RoadGeoResponse[]
   projects: ProjectGeoResponse[]
   facilities: FacilityGeoResponse[]
@@ -56,6 +57,7 @@ export function MapCameraController({
   focusRoadId,
   relatedProjects,
   relatedFacilities,
+  coordinationProjects,
   roads,
   projects,
   facilities,
@@ -88,6 +90,15 @@ export function MapCameraController({
     if (lastCameraToken.current === cameraToken) return undefined
     lastCameraToken.current = cameraToken
 
+    if (coordinationProjects) {
+      const points = coordinationProjects.map((project) => project.location)
+      const south = Math.min(...points.map((point) => point.lat))
+      const north = Math.max(...points.map((point) => point.lat))
+      const west = Math.min(...points.map((point) => point.lng))
+      const east = Math.max(...points.map((point) => point.lng))
+      return applyBounds(map, { south, north, west, east }, 15)
+    }
+
     if (selection?.type === 'road' || (focusRoadId && selection?.type !== 'project')) {
       const road =
         selection?.type === 'road'
@@ -112,6 +123,7 @@ export function MapCameraController({
     focusRoadId,
     relatedProjects,
     relatedFacilities,
+    coordinationProjects,
     roads,
   ])
 

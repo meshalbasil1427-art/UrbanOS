@@ -678,6 +678,82 @@ body {
   display: block;
 }
 
+.schematic-map__road-hit {
+  cursor: pointer;
+  pointer-events: stroke;
+}
+
+.schematic-map__road-hit:focus-visible,
+.schematic-map__project:focus-visible,
+.schematic-map__facility:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 7px rgba(75, 212, 255, 0.95));
+}
+
+.schematic-map__road-label,
+.schematic-map__project-label,
+.schematic-map__coordination-label {
+  direction: rtl;
+  paint-order: stroke fill;
+  stroke: rgba(4, 9, 20, 0.95);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  fill: var(--rased-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.schematic-map__project-label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.schematic-map__coordination-line {
+  stroke: var(--rased-accent-primary);
+  stroke-width: 3px;
+  stroke-dasharray: 10 7;
+  opacity: 0.9;
+}
+
+.schematic-map__coordination-label {
+  fill: var(--rased-accent-primary);
+}
+
+.schematic-map__project {
+  cursor: pointer;
+}
+
+.schematic-map__project.is-dimmed {
+  opacity: 0.16;
+}
+
+.schematic-map__facility {
+  cursor: pointer;
+  fill: var(--rased-facility);
+  stroke: rgba(4, 9, 20, 0.85);
+  stroke-width: 2px;
+}
+
+.schematic-map__facility.is-selected {
+  stroke: var(--rased-accent-primary);
+  stroke-width: 4px;
+}
+
+.schematic-map__district {
+  cursor: pointer;
+  fill: rgba(35, 136, 255, 0.05);
+  stroke: rgba(71, 167, 255, 0.28);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
+}
+
+.schematic-map__district.is-selected {
+  stroke: var(--rased-accent-primary);
+  stroke-width: 2px;
+}
+
 .schematic-map__badge {
   position: absolute;
   bottom: 0.75rem;
@@ -729,8 +805,8 @@ body {
 
 .map-gmarker--project {
   position: relative;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
   /* Phase 3: project context uses the purple accent — visually distinct
      from roads (cyan/blue) and facilities (neutral light). */
@@ -762,12 +838,30 @@ body {
 }
 
 .map-gmarker--project.is-selected {
-  width: 22px;
-  height: 22px;
+  width: 30px;
+  height: 30px;
   box-shadow:
     0 0 0 2px rgba(4, 9, 20, 0.95),
     0 0 0 5px rgba(75, 212, 255, 0.55),
     0 0 18px rgba(75, 212, 255, 0.55);
+}
+
+.map-gmarker__label {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: calc(100% + 8px);
+  transform: translateX(50%);
+  width: max-content;
+  max-width: 10rem;
+  border: 1px solid rgba(75, 212, 255, 0.32);
+  border-radius: 6px;
+  background: rgba(4, 9, 20, 0.9);
+  padding: 2px 6px;
+  color: var(--rased-text-primary);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .map-gmarker--facility {
@@ -1020,6 +1114,60 @@ body {
   box-shadow: var(--rased-elevation-2);
 }
 
+.map-context-card {
+  position: absolute;
+  z-index: 27;
+  inset-inline-start: 0.75rem;
+  top: 5.25rem;
+  width: min(22rem, calc(100% - 1.5rem));
+  border: 1px solid rgba(75, 212, 255, 0.35);
+  border-radius: var(--rased-radius-md);
+  background: rgba(8, 21, 43, 0.94);
+  box-shadow: var(--rased-elevation-2);
+  backdrop-filter: blur(10px);
+  padding: 0.8rem 0.9rem;
+}
+
+.map-context-card__eyebrow {
+  color: var(--rased-accent-primary);
+  font-size: var(--rased-text-caption-size);
+  font-weight: 800;
+}
+
+.map-context-card__title {
+  margin-top: 0.3rem;
+  color: var(--rased-text-primary);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.map-context-card > p:not(.map-context-card__eyebrow):not(.map-context-card__title) {
+  margin-top: 0.25rem;
+  color: var(--rased-text-muted);
+  font-size: 0.75rem;
+}
+
+.map-context-card strong {
+  display: inline-block;
+  margin-top: 0.45rem;
+  color: var(--rased-accent-primary);
+  font-size: 0.8rem;
+}
+
+.map-context-card button {
+  display: block;
+  margin-top: 0.65rem;
+  color: var(--rased-accent-primary);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.map-context-card button:focus-visible {
+  outline: 2px solid var(--rased-accent-primary);
+  outline-offset: 3px;
+}
+
 .map-legend__title {
   font-size: var(--rased-text-caption-size);
   font-weight: 700;
@@ -1061,6 +1209,13 @@ body {
 
 .map-legend__swatch--project {
   background: var(--rased-project);
+}
+
+.map-legend__swatch--coordination {
+  width: 16px;
+  height: 3px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--rased-accent-primary) 0 5px, transparent 5px 8px);
 }
 
 .map-legend__swatch--facility {

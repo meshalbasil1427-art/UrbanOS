@@ -19,6 +19,7 @@ interface RoadLayerProps {
   visible: boolean
   selectedRoadId: string | null
   focusRoadId: string | null
+  emphasizedRoadIds?: Set<string> | null
   onSelect: (road: RoadGeoResponse) => void
   onHover?: (road: RoadGeoResponse | null) => void
 }
@@ -29,6 +30,7 @@ export function RoadLayer({
   visible,
   selectedRoadId,
   focusRoadId,
+  emphasizedRoadIds = null,
   onSelect,
   onHover,
 }: RoadLayerProps) {
@@ -50,10 +52,11 @@ export function RoadLayer({
       {items.map(({ road, paths, uri }) => {
         const isSelected = selectedRoadId === road.road_id
         const isFocused = focusRoadId != null && focusRoadId === road.road_id
-        const active = isSelected || isFocused
+        const isEmphasized = emphasizedRoadIds?.has(road.road_id) ?? false
+        const active = isSelected || isFocused || isEmphasized
         const isHovered = hoveredId === road.road_id
         const dimmed =
-          (selectedRoadId != null || focusRoadId != null) && !active
+          (selectedRoadId != null || focusRoadId != null || emphasizedRoadIds != null) && !active
         const color = roadStrokeColor(active, isHovered)
         const weight = roadLineWeight(active, isHovered)
         const priorityAccent =

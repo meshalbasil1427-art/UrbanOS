@@ -38,6 +38,7 @@ import type {
 import type { CockpitCase } from '../../types/cockpitCase'
 import { CockpitEntityList } from '../map/CockpitEntityList'
 import { MapControls } from '../map/MapControls'
+import { MapContextCard } from '../map/MapContextCard'
 import { MapDecisionHint } from '../map/MapDecisionHint'
 import { MapLegend } from '../map/MapLegend'
 import { MapView } from '../map/MapView'
@@ -93,6 +94,7 @@ interface MapEvidenceViewProps {
   spatialError: string | null
   onRoadSelect: (road: RoadGeoResponse) => void
   onProjectSelect: (project: ProjectGeoResponse) => void
+  onCoordinationSelect: (projectIdA: string, projectIdB: string) => void
   onFacilitySelect: (facility: FacilityGeoResponse) => void
   onDistrictSelect: (district: DistrictGeoResponse) => void
   onClearSelection: () => void
@@ -138,6 +140,7 @@ export function MapEvidenceView({
   spatialError,
   onRoadSelect,
   onProjectSelect,
+  onCoordinationSelect,
   onFacilitySelect,
   onDistrictSelect,
   onClearSelection,
@@ -155,7 +158,7 @@ export function MapEvidenceView({
   const [overviewToken, setOverviewToken] = useState('initial')
   const [cameraToken, setCameraToken] = useState('')
   const [railExpanded, setRailExpanded] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth >= 1400,
+    () => typeof window !== 'undefined' && window.innerWidth >= 1700,
   )
   const mapStageRef = useRef<HTMLDivElement>(null)
   const roadSearchRef = useRef<HTMLInputElement>(null)
@@ -176,8 +179,6 @@ export function MapEvidenceView({
   )
 
   const activeSelection = selection
-  const focusRoadId =
-    activeSelection?.type === 'road' ? activeSelection.road.road_id : null
   const selectedRoadIdForFocus =
     activeSelection?.type === 'road'
       ? activeSelection.road.road_id
@@ -185,7 +186,26 @@ export function MapEvidenceView({
         ? activeSelection.project.road_id
         : activeSelection?.type === 'facility'
           ? activeSelection.facility.road_id
-          : null
+        : null
+
+  const coordinationContext = useMemo(() => {
+    if (
+      (cockpitCase.status !== 'ready' && cockpitCase.status !== 'partial') ||
+      cockpitCase.value.kind !== 'coordination'
+    ) {
+      return null
+    }
+    const [projectIdA, projectIdB] = cockpitCase.value.projectIds
+    const projectA = projects.find((project) => project.project_id === projectIdA)
+    const projectB = projects.find((project) => project.project_id === projectIdB)
+    if (!projectA || !projectB) return null
+    return {
+      projects: [projectA, projectB] as const,
+      labels: cockpitCase.value.projectLabelsAr,
+      score: cockpitCase.value.evidence.uoi?.score,
+      band: cockpitCase.value.evidence.uoi?.band,
+    }
+  }, [cockpitCase, projects])
 
   const selectedProjectId =
     activeSelection?.type === 'project' ? activeSelection.project.project_id : null
@@ -342,6 +362,11 @@ export function MapEvidenceView({
   const selectDistrictAndFit = (district: DistrictGeoResponse) => {
     onDistrictSelect(district)
     bumpCamera(`district-${district.district_name}`)
+  }
+
+  const selectCoordinationAndFit = (pair: UOIPairResult) => {
+    onCoordinationSelect(pair.project_id_a, pair.project_id_b)
+    bumpCamera(`coordination-${pair.project_id_a}-${pair.project_id_b}`)
   }
 
   const selectedRoadForDig = useMemo(() => {
@@ -507,7 +532,7 @@ export function MapEvidenceView({
               onClick={handleResetMap}
               className="rounded-xl border border-[rgba(64,130,230,0.35)] px-3 py-2 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
             >
-              إعادة ضبط العرض
+              العودة للنظرة التشغيلية
             </button>
 
             <div className="mt-auto space-y-2">
@@ -593,7 +618,8 @@ export function MapEvidenceView({
           uiiByProjectId={uiiByProjectId}
           visibility={visibility}
           selection={activeSelection}
-          focusRoadId={focusRoadId}
+          focusRoadId={selectedRoadIdForFocus}
+          coordinationContext={coordinationContext}
           relatedProjects={relatedProjects}
           relatedFacilities={relatedFacilities}
           cameraToken={cameraToken}
@@ -604,7 +630,22 @@ export function MapEvidenceView({
           onDistrictSelect={selectDistrictAndFit}
         />
 
-        {hasAnySpatial ? <MapLegend /> : null}
+        <MapContextCard
+          selection={activeSelection}
+          coordination={coordinationContext}
+          uriByRoadId={uriByRoadId}
+          uiiByProjectId={uiiByProjectId}
+          canOpenBeforeYouDig={selectedRoadForDig != null}
+          onBeforeYouDig={() => setBeforeYouDigOpen(true)}
+        />
+
+        {hasAnySpatial ? (
+          <MapLegend
+            mode={coordinationContext ? 'coordination' : activeSelection ? 'selection' : 'overview'}
+            showFacilities={visibility.facilities && relatedFacilities.length > 0}
+            showDistricts={visibility.districts && !activeSelection && !coordinationContext}
+          />
+        ) : null}
 
         <div className="map-end-stack">
           {cockpitCase.status === 'neutral' && hasAnySpatial ? (
@@ -638,6 +679,7 @@ export function MapEvidenceView({
           onBeforeYouDig={() => setBeforeYouDigOpen(true)}
           onClose={onClearSelection}
           onSelectProject={selectProjectAndFit}
+          onSelectCoordination={selectCoordinationAndFit}
         />
       ) : null}
 

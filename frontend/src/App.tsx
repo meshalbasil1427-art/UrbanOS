@@ -237,6 +237,15 @@ function ProductApp() {
     [handleSelectProject],
   )
 
+  const handleSelectCoordination = useCallback(
+    (projectIdA: string, projectIdB: string) =>
+      navigateSelection({
+        kind: 'pair',
+        projectIds: [projectIdA, projectIdB].sort() as [string, string],
+      }),
+    [navigateSelection],
+  )
+
   const handleClearSelection = useCallback(() => {
     navigate({
       ...urlState,
@@ -445,6 +454,7 @@ function ProductApp() {
             onRetrySpatial={mapData.reload}
             onRoadSelect={handleMapRoadSelect}
             onProjectSelect={handleMapProjectSelect}
+            onCoordinationSelect={handleSelectCoordination}
             onFacilitySelect={handleSelectFacility}
             onDistrictSelect={handleSelectDistrict}
             onClearSelection={handleClearSelection}

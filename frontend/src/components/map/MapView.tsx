@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import { GoogleMapsProvider } from './GoogleMapsProvider'
 import { MapCameraController } from './MapCameraController'
@@ -32,6 +32,7 @@ interface MapViewProps {
   visibility: LayerVisibility
   selection: MapSelection | null
   focusRoadId: string | null
+  coordinationContext: CoordinationMapContext | null
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
   cameraToken: string
@@ -40,6 +41,13 @@ interface MapViewProps {
   onProjectSelect: (project: ProjectGeoResponse) => void
   onFacilitySelect: (facility: FacilityGeoResponse) => void
   onDistrictSelect: (district: DistrictGeoResponse) => void
+}
+
+export interface CoordinationMapContext {
+  projects: readonly [ProjectGeoResponse, ProjectGeoResponse]
+  labels: readonly [string, string]
+  score?: number
+  band?: string
 }
 
 function selectedProjectId(selection: MapSelection | null): string | null {
@@ -68,6 +76,7 @@ export function MapView({
   visibility,
   selection,
   focusRoadId,
+  coordinationContext,
   relatedProjects,
   relatedFacilities,
   cameraToken,
@@ -78,13 +87,29 @@ export function MapView({
   onDistrictSelect,
 }: MapViewProps) {
   const [hoveredRoad, setHoveredRoad] = useState<RoadGeoResponse | null>(null)
-  const roadFocused = focusRoadId != null
-  const emphasizedProjectIds = roadFocused
-    ? new Set(relatedProjects.map((project) => project.project_id))
-    : null
-  const emphasizedFacilityIds = roadFocused
-    ? new Set(relatedFacilities.map((facility) => facility.facility_id))
-    : null
+  const roadFocused = focusRoadId != null || coordinationContext != null
+  const emphasizedProjectIds = useMemo(() => {
+    if (coordinationContext) {
+      return new Set(coordinationContext.projects.map((project) => project.project_id))
+    }
+    return focusRoadId
+      ? new Set(relatedProjects.map((project) => project.project_id))
+      : null
+  }, [coordinationContext, focusRoadId, relatedProjects])
+  const emphasizedFacilityIds = useMemo(
+    () =>
+      focusRoadId
+        ? new Set(relatedFacilities.map((facility) => facility.facility_id))
+        : null,
+    [focusRoadId, relatedFacilities],
+  )
+  const emphasizedRoadIds = useMemo(
+    () =>
+      coordinationContext
+        ? new Set(coordinationContext.projects.map((project) => project.road_id))
+        : null,
+    [coordinationContext],
+  )
 
   const hoverTooltip = (() => {
     if (!hoveredRoad) return null
@@ -110,6 +135,7 @@ export function MapView({
         visibility={visibility}
         selection={selection}
         focusRoadId={focusRoadId}
+        coordinationContext={coordinationContext}
         relatedProjects={relatedProjects}
         relatedFacilities={relatedFacilities}
         onRoadSelect={onRoadSelect}
@@ -127,6 +153,7 @@ export function MapView({
           <MapCameraController
             selection={selection}
             focusRoadId={focusRoadId}
+            coordinationProjects={coordinationContext?.projects ?? null}
             relatedProjects={relatedProjects}
             relatedFacilities={relatedFacilities}
             roads={roads}
@@ -148,6 +175,7 @@ export function MapView({
             visible={visibility.roads}
             selectedRoadId={selectedRoadId(selection)}
             focusRoadId={focusRoadId}
+            emphasizedRoadIds={emphasizedRoadIds}
             onSelect={onRoadSelect}
             onHover={setHoveredRoad}
           />

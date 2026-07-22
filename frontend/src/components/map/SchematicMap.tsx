@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 
-import { roadGeometryPaths } from '../../lib/geoGeometry'
-import { roadNameLabelAr } from '../../lib/displayLabels'
-import { roadTooltipAr } from '../../lib/mapCopy'
+import { roadGeometryPaths, type LatLngLiteral } from '../../lib/geoGeometry'
+import {
+  facilityNameLabelAr,
+  projectTypeLabelAr,
+  roadNameLabelAr,
+} from '../../lib/displayLabels'
+import { coordinationLevelAr } from '../../lib/mapCopy'
 import {
   URI_BAND_COLORS,
   isElevatedUiiBand,
@@ -19,6 +23,7 @@ import type {
   UIIResult,
   URIResult,
 } from '../../types/api'
+import type { CoordinationMapContext } from './MapView'
 
 interface SchematicMapProps {
   roads: RoadGeoResponse[]
@@ -30,6 +35,7 @@ interface SchematicMapProps {
   visibility: LayerVisibility
   selection: MapSelection | null
   focusRoadId: string | null
+  coordinationContext: CoordinationMapContext | null
   relatedProjects: ProjectGeoResponse[]
   relatedFacilities: FacilityGeoResponse[]
   onRoadSelect: (road: RoadGeoResponse) => void
@@ -39,66 +45,51 @@ interface SchematicMapProps {
 }
 
 const VIEW_WIDTH = 1000
-const PAD_FRACTION = 0.08
+const VIEW_HEIGHT = 620
+const PAD = 70
 
 interface Projector {
-  width: number
-  height: number
   project: (lng: number, lat: number) => { x: number; y: number }
 }
 
-/** Equirectangular projection that preserves geographic aspect for the city. */
-function buildProjector(
-  points: { lat: number; lng: number }[],
-): Projector | null {
+function validPoint(point: LatLngLiteral): boolean {
+  return Number.isFinite(point.lat) && Number.isFinite(point.lng)
+}
+
+function buildProjector(points: LatLngLiteral[]): Projector | null {
+  const valid = points.filter(validPoint)
+  if (valid.length === 0) return null
   let minLat = Infinity
   let maxLat = -Infinity
   let minLng = Infinity
   let maxLng = -Infinity
-  for (const p of points) {
-    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) continue
-    minLat = Math.min(minLat, p.lat)
-    maxLat = Math.max(maxLat, p.lat)
-    minLng = Math.min(minLng, p.lng)
-    maxLng = Math.max(maxLng, p.lng)
+  for (const point of valid) {
+    minLat = Math.min(minLat, point.lat)
+    maxLat = Math.max(maxLat, point.lat)
+    minLng = Math.min(minLng, point.lng)
+    maxLng = Math.max(maxLng, point.lng)
   }
-  if (!Number.isFinite(minLat)) return null
-
-  let latSpan = maxLat - minLat
-  let lngSpan = maxLng - minLng
-  if (latSpan <= 0) latSpan = 0.01
-  if (lngSpan <= 0) lngSpan = 0.01
-
-  const latPad = latSpan * PAD_FRACTION
-  const lngPad = lngSpan * PAD_FRACTION
-  const south = minLat - latPad
-  const north = maxLat + latPad
-  const west = minLng - lngPad
-  const east = maxLng + lngPad
-
-  const cosLat = Math.max(0.2, Math.cos((minLat + maxLat) / 2 * (Math.PI / 180)))
-  const spanLat = north - south
-  const spanLng = east - west
-  const height = (VIEW_WIDTH * spanLat) / (spanLng * cosLat)
-
+  const latSpan = Math.max(maxLat - minLat, 0.0001)
+  const lngSpan = Math.max(maxLng - minLng, 0.0001)
   return {
-    width: VIEW_WIDTH,
-    height,
-    project: (lng: number, lat: number) => ({
-      x: ((lng - west) / spanLng) * VIEW_WIDTH,
-      y: ((north - lat) / spanLat) * height,
+    project: (lng, lat) => ({
+      x: PAD + ((lng - minLng) / lngSpan) * (VIEW_WIDTH - PAD * 2),
+      y: PAD + ((maxLat - lat) / latSpan) * (VIEW_HEIGHT - PAD * 2),
     }),
   }
 }
 
-/**
- * Schematic operations map — a resilient, on-brand fallback used when a
- * Google Maps key/mapId is not configured. It renders the real road, project,
- * facility and district geometry returned by the backend, with the same
- * selection / hover / click semantics as the Google-backed map so the full
- * decision journey stays usable without external map tiles. Deliberately
- * labelled as a schematic view — it is not a satellite or street basemap.
- */
+function roadPoints(road: RoadGeoResponse): LatLngLiteral[] {
+  return roadGeometryPaths(road.geometry).flat().filter(validPoint)
+}
+
+function activate(event: KeyboardEvent<SVGGElement | SVGPathElement>, action: () => void) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    action()
+  }
+}
+
 export function SchematicMap({
   roads,
   projects,
@@ -109,6 +100,7 @@ export function SchematicMap({
   visibility,
   selection,
   focusRoadId,
+  coordinationContext,
   relatedProjects,
   relatedFacilities,
   onRoadSelect,
@@ -117,284 +109,179 @@ export function SchematicMap({
   onDistrictSelect,
 }: SchematicMapProps) {
   const [hoveredRoadId, setHoveredRoadId] = useState<string | null>(null)
-
   const selectedRoadId = selection?.type === 'road' ? selection.road.road_id : null
-  const selectedProjectId =
-    selection?.type === 'project' ? selection.project.project_id : null
-  const selectedFacilityId =
-    selection?.type === 'facility' ? selection.facility.facility_id : null
-  const selectedDistrictName =
-    selection?.type === 'district' ? selection.district.district_name : null
+  const selectedProjectId = selection?.type === 'project' ? selection.project.project_id : null
+  const selectedFacilityId = selection?.type === 'facility' ? selection.facility.facility_id : null
+  const selectedDistrictName = selection?.type === 'district' ? selection.district.district_name : null
+  const mode = coordinationContext ? 'coordination' : selection ? 'selection' : 'overview'
 
-  const roadFocused = focusRoadId != null
+  const priorityRoadIds = useMemo(() => {
+    return new Set(
+      roads
+        .filter((road) => isPriorityUriBand(uriByRoadId.get(road.road_id)?.band))
+        .sort(
+          (a, b) =>
+            (uriByRoadId.get(a.road_id)?.final_score ?? 101) -
+            (uriByRoadId.get(b.road_id)?.final_score ?? 101),
+        )
+        .slice(0, 5)
+        .map((road) => road.road_id),
+    )
+  }, [roads, uriByRoadId])
+
   const relatedProjectIds = useMemo(
-    () => new Set(relatedProjects.map((p) => p.project_id)),
+    () => new Set(relatedProjects.map((project) => project.project_id)),
     [relatedProjects],
   )
   const relatedFacilityIds = useMemo(
-    () => new Set(relatedFacilities.map((f) => f.facility_id)),
+    () => new Set(relatedFacilities.map((facility) => facility.facility_id)),
     [relatedFacilities],
+  )
+  const coordinationProjectIds = useMemo(
+    () => new Set(coordinationContext?.projects.map((project) => project.project_id) ?? []),
+    [coordinationContext],
+  )
+  const coordinationRoadIds = useMemo(
+    () => new Set(coordinationContext?.projects.map((project) => project.road_id) ?? []),
+    [coordinationContext],
   )
 
   const projector = useMemo(() => {
-    const points: { lat: number; lng: number }[] = []
-    for (const road of roads) {
-      for (const path of roadGeometryPaths(road.geometry)) {
-        for (const pt of path) points.push(pt)
+    const points: LatLngLiteral[] = []
+    if (coordinationContext) {
+      for (const project of coordinationContext.projects) points.push(project.location)
+      for (const road of roads) {
+        if (coordinationRoadIds.has(road.road_id)) points.push(...roadPoints(road))
+      }
+    } else if (focusRoadId) {
+      const road = roads.find((item) => item.road_id === focusRoadId)
+      if (road) points.push(...roadPoints(road))
+      for (const project of relatedProjects) points.push(project.location)
+      for (const facility of relatedFacilities) points.push(facility.location)
+    } else {
+      for (const road of roads) {
+        if (priorityRoadIds.has(road.road_id)) points.push(...roadPoints(road))
       }
     }
-    for (const project of projects) points.push(project.location)
-    for (const facility of facilities) points.push(facility.location)
-    for (const district of districts) points.push(district.centroid)
+    if (points.length === 0) {
+      for (const road of roads) points.push(...roadPoints(road))
+      for (const project of projects) points.push(project.location)
+    }
     return buildProjector(points)
-  }, [roads, projects, facilities, districts])
+  }, [coordinationContext, coordinationRoadIds, focusRoadId, priorityRoadIds, projects, relatedFacilities, relatedProjects, roads])
 
   const roadPaths = useMemo(() => {
     if (!projector || !visibility.roads) return []
-    return roads.map((road) => {
-      const uri = uriByRoadId.get(road.road_id)
-      const d = roadGeometryPaths(road.geometry)
-        .map((path) =>
-          path
-            .map((pt, i) => {
-              const { x, y } = projector.project(pt.lng, pt.lat)
-              return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`
-            })
-            .join(' '),
-        )
-        .join(' ')
-      return { road, d, priority: isPriorityUriBand(uri?.band), band: uri?.band }
-    })
-  }, [projector, roads, uriByRoadId, visibility.roads])
-
-  const hoveredRoad = hoveredRoadId
-    ? roads.find((r) => r.road_id === hoveredRoadId)
-    : null
-  const hoverTooltip = hoveredRoad
-    ? roadTooltipAr(
-        roadNameLabelAr(hoveredRoad.road_name),
-        uriByRoadId.get(hoveredRoad.road_id)?.final_score,
+    return roads.flatMap((road) => {
+      const paths = roadGeometryPaths(road.geometry).filter((path) => path.some(validPoint))
+      if (paths.length === 0) return []
+      const projectedPaths = paths.map((path) =>
+        path.filter(validPoint).map((point) => projector.project(point.lng, point.lat)),
       )
-    : null
+      const d = projectedPaths
+        .map((path) => path.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' '))
+        .join(' ')
+      const longest = projectedPaths.reduce((best, path) => (path.length > best.length ? path : best), [] as { x: number; y: number }[])
+      const labelPoint = longest[Math.floor(longest.length / 2)]
+      return [{ road, d, labelPoint }]
+    })
+  }, [projector, roads, visibility.roads])
 
   if (!projector) {
-    return (
-      <div
-        className="flex h-full w-full items-center justify-center px-6 text-center text-sm text-[var(--urban-text-muted)]"
-        style={{ background: 'var(--rased-bg-canvas)' }}
-      >
-        لا توجد بيانات مكانية لعرضها في العرض التخطيطي.
-      </div>
-    )
+    return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[var(--urban-text-muted)]">لا توجد بيانات مكانية لعرضها في العرض التخطيطي.</div>
   }
 
+  const coordinationPoints = coordinationContext?.projects.map((project) =>
+    projector.project(project.location.lng, project.location.lat),
+  )
+
   return (
-    <div className="schematic-map" role="img" aria-label="عرض تخطيطي لشبكة الطرق والمشاريع">
-      <svg
-        className="schematic-map__svg"
-        viewBox={`0 0 ${projector.width} ${projector.height}`}
-        preserveAspectRatio="xMidYMid meet"
-      >
+    <div className="schematic-map" aria-label="عرض تخطيطي تفاعلي لشبكة الطرق والمشاريع">
+      <svg className="schematic-map__svg" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet">
         <defs>
-          <pattern
-            id="schematic-grid"
-            width="48"
-            height="48"
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M48 0H0V48"
-              fill="none"
-              stroke="rgba(71,167,255,0.08)"
-              strokeWidth="1"
-            />
+          <pattern id="schematic-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+            <path d="M48 0H0V48" fill="none" stroke="rgba(71,167,255,0.08)" strokeWidth="1" />
           </pattern>
         </defs>
-        <rect
-          x={0}
-          y={0}
-          width={projector.width}
-          height={projector.height}
-          fill="url(#schematic-grid)"
-        />
+        <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#schematic-grid)" />
 
-        {/* Districts — faint context polygons behind everything. */}
-        {visibility.districts
-          ? districts.map((district) => {
-              const c = projector.project(
-                district.centroid.lng,
-                district.centroid.lat,
-              )
-              const isSel = selectedDistrictName === district.district_name
-              return (
-                <circle
-                  key={district.district_name}
-                  cx={c.x}
-                  cy={c.y}
-                  r={26}
-                  fill="rgba(35,136,255,0.06)"
-                  stroke={
-                    isSel ? 'var(--rased-accent-primary)' : 'rgba(71,167,255,0.35)'
-                  }
-                  strokeWidth={isSel ? 2 : 1}
-                  strokeDasharray="4 4"
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onDistrictSelect(district)}
-                />
-              )
-            })
-          : null}
+        {visibility.districts && mode === 'overview' ? districts.map((district) => {
+          if (!validPoint(district.centroid)) return null
+          const point = projector.project(district.centroid.lng, district.centroid.lat)
+          const selected = selectedDistrictName === district.district_name
+          return (
+            <circle key={district.district_name} cx={point.x} cy={point.y} r={24} className={selected ? 'schematic-map__district is-selected' : 'schematic-map__district'} onClick={() => onDistrictSelect(district)} />
+          )
+        }) : null}
 
-        {/* Roads. */}
-        {roadPaths.map(({ road, d, priority, band }) => {
-          const isSelected = selectedRoadId === road.road_id
-          const isFocused = focusRoadId === road.road_id
-          const active = isSelected || isFocused
-          const isHovered = hoveredRoadId === road.road_id
-          const dimmed = (selectedRoadId != null || roadFocused) && !active
-          const priorityColor =
-            priority && band ? (URI_BAND_COLORS[band] ?? null) : null
-          const baseColor = active
-            ? '#4bd4ff'
-            : isHovered
-              ? '#47a7ff'
-              : priorityColor ?? 'rgba(120,170,235,0.75)'
-          /* Fragile / priority roads lead visually so "which road needs
-           * attention" reads at a glance, even before any selection. */
-          const priorityLead = priorityColor != null && !active && !dimmed
-          const baseWeight = active ? 5 : isHovered ? 4 : priorityLead ? 4 : 3
+        {roadPaths.map(({ road, d, labelPoint }) => {
+          const selected = selectedRoadId === road.road_id
+          const focused = focusRoadId === road.road_id
+          const coordinated = coordinationRoadIds.has(road.road_id)
+          const priority = priorityRoadIds.has(road.road_id)
+          const active = selected || focused || coordinated || (mode === 'overview' && priority)
+          const dimmed = mode !== 'overview' ? !active : !priority
+          const hovered = hoveredRoadId === road.road_id
+          const color = active ? '#4bd4ff' : URI_BAND_COLORS[uriByRoadId.get(road.road_id)?.band ?? ''] ?? '#789fce'
+          const showLabel = Boolean(labelPoint && active)
           return (
             <g key={road.road_id}>
-              {active ? (
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="#4bd4ff"
-                  strokeOpacity={0.25}
-                  strokeWidth={13}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              ) : null}
-              {priorityLead ? (
-                <path
-                  d={d}
-                  fill="none"
-                  stroke={priorityColor ?? undefined}
-                  strokeOpacity={0.22}
-                  strokeWidth={10}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              ) : null}
-              <path
-                d={d}
-                fill="none"
-                stroke={baseColor}
-                strokeOpacity={dimmed ? 0.25 : active ? 1 : priorityLead ? 0.95 : 0.8}
-                strokeWidth={baseWeight}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ cursor: 'pointer' }}
-                onClick={() => onRoadSelect(road)}
-                onMouseEnter={() => setHoveredRoadId(road.road_id)}
-                onMouseLeave={() =>
-                  setHoveredRoadId((c) => (c === road.road_id ? null : c))
-                }
-              />
+              {active ? <path d={d} fill="none" stroke={color} strokeOpacity="0.18" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" /> : null}
+              <path d={d} fill="none" stroke={hovered ? '#fff' : color} strokeOpacity={dimmed ? 0.14 : 0.95} strokeWidth={active ? 5 : 2.5} strokeLinecap="round" strokeLinejoin="round" />
+              <path d={d} fill="none" stroke="transparent" strokeWidth={20} role="button" tabIndex={0} aria-label={`فتح ${roadNameLabelAr(road.road_name)}`} className="schematic-map__road-hit" onClick={() => onRoadSelect(road)} onKeyDown={(event) => activate(event, () => onRoadSelect(road))} onMouseEnter={() => setHoveredRoadId(road.road_id)} onMouseLeave={() => setHoveredRoadId((current) => current === road.road_id ? null : current)} />
+              {showLabel ? <text x={labelPoint.x} y={labelPoint.y - 12} className="schematic-map__road-label" textAnchor="middle">{roadNameLabelAr(road.road_name)}</text> : null}
             </g>
           )
         })}
 
-        {/* Facilities. */}
-        {visibility.facilities
-          ? facilities.map((facility) => {
-              const p = projector.project(
-                facility.location.lng,
-                facility.location.lat,
-              )
-              const isSel = selectedFacilityId === facility.facility_id
-              const dimmed =
-                roadFocused && !relatedFacilityIds.has(facility.facility_id)
-              const size = isSel ? 11 : 8
-              return (
-                <rect
-                  key={facility.facility_id}
-                  x={p.x - size / 2}
-                  y={p.y - size / 2}
-                  width={size}
-                  height={size}
-                  rx={2}
-                  fill="var(--rased-facility)"
-                  stroke={isSel ? 'var(--rased-accent-primary)' : 'rgba(4,9,20,0.7)'}
-                  strokeWidth={isSel ? 2.5 : 1}
-                  opacity={dimmed ? 0.3 : 1}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onFacilitySelect(facility)}
-                />
-              )
-            })
-          : null}
+        {coordinationPoints?.length === 2 ? (
+          <g aria-hidden="true">
+            <line x1={coordinationPoints[0].x} y1={coordinationPoints[0].y} x2={coordinationPoints[1].x} y2={coordinationPoints[1].y} className="schematic-map__coordination-line" />
+            <text x={(coordinationPoints[0].x + coordinationPoints[1].x) / 2} y={(coordinationPoints[0].y + coordinationPoints[1].y) / 2 - 12} className="schematic-map__coordination-label" textAnchor="middle">فرصة تنسيق {coordinationLevelAr(coordinationContext?.band)}</text>
+          </g>
+        ) : null}
 
-        {/* Projects — drawn last so they sit on top. */}
-        {visibility.projects
-          ? projects.map((project) => {
-              const p = projector.project(
-                project.location.lng,
-                project.location.lat,
-              )
-              const uii = uiiByProjectId.get(project.project_id)
-              const isSel = selectedProjectId === project.project_id
-              const elevated = isElevatedUiiBand(uii?.band)
-              const severe = isSevereUiiBand(uii?.band)
-              const dimmed =
-                roadFocused && !relatedProjectIds.has(project.project_id)
-              const r = isSel ? 10 : elevated ? 8 : 6.5
-              return (
-                <g
-                  key={project.project_id}
-                  opacity={dimmed ? 0.3 : 1}
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => onProjectSelect(project)}
-                >
-                  {isSel ? (
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r={r + 6}
-                      fill="rgba(75,212,255,0.28)"
-                    />
-                  ) : null}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={r}
-                    fill="var(--rased-project)"
-                    stroke={isSel ? 'var(--rased-accent-primary)' : 'rgba(4,9,20,0.85)'}
-                    strokeWidth={isSel ? 3 : elevated ? 2.5 : 2}
-                  />
-                  <circle cx={p.x} cy={p.y} r={r * 0.32} fill="#f8fbff" />
-                  {severe ? (
-                    <circle
-                      cx={p.x + r * 0.72}
-                      cy={p.y - r * 0.72}
-                      r={3}
-                      fill="var(--urban-danger)"
-                      stroke="rgba(4,9,20,0.95)"
-                      strokeWidth={1}
-                    />
-                  ) : null}
-                </g>
-              )
-            })
-          : null}
+        {visibility.facilities ? facilities.map((facility) => {
+          if (!validPoint(facility.location)) return null
+          const related = relatedFacilityIds.has(facility.facility_id)
+          if (mode !== 'overview' && !related && selectedFacilityId !== facility.facility_id) return null
+          const point = projector.project(facility.location.lng, facility.location.lat)
+          const selected = selectedFacilityId === facility.facility_id
+          return <rect key={facility.facility_id} x={point.x - 7} y={point.y - 7} width={14} height={14} rx={3} className={selected ? 'schematic-map__facility is-selected' : 'schematic-map__facility'} role="button" tabIndex={0} aria-label={`فتح ${facilityNameLabelAr(facility.facility_name)}`} onClick={() => onFacilitySelect(facility)} onKeyDown={(event) => activate(event, () => onFacilitySelect(facility))} />
+        }) : null}
+
+        {visibility.projects ? projects.map((project) => {
+          if (!validPoint(project.location)) return null
+          const selected = selectedProjectId === project.project_id
+          const coordinated = coordinationProjectIds.has(project.project_id)
+          const related = relatedProjectIds.has(project.project_id)
+          const uii = uiiByProjectId.get(project.project_id)
+          const elevated = isElevatedUiiBand(uii?.band)
+          const severe = isSevereUiiBand(uii?.band)
+          const onPriorityRoad = priorityRoadIds.has(project.road_id)
+          const emphasized = selected || coordinated || related || (mode === 'overview' && onPriorityRoad && elevated)
+          const dimmed = mode !== 'overview' ? !emphasized : !onPriorityRoad
+          const point = projector.project(project.location.lng, project.location.lat)
+          const radius = selected || coordinated ? 14 : emphasized ? 11 : 8
+          const label = coordinated ? coordinationContext?.labels[coordinationContext.projects[0].project_id === project.project_id ? 0 : 1] : projectTypeLabelAr(project.project_type)
+          const coordinationIndex = coordinated
+            ? coordinationContext?.projects[0].project_id === project.project_id ? 0 : 1
+            : null
+          const labelX = coordinationIndex === 0 ? point.x - 68 : coordinationIndex === 1 ? point.x + 68 : point.x
+          const labelY = coordinationIndex === 1 ? point.y - radius - 13 : point.y + radius + 18
+          return (
+            <g key={project.project_id} role="button" tabIndex={0} aria-label={`فتح ${label}`} className={`schematic-map__project${dimmed ? ' is-dimmed' : ''}`} onClick={() => onProjectSelect(project)} onKeyDown={(event) => activate(event, () => onProjectSelect(project))}>
+              <circle cx={point.x} cy={point.y} r={22} fill="transparent" />
+              {emphasized ? <circle cx={point.x} cy={point.y} r={radius + 7} fill="rgba(75,212,255,0.18)" /> : null}
+              <circle cx={point.x} cy={point.y} r={radius} fill="var(--rased-project)" stroke={selected || coordinated ? '#4bd4ff' : '#07101f'} strokeWidth={3} />
+              <circle cx={point.x} cy={point.y} r={3} fill="#fff" />
+              {severe ? <circle cx={point.x + radius * 0.7} cy={point.y - radius * 0.7} r={4} fill="var(--urban-danger)" /> : null}
+              {emphasized ? <text x={labelX} y={labelY} className="schematic-map__project-label" textAnchor="middle">{label}</text> : null}
+            </g>
+          )
+        }) : null}
       </svg>
-
-      <span className="schematic-map__badge">عرض تخطيطي</span>
-
-      {hoverTooltip ? (
-        <div className="schematic-map__tooltip">{hoverTooltip}</div>
-      ) : null}
+      <span className="schematic-map__badge"><span>{mode === 'coordination' ? 'فرصة تنسيق' : mode === 'selection' ? 'حالة محددة' : 'نظرة تشغيلية'}</span><span aria-hidden="true"> · </span><span>عرض تخطيطي</span></span>
     </div>
   )
 }

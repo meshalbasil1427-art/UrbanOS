@@ -43,6 +43,7 @@ const baseProps = {
   onBeforeYouDig: vi.fn(),
   onClose: vi.fn(),
   onSelectProject: vi.fn(),
+  onSelectCoordination: vi.fn(),
 }
 
 function renderDrawer(selection: MapSelection, overrides = {}) {
@@ -94,6 +95,17 @@ describe('DecisionDrawer evidence states', () => {
       screen.getAllByText(decisionFlagLabelAr('TrafficManagementReviewFlag')),
     ).toHaveLength(2)
     expect(screen.getByText(/79 من 100/)).toBeInTheDocument()
+  })
+
+  it('opens a real coordination pair through the provided URL-navigation seam', async () => {
+    const user = userEvent.setup()
+    const onSelectCoordination = vi.fn()
+    renderDrawer(
+      { type: 'project', project: projectGeo },
+      { onSelectCoordination },
+    )
+    await user.click(screen.getByRole('button', { name: /عرض فرصة التنسيق بين/ }))
+    expect(onSelectCoordination).toHaveBeenCalledWith(uoiPair)
   })
 
   it('keeps entity context visible when decision reasons are unavailable', () => {
