@@ -659,6 +659,11 @@ body {
   font-family: inherit;
 }
 
+.tomtom-map {
+  z-index: 0;
+  isolation: isolate;
+}
+
 .tomtom-map .leaflet-control-zoom {
   border: 1px solid rgba(75, 212, 255, 0.28);
   box-shadow: 0 10px 24px rgba(1, 7, 18, 0.38);
@@ -682,10 +687,10 @@ body {
 .tomtom-layer-controls {
   position: absolute;
   z-index: 500;
-  inset-block-start: 0.75rem;
+  inset-block-start: 5.5rem;
   inset-inline-end: 0.75rem;
   display: flex;
-  max-width: min(44rem, calc(100% - 1.5rem));
+  max-width: min(30rem, calc(100% - 1.5rem));
   flex-wrap: wrap;
   gap: 0.35rem;
   pointer-events: auto;
@@ -755,6 +760,7 @@ body {
 
 @media (max-width: 767px) {
   .tomtom-layer-controls {
+    inset-block-start: 4.6rem;
     max-width: calc(100% - 4.5rem);
   }
 
@@ -762,6 +768,10 @@ body {
     min-height: 1.8rem;
     padding-inline: 0.5rem;
     font-size: 0.64rem;
+  }
+
+  .command-workspace.has-drawer .map-context-card {
+    display: none;
   }
 }
 
