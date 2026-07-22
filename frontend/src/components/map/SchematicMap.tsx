@@ -259,6 +259,10 @@ export function SchematicMap({
             : isHovered
               ? '#47a7ff'
               : priorityColor ?? 'rgba(120,170,235,0.75)'
+          /* Fragile / priority roads lead visually so "which road needs
+           * attention" reads at a glance, even before any selection. */
+          const priorityLead = priorityColor != null && !active && !dimmed
+          const baseWeight = active ? 5 : isHovered ? 4 : priorityLead ? 4 : 3
           return (
             <g key={road.road_id}>
               {active ? (
@@ -272,12 +276,23 @@ export function SchematicMap({
                   strokeLinejoin="round"
                 />
               ) : null}
+              {priorityLead ? (
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={priorityColor ?? undefined}
+                  strokeOpacity={0.22}
+                  strokeWidth={10}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              ) : null}
               <path
                 d={d}
                 fill="none"
                 stroke={baseColor}
-                strokeOpacity={dimmed ? 0.25 : active ? 1 : 0.8}
-                strokeWidth={active ? 5 : isHovered ? 4 : 3}
+                strokeOpacity={dimmed ? 0.25 : active ? 1 : priorityLead ? 0.95 : 0.8}
+                strokeWidth={baseWeight}
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 style={{ cursor: 'pointer' }}
