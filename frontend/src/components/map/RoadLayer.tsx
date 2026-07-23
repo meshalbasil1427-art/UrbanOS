@@ -80,8 +80,8 @@ export function RoadLayer({
             {active ? (
               <Polyline
                 path={path}
-                strokeColor="#4bd4ff"
-                strokeOpacity={0.28}
+                strokeColor="#ffffff"
+                strokeOpacity={0.9}
                 strokeWeight={weight + 6}
                 zIndex={38}
                 clickable={false}

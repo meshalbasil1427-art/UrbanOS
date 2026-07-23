@@ -206,7 +206,7 @@ export function SchematicMap({
       <svg className="schematic-map__svg" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="schematic-grid" width="48" height="48" patternUnits="userSpaceOnUse">
-            <path d="M48 0H0V48" fill="none" stroke="rgba(71,167,255,0.08)" strokeWidth="1" />
+            <path d="M48 0H0V48" fill="none" stroke="color-mix(in srgb, var(--status-coordination) 6%, transparent)" strokeWidth="1" />
           </pattern>
         </defs>
         <rect width={VIEW_WIDTH} height={VIEW_HEIGHT} fill="url(#schematic-grid)" />
@@ -228,12 +228,12 @@ export function SchematicMap({
           const active = selected || focused || coordinated || (mode === 'overview' && priority)
           const dimmed = mode !== 'overview' ? !active : !priority
           const hovered = hoveredRoadId === road.road_id
-          const color = active ? '#4bd4ff' : URI_BAND_COLORS[uriByRoadId.get(road.road_id)?.band ?? ''] ?? '#789fce'
+          const color = active ? '#1f4e42' : URI_BAND_COLORS[uriByRoadId.get(road.road_id)?.band ?? ''] ?? '#347563'
           const showLabel = Boolean(labelPoint && active)
           return (
             <g key={road.road_id}>
-              {active ? <path d={d} fill="none" stroke={color} strokeOpacity="0.18" strokeWidth={14} strokeLinecap="round" strokeLinejoin="round" /> : null}
-              <path d={d} fill="none" stroke={hovered ? '#fff' : color} strokeOpacity={dimmed ? 0.14 : 0.95} strokeWidth={active ? 5 : 2.5} strokeLinecap="round" strokeLinejoin="round" />
+              {active ? <path d={d} fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth={active ? 9 : 14} strokeLinecap="round" strokeLinejoin="round" /> : null}
+              <path d={d} fill="none" stroke={hovered ? '#1f4e42' : color} strokeOpacity={dimmed ? 0.16 : 0.95} strokeWidth={active ? 5 : 2.5} strokeLinecap="round" strokeLinejoin="round" />
               <path d={d} fill="none" stroke="transparent" strokeWidth={20} role="button" tabIndex={0} aria-label={`فتح ${roadNameLabelAr(road.road_name)}`} className="schematic-map__road-hit" onClick={() => onRoadSelect(road)} onKeyDown={(event) => activate(event, () => onRoadSelect(road))} onMouseEnter={() => setHoveredRoadId(road.road_id)} onMouseLeave={() => setHoveredRoadId((current) => current === road.road_id ? null : current)} />
               {showLabel ? <text x={labelPoint.x} y={labelPoint.y - 12} className="schematic-map__road-label" textAnchor="middle">{roadNameLabelAr(road.road_name)}</text> : null}
             </g>
@@ -278,9 +278,9 @@ export function SchematicMap({
           return (
             <g key={project.project_id} role="button" tabIndex={0} aria-label={`فتح ${label}`} className={`schematic-map__project${dimmed ? ' is-dimmed' : ''}`} onClick={() => onProjectSelect(project)} onKeyDown={(event) => activate(event, () => onProjectSelect(project))}>
               <circle cx={point.x} cy={point.y} r={22} fill="transparent" />
-              {emphasized ? <circle cx={point.x} cy={point.y} r={radius + 7} fill="rgba(75,212,255,0.18)" /> : null}
-              <circle cx={point.x} cy={point.y} r={radius} fill="var(--rased-project)" stroke={selected || coordinated ? '#4bd4ff' : '#07101f'} strokeWidth={3} />
-              <circle cx={point.x} cy={point.y} r={3} fill="#fff" />
+              {emphasized ? <circle cx={point.x} cy={point.y} r={radius + 7} fill="rgba(52,117,99,0.14)" /> : null}
+              <circle cx={point.x} cy={point.y} r={radius} fill="var(--rased-project)" stroke={selected || coordinated ? '#1f4e42' : '#ffffff'} strokeWidth={3} />
+              <circle cx={point.x} cy={point.y} r={3} fill="#ffffff" />
               {severe ? <circle cx={point.x + radius * 0.7} cy={point.y - radius * 0.7} r={4} fill="var(--urban-danger)" /> : null}
               {emphasized ? <text x={labelX} y={labelY} className="schematic-map__project-label" textAnchor="middle">{label}</text> : null}
             </g>

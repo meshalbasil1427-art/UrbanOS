@@ -1,4 +1,4 @@
-const ROUTE_COLORS = ['#a8ff60', '#8f7cff', '#ffd166'] as const
+const ROUTE_COLORS = ['#347563', '#5277a8', '#c9ae7c'] as const
 
 export function tomTomRouteColor(index: number): string {
   return ROUTE_COLORS[index] ?? ROUTE_COLORS[ROUTE_COLORS.length - 1]

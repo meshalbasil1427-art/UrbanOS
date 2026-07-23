@@ -27,9 +27,9 @@ interface CockpitEntityListProps {
 }
 
 const buttonClass =
-  'flex w-full items-center justify-between gap-2 rounded-lg border border-[rgba(64,130,230,0.22)] bg-transparent px-2.5 py-2 text-right text-sm text-[var(--urban-text-muted)] transition hover:border-[rgba(71,167,255,0.45)]'
+  'flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--border-default)] bg-transparent px-2.5 py-2 text-right text-sm text-[var(--urban-text-muted)] transition hover:border-[var(--border-default)]'
 const activeButtonClass =
-  'flex w-full items-center justify-between gap-2 rounded-lg border border-[rgba(75,212,255,0.55)] bg-[rgba(35,136,255,0.16)] px-2.5 py-2 text-right text-sm text-[var(--urban-text)] transition'
+  'flex w-full items-center justify-between gap-2 rounded-lg border border-[rgba(75,212,255,0.55)] bg-[var(--brand-soft)] px-2.5 py-2 text-right text-sm text-[var(--urban-text)] transition'
 
 function includesQuery(values: Array<string | null | undefined>, query: string) {
   if (!query) return true

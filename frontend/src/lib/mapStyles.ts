@@ -10,22 +10,22 @@ import { getRasedToken } from './theme'
  * values by hand.
  */
 
-/** URI severity accents for badges — roads themselves use the blue command palette. */
+/** URI severity accents for badges — semantic status colors on light surfaces. */
 export const URI_BAND_COLORS: Record<string, string> = {
-  Critical: getRasedToken('--rased-status-critical', '#ff5b68'),
-  Poor: getRasedToken('--rased-warning', '#ffb347'),
-  Fair: getRasedToken('--rased-interactive-bright', '#47a7ff'),
-  Good: getRasedToken('--rased-success', '#38d996'),
-  Excellent: getRasedToken('--rased-accent-primary', '#4bd4ff'),
+  Critical: getRasedToken('--rased-status-critical', '#e3544a'),
+  Poor: getRasedToken('--rased-warning', '#e49a24'),
+  Fair: getRasedToken('--rased-interactive', '#438b75'),
+  Good: getRasedToken('--rased-success', '#3e8b70'),
+  Excellent: getRasedToken('--rased-accent-primary', '#347563'),
 }
 
-/** UII band accent colors for chips — markers stay blue. */
+/** UII band accent colors for chips — semantic status colors. */
 export const UII_BAND_COLORS: Record<string, string> = {
-  Low: getRasedToken('--rased-text-muted', '#90a7c7'),
-  Moderate: getRasedToken('--rased-interactive-bright', '#47a7ff'),
-  High: getRasedToken('--rased-warning', '#ffb347'),
-  Severe: getRasedToken('--rased-status-critical', '#ff5b68'),
-  Critical: getRasedToken('--rased-status-critical', '#ff5b68'),
+  Low: getRasedToken('--rased-text-muted', '#9a9f9b'),
+  Moderate: getRasedToken('--rased-interactive', '#438b75'),
+  High: getRasedToken('--rased-warning', '#e49a24'),
+  Severe: getRasedToken('--rased-status-critical', '#e3544a'),
+  Critical: getRasedToken('--status-critical', '#b93e3a'),
 }
 
 export const URI_BAND_ORDER = [
@@ -44,20 +44,20 @@ export const UII_BAND_ORDER = [
   'Critical',
 ] as const
 
-export const ROAD_DEFAULT_COLOR = 'rgba(71, 167, 255, 0.55)'
-export const ROAD_SELECTED_COLOR = getRasedToken('--rased-road-selected', '#4bd4ff')
-export const ROAD_HOVER_COLOR = getRasedToken('--rased-interactive-bright', '#47a7ff')
+export const ROAD_DEFAULT_COLOR = getRasedToken('--rased-road-stable', '#347563')
+export const ROAD_SELECTED_COLOR = getRasedToken('--rased-road-selected', '#1f4e42')
+export const ROAD_HOVER_COLOR = getRasedToken('--rased-accent-hover', '#2b6555')
 export const NEUTRAL_ROAD_COLOR = ROAD_DEFAULT_COLOR
-/** Project context accent (Phase 3) — distinct from the blue road/facility palette. */
-export const PROJECT_COLOR = getRasedToken('--rased-project', '#a98bff')
+/** Project context accent — relationship purple, distinct from road green / facility green. */
+export const PROJECT_COLOR = getRasedToken('--rased-project', '#7868a6')
 export const NEUTRAL_PROJECT_COLOR = PROJECT_COLOR
-export const SELECTION_GLOW = 'rgba(75, 212, 255, 0.45)'
-/** Facility context accent (Phase 3) — light neutral, distinct from roads/projects. */
-export const FACILITY_COLOR = getRasedToken('--rased-facility', '#d8e3f5')
-export const FACILITY_STROKE = getRasedToken('--rased-accent-primary', '#4bd4ff')
-export const DISTRICT_COLOR = 'rgba(35, 136, 255, 0.08)'
-export const DISTRICT_STROKE = 'rgba(71, 167, 255, 0.55)'
-export const SELECTION_HIGHLIGHT = getRasedToken('--rased-accent-primary', '#4bd4ff')
+export const SELECTION_GLOW = 'rgba(52, 117, 99, 0.4)'
+/** Facility context accent — interactive green with a white outline on the light map. */
+export const FACILITY_COLOR = getRasedToken('--rased-facility', '#438b75')
+export const FACILITY_STROKE = '#ffffff'
+export const DISTRICT_COLOR = 'rgba(82, 119, 168, 0.08)'
+export const DISTRICT_STROKE = 'rgba(82, 119, 168, 0.55)'
+export const SELECTION_HIGHLIGHT = getRasedToken('--rased-accent-primary', '#347563')
 
 export function isElevatedUiiBand(band: string | undefined): boolean {
   return band === 'High' || band === 'Severe' || band === 'Critical'
@@ -115,13 +115,13 @@ export function projectMarkerFillOpacity(band: string | undefined): number {
 }
 
 export function uriBandColor(band: string | undefined): string {
-  if (!band) return '#90a7c7'
-  return URI_BAND_COLORS[band] ?? '#90a7c7'
+  if (!band) return '#9a9f9b'
+  return URI_BAND_COLORS[band] ?? '#9a9f9b'
 }
 
 export function uiiBandColor(band: string | undefined): string {
-  if (!band) return '#90a7c7'
-  return UII_BAND_COLORS[band] ?? '#90a7c7'
+  if (!band) return '#9a9f9b'
+  return UII_BAND_COLORS[band] ?? '#9a9f9b'
 }
 
 export function uriBandBadgeStyle(band: string | undefined): {
@@ -138,19 +138,19 @@ export function uiiBandBadgeStyle(band: string | undefined): {
 
 export function flagBadgeClass(flagType: string): string {
   if (flagType === 'NormalMonitoringFlag') {
-    return 'border border-[rgba(64,130,230,0.35)] bg-[rgba(11,24,48,0.9)] text-[#90a7c7]'
+    return 'border border-[#e5e0d7] bg-[#f2eee6] text-[#6f7975]'
   }
   if (flagType.includes('Coordination')) {
-    return 'border border-[rgba(75,212,255,0.45)] bg-[rgba(35,136,255,0.16)] text-[#4bd4ff]'
+    return 'border border-[#c3d0e2] bg-[#eef2f8] text-[#5277a8]'
   }
   if (flagType.includes('Traffic')) {
-    return 'border border-[rgba(255,179,71,0.45)] bg-[rgba(255,179,71,0.12)] text-[#ffb347]'
+    return 'border border-[#f1d6a5] bg-[#fff6e6] text-[#a76812]'
   }
   if (flagType.includes('Fragile')) {
-    return 'border border-[rgba(255,91,104,0.45)] bg-[rgba(255,91,104,0.12)] text-[#ff5b68]'
+    return 'border border-[#f1c4bf] bg-[#fff0ee] text-[#b93e3a]'
   }
   if (flagType.includes('Monitoring')) {
-    return 'border border-[rgba(71,167,255,0.45)] bg-[rgba(35,136,255,0.14)] text-[#47a7ff]'
+    return 'border border-[#c9d9d3] bg-[#e7f1ed] text-[#347563]'
   }
-  return 'border border-[rgba(64,130,230,0.35)] bg-[rgba(11,24,48,0.9)] text-[#f4f8ff]'
+  return 'border border-[#e5e0d7] bg-[#f2eee6] text-[#1e2925]'
 }
