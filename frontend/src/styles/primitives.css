@@ -66,20 +66,20 @@
 }
 
 .rased-btn--primary {
-  border-color: var(--rased-border-active);
-  background: linear-gradient(135deg, var(--rased-interactive) 0%, var(--rased-accent-primary) 100%);
+  border-color: var(--rased-accent-primary);
+  background: var(--rased-accent-primary);
   color: var(--rased-text-inverse);
-  box-shadow: 0 4px 14px rgba(75, 212, 255, 0.22);
+  box-shadow: var(--rased-elevation-1);
 }
 
 .rased-btn--primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-  box-shadow: 0 6px 18px rgba(75, 212, 255, 0.3);
+  background: var(--rased-accent-hover);
+  border-color: var(--rased-accent-hover);
 }
 
 .rased-btn--primary:active:not(:disabled) {
-  filter: brightness(0.96);
-  box-shadow: 0 2px 8px rgba(75, 212, 255, 0.24);
+  background: var(--rased-accent-pressed);
+  border-color: var(--rased-accent-pressed);
 }
 
 .rased-btn--secondary {
@@ -125,21 +125,21 @@
 }
 
 .rased-btn--ghost:active:not(:disabled) {
-  background: rgba(75, 212, 255, 0.22);
+  background: var(--rased-accent-muted);
 }
 
 .rased-btn--danger {
-  border-color: rgba(255, 91,104, 0.45);
-  background: rgba(255, 91,104, 0.12);
-  color: var(--rased-danger);
+  border-color: var(--border-danger);
+  background: var(--surface-danger);
+  color: var(--status-critical);
 }
 
 .rased-btn--danger:hover:not(:disabled) {
-  background: rgba(255, 91,104, 0.2);
+  background: color-mix(in srgb, var(--surface-danger) 82%, var(--status-danger));
 }
 
 .rased-btn--danger:active:not(:disabled) {
-  background: rgba(255, 91, 104, 0.28);
+  background: color-mix(in srgb, var(--surface-danger) 74%, var(--status-danger));
 }
 
 .rased-btn__spinner {
@@ -240,8 +240,8 @@
 }
 
 .rased-badge--project {
-  border: 1px solid rgba(169, 139, 255, 0.45);
-  background: rgba(169, 139, 255, 0.14);
+  border: 1px solid color-mix(in srgb, var(--rased-project) 40%, transparent);
+  background: color-mix(in srgb, var(--rased-project) 12%, var(--surface-primary));
   color: var(--rased-project);
 }
 
@@ -425,7 +425,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(244, 248, 255, 0.06) 50%,
+    rgba(30, 41, 37, 0.05) 50%,
     transparent 100%
   );
   animation: rased-shimmer 1.6s ease-in-out infinite;
