@@ -48,6 +48,187 @@ body,
   overflow: hidden;
 }
 
+/* ------------------------------------------------------------------ */
+/* Welcome page — real product entry (Welcome → Overview → Map).        */
+/* ------------------------------------------------------------------ */
+.rased-welcome {
+  height: 100%;
+  height: 100dvh;
+  width: 100%;
+  overflow: auto;
+  background:
+    radial-gradient(120% 80% at 12% 0%, #fdfcf9 0%, var(--bg-app) 60%),
+    var(--bg-app);
+  color: var(--text-primary);
+}
+
+.rased-welcome__frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  width: min(1180px, 100%);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: clamp(24px, 5vw, 64px);
+}
+
+.rased-welcome__content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rased-space-16);
+}
+
+.rased-welcome__brand {
+  margin-bottom: var(--rased-space-8);
+}
+
+.rased-welcome__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--border-default);
+  border-radius: var(--rased-radius-pill);
+  background: var(--surface-primary);
+  padding: 0.35rem 0.8rem;
+  font-size: var(--rased-text-caption-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rased-welcome__status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--brand-primary);
+}
+
+.rased-welcome__title {
+  max-width: 20ch;
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.28;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.rased-welcome__lead {
+  max-width: 46ch;
+  font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.rased-welcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--rased-space-12);
+  margin-top: var(--rased-space-4);
+}
+
+.rased-welcome__truth {
+  margin-top: var(--rased-space-4);
+  border-inline-start: 3px solid var(--sand-primary);
+  padding-inline-start: var(--rased-space-12);
+  font-size: var(--rased-text-body-sm-size);
+  color: var(--text-secondary);
+}
+
+.rased-welcome__capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--rased-space-16);
+  width: 100%;
+  margin-top: var(--rased-space-16);
+  padding-top: var(--rased-space-20);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.rased-welcome__capabilities li {
+  display: flex;
+  gap: var(--rased-space-8);
+  min-width: 0;
+}
+
+.rased-welcome__capabilities strong {
+  display: block;
+  font-size: var(--rased-text-title-size);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rased-welcome__capabilities span {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--rased-text-caption-size);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.rased-welcome__capability-mark {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--brand-primary);
+}
+
+.rased-welcome__art {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  padding: clamp(16px, 3vw, 40px);
+  border-radius: var(--rased-radius-xl);
+  background:
+    radial-gradient(90% 70% at 70% 20%, rgba(217, 198, 159, 0.28) 0%, transparent 60%),
+    linear-gradient(180deg, #fbfaf6 0%, #f4efe4 100%);
+  border: 1px solid var(--border-subtle);
+}
+
+.rased-welcome__skyline {
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+}
+
+@media (max-width: 900px) {
+  .rased-welcome__frame {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(20px, 5vw, 40px);
+    padding: clamp(20px, 6vw, 40px);
+  }
+
+  .rased-welcome__art {
+    order: -1;
+    padding: clamp(12px, 4vw, 24px);
+  }
+
+  .rased-welcome__skyline {
+    max-height: 34vh;
+  }
+
+  .rased-welcome__capabilities {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rased-space-12);
+  }
+
+  .rased-welcome__actions .rased-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .rased-welcome__title {
+    font-size: 1.55rem;
+  }
+}
+
 body {
   font-family: var(--rased-font-arabic);
   background: var(--urban-bg-deep);
@@ -125,6 +306,26 @@ body {
   min-width: 0;
   align-items: center;
   gap: 0.6rem;
+}
+
+.rased-topbar__logo {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--rased-radius-sm);
+  background: transparent;
+  padding: 0.2rem 0.35rem;
+  cursor: pointer;
+  transition: background var(--rased-motion-fast) var(--rased-ease-standard);
+}
+
+.rased-topbar__logo:hover {
+  background: var(--surface-secondary);
+}
+
+.rased-topbar__logo:focus-visible {
+  outline: none;
+  box-shadow: var(--rased-focus-ring);
 }
 
 .rased-topbar__descriptor {

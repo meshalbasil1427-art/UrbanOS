@@ -20,8 +20,24 @@ export const COCKPIT_EVIDENCE_TABS = [
   'methodology',
 ] as const
 
+/**
+ * Named product views. `view` makes the current page durable and deep-linkable
+ * (Welcome → Overview → Map) without a second router. It is only serialized
+ * when it differs from the natural default for the current selection, so
+ * existing canonical case links (?entity=road:R003) stay byte-for-byte stable.
+ */
+export const COCKPIT_VIEWS = [
+  'overview',
+  'roadFile',
+  'conflicts',
+  'trafficImpact',
+  'readiness',
+  'map',
+] as const
+
 export type CockpitLayer = (typeof COCKPIT_LAYERS)[number]
 export type CockpitEvidenceTab = (typeof COCKPIT_EVIDENCE_TABS)[number]
+export type CockpitView = (typeof COCKPIT_VIEWS)[number]
 export type CockpitUrlEntityKind = Exclude<CockpitEntityKind, 'district'>
 
 export type CockpitUrlSelection =
@@ -48,6 +64,20 @@ export interface CockpitUrlState {
   filters: CockpitUrlFilters
   evidenceTab: CockpitEvidenceTab
   presentationMode?: 'judge'
+  /**
+   * Current product view. `undefined` is the entry state: with no selection it
+   * resolves to the Welcome page; with a selection it resolves to the Map
+   * workspace (so canonical case deep links open the case directly).
+   */
+  view?: CockpitView
+}
+
+/**
+ * The view a state resolves to when no explicit `view` param is present:
+ * a selection opens the Map workspace, otherwise the caller shows Welcome.
+ */
+function naturalView(selection: CockpitUrlSelection): CockpitView | undefined {
+  return selection.kind === 'neutral' ? undefined : 'map'
 }
 
 export interface CockpitUrlParseResult {
@@ -93,6 +123,7 @@ const KNOWN_PARAMETERS = new Set([
   'q',
   'tab',
   'mode',
+  'view',
 ])
 
 function normalizeEntityId(
@@ -235,6 +266,19 @@ export function parseCockpitUrl(input: string | URL): CockpitUrlParseResult {
     issues.push('invalid_tab')
   }
 
+  const rawView = url.searchParams.get('view')
+  let view: CockpitView | undefined
+  if (rawView) {
+    if ((COCKPIT_VIEWS as readonly string[]).includes(rawView)) {
+      view = rawView as CockpitView
+    } else {
+      issues.push('invalid_view')
+    }
+  }
+  // A view identical to the natural default carries no information, so it is
+  // dropped from state to keep canonical case links free of a `view` param.
+  if (view && view === naturalView(selection)) view = undefined
+
   return {
     state: {
       selection,
@@ -249,6 +293,7 @@ export function parseCockpitUrl(input: string | URL): CockpitUrlParseResult {
       },
       evidenceTab,
       presentationMode: url.searchParams.get('mode') === 'judge' ? 'judge' : undefined,
+      view,
     },
     issues,
   }
@@ -294,6 +339,12 @@ export function serializeCockpitUrl(state: CockpitUrlState): string {
   }
 
   if (state.presentationMode === 'judge') params.set('mode', 'judge')
+
+  // Only serialize `view` when it differs from the natural default, so
+  // canonical case links (?entity=road:R003) never grow a redundant param.
+  if (state.view && state.view !== naturalView(state.selection)) {
+    params.set('view', state.view)
+  }
 
   const query = params
     .toString()

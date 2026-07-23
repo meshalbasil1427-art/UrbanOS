@@ -7,6 +7,7 @@ import {
   unavailableLabel,
 } from '../../lib/displayLabels'
 import { roadReliabilityStatusAr } from '../../lib/mapCopy'
+import { RiyadhSkyline } from '../layout/RiyadhSkyline'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
   ProjectGeoResponse,
@@ -68,6 +69,7 @@ interface StageOverviewViewProps {
   uriByRoadId: Map<string, URIResult>
   uiiByProjectId: Map<string, UIIResult>
   onNavigate: (step: ProductStep) => void
+  onOpenMap: () => void
   onOpenPriorityRoad: (roadId: string) => void
   onOpenProject: (projectId: string) => void
   onOpenCoordination: (projectIdA: string, projectIdB: string) => void
@@ -81,6 +83,7 @@ export function StageOverviewView({
   uriByRoadId,
   uiiByProjectId,
   onNavigate,
+  onOpenMap,
   onOpenPriorityRoad,
   onOpenProject,
   onOpenCoordination,
@@ -102,19 +105,31 @@ export function StageOverviewView({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <p className="text-sm font-semibold text-[var(--brand-primary)]">
-            منصة راصد — لوحة القرار البلدي
-          </p>
-          <h1 className="mt-1 max-w-3xl text-2xl font-bold tracking-tight text-[var(--text-primary)] md:text-3xl">
-            ابدأ بالحالة التي تتطلب المراجعة الآن
-          </h1>
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex items-center gap-3">
+          <RiyadhSkyline className="hidden h-12 w-20 shrink-0 opacity-80 sm:block" />
+          <div>
+            <p className="text-sm font-semibold text-[var(--brand-primary)]">
+              منصة راصد — لوحة القرار البلدي
+            </p>
+            <h1 className="mt-1 max-w-3xl text-2xl font-bold tracking-tight text-[var(--text-primary)] md:text-3xl">
+              ابدأ بالحالة التي تتطلب المراجعة الآن
+            </h1>
+          </div>
         </div>
-        <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          قراءة تشغيلية من البيانات المتاحة لتحديد الأولوية، ثم الانتقال إلى
-          الأدلة والتنسيق وتقييم ما قبل التنفيذ.
-        </p>
+        <div className="flex flex-col items-start gap-3 lg:items-end">
+          <p className="max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+            قراءة تشغيلية من البيانات المتاحة لتحديد الأولوية، ثم الانتقال إلى
+            الأدلة والتنسيق وتقييم ما قبل التنفيذ.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenMap}
+            className="shrink-0 rounded-xl border border-[var(--brand-primary)] bg-[var(--surface-primary)] px-4 py-2.5 text-sm font-bold text-[var(--brand-dark)] transition hover:bg-[var(--brand-soft)]"
+          >
+            فتح الخريطة التشغيلية
+          </button>
+        </div>
       </header>
 
       <section className="mt-5 overflow-hidden rounded-2xl border border-[var(--border-warning)] bg-[var(--surface-selected)] shadow-[0_2px_4px_rgba(30,41,37,0.04),0_18px_44px_rgba(30,41,37,0.08)]">

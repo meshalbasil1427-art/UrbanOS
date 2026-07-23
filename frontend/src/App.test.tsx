@@ -37,9 +37,10 @@ function renderAt(
 }
 
 describe('Arabic-first application shell', () => {
-  it('renders the current map-first RTL shell and model date', async () => {
-    installApiMock()
-    const { container } = render(<App />)
+  it('renders the map workspace RTL shell and model date', async () => {
+    // The Map workspace is now reached via the `view=map` state (Welcome and
+    // Operational Overview precede it); the shell chrome is identical.
+    const { container } = renderAt('/cockpit?view=map')
 
     // With no Google Maps key configured, the resilient schematic map renders
     // the real geometry instead of an empty configuration state.
@@ -64,6 +65,7 @@ describe('Arabic-first application shell', () => {
   })
 
   it('renders the current loading state without crashing', () => {
+    window.history.replaceState(null, '', '/cockpit?view=map')
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)))
     render(<App />)
     expect(screen.getByRole('status')).toHaveTextContent(
@@ -72,10 +74,9 @@ describe('Arabic-first application shell', () => {
   })
 
   it('marks the shell partially connected when one analytical endpoint fails', async () => {
-    installApiMock({
+    renderAt('/cockpit?view=map', {
       '/api/uii/all': new Error('UII unavailable'),
     })
-    render(<App />)
 
     expect(await screen.findByText('عرض تخطيطي')).toBeVisible()
     expect(await screen.findByText('متصلة جزئيًا')).toBeInTheDocument()
@@ -83,12 +84,12 @@ describe('Arabic-first application shell', () => {
   })
 
   it('renders the full initial-request failure without crashing', async () => {
-    installApiMock(
+    renderAt(
+      '/cockpit?view=map',
       Object.fromEntries(
         initialPaths.map((path) => [path, new Error(`${path} unavailable`)]),
       ),
     )
-    render(<App />)
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('تعذر الاتصال بخدمة منصة راصد')
@@ -97,7 +98,7 @@ describe('Arabic-first application shell', () => {
   })
 
   it('keeps successful empty datasets safe', async () => {
-    installApiMock({
+    renderAt('/cockpit?view=map', {
       '/api/geo/overview': {
         roads: [],
         projects: [],
@@ -115,7 +116,6 @@ describe('Arabic-first application shell', () => {
       '/api/road-adjacency': [],
       '/api/traffic': [],
     })
-    render(<App />)
 
     // Empty spatial datasets: the schematic map has nothing to project, so it
     // shows its no-data state rather than a broken canvas.
@@ -130,12 +130,38 @@ describe('Arabic-first application shell', () => {
 })
 
 describe('canonical cockpit routing', () => {
-  it('resolves the legacy root and neutral cockpit safely', async () => {
+  it('opens the Welcome entry page at the product root', async () => {
     renderAt('/')
 
-    expect(await screen.findByText('القرار يبدأ من الطريق')).toBeVisible()
+    // The root is the real Welcome page (not the map): the primary entry
+    // action leads into the operational product.
+    expect(
+      await screen.findByRole('button', {
+        name: 'الدخول إلى مركز القرار البلدي',
+      }),
+    ).toBeVisible()
     await waitFor(() => expect(window.location.pathname).toBe('/cockpit'))
     expect(window.location.search).toBe('')
+  })
+
+  it('enters the Operational Overview from the Welcome page', async () => {
+    const user = userEvent.setup()
+    renderAt('/')
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'الدخول إلى مركز القرار البلدي',
+      }),
+    )
+
+    // Overview comes before the map: its lead-case opener is visible and the
+    // URL records the durable view state.
+    expect(
+      await screen.findByRole('heading', {
+        name: 'ابدأ بالحالة التي تتطلب المراجعة الآن',
+      }),
+    ).toBeVisible()
+    expect(window.location.search).toBe('?view=overview')
   })
 
   it.each([
@@ -177,8 +203,13 @@ describe('canonical cockpit routing', () => {
   })
 
   it('neutralizes malformed state and keeps valid pair precedence', async () => {
+    // A malformed selection reduces to the neutral entry, i.e. the Welcome page.
     const { unmount } = renderAt('/cockpit?entity=road:nope')
-    expect(await screen.findByText('القرار يبدأ من الطريق')).toBeVisible()
+    expect(
+      await screen.findByRole('button', {
+        name: 'الدخول إلى مركز القرار البلدي',
+      }),
+    ).toBeVisible()
     await waitFor(() => expect(window.location.search).toBe(''))
     unmount()
 
@@ -196,7 +227,7 @@ describe('canonical cockpit routing', () => {
   it('uses the semantic entity list to push and clear canonical cases', async () => {
     const user = userEvent.setup()
     renderAt(
-      '/cockpit?layers=roads,projects&status=planned&tab=methodology',
+      '/cockpit?view=map&layers=roads,projects&status=planned&tab=methodology',
     )
     await screen.findByText('عرض تخطيطي')
 
@@ -238,7 +269,7 @@ describe('canonical cockpit routing', () => {
 
   it('restores road and project cases through Back and Forward', async () => {
     const user = userEvent.setup()
-    renderAt('/cockpit')
+    renderAt('/cockpit?view=map')
     await screen.findByText('عرض تخطيطي')
     await user.click(screen.getByRole('button', { name: 'فتح' }))
     const results = screen.getByLabelText('نتائج الكيانات')

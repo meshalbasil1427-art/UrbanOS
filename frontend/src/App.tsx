@@ -1,7 +1,7 @@
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo } from 'react'
 
 import { ProductShell } from './components/layout/ProductShell'
-import { WelcomeLayer } from './components/layout/WelcomeLayer'
+import { WelcomePage } from './components/layout/WelcomePage'
 import { ErrorState } from './components/ui/ErrorState'
 import { LoadingState } from './components/ui/LoadingState'
 import { MapEvidenceView } from './components/views/MapEvidenceView'
@@ -24,6 +24,7 @@ import {
   layersFromVisibility,
   visibilityFromUrl,
 } from './lib/cockpitViewState'
+import type { CockpitView } from './lib/cockpitUrlState'
 import type { ProductStep } from './lib/productSteps'
 import {
   resolveCockpitCase,
@@ -36,7 +37,6 @@ import type {
   RoadGeoResponse,
 } from './types/api'
 
-const WELCOME_DISMISSED_KEY = 'rased.welcome.dismissed'
 const DeliveryReadinessView = lazy(() =>
   import('./components/views/DeliveryReadinessView').then((module) => ({
     default: module.DeliveryReadinessView,
@@ -46,25 +46,33 @@ const DeliveryReadinessView = lazy(() =>
 function ProductApp() {
   const { urlState, navigate } = useCockpitNavigation()
   const mapData = useMapData()
-  /* The map workspace is the product's front door — every other step is a
-   * supporting page reached through the rail, not the entry experience. */
-  const [step, setStep] = useState<ProductStep>('map')
-  const [welcomeDismissed, setWelcomeDismissed] = useState(() => {
-    try {
-      return window.localStorage.getItem(WELCOME_DISMISSED_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
 
-  const dismissWelcome = useCallback(() => {
-    setWelcomeDismissed(true)
-    try {
-      window.localStorage.setItem(WELCOME_DISMISSED_KEY, '1')
-    } catch {
-      /* localStorage unavailable — the layer simply reappears next visit. */
-    }
-  }, [])
+  /* Canonical product flow: Welcome → Operational Overview → Map/case.
+   * `view` in the URL makes the current page durable and deep-linkable.
+   * With no view and no selection the user is at the Welcome entry; a
+   * selection (or judge mode) resolves straight to the Map workspace so
+   * canonical case deep links open the case directly. */
+  const hasSelection = urlState.selection.kind !== 'neutral'
+  const judgeMode = urlState.presentationMode === 'judge'
+  const showWelcome = !urlState.view && !hasSelection && !judgeMode
+  const step: ProductStep =
+    urlState.view ?? (hasSelection || judgeMode ? 'map' : 'overview')
+
+  const navigateToView = useCallback(
+    (nextView: CockpitView) => {
+      navigate({ ...urlState, view: nextView })
+    },
+    [navigate, urlState],
+  )
+
+  /* The RASED logo returns to the Operational Overview from internal pages. */
+  const goToOverview = useCallback(() => {
+    navigateToView('overview')
+  }, [navigateToView])
+
+  const enterProduct = useCallback(() => {
+    navigateToView('overview')
+  }, [navigateToView])
 
   const geo = mapData.geo
   const apiAvailability = mapData.availability.overall
@@ -196,10 +204,13 @@ function ProductApp() {
 
   const navigateSelection = useCallback(
     (selection: CockpitUrlSelection) => {
+      /* Selecting a case always resolves to the Map workspace: clearing
+       * `view` lets the selection fall through to its natural map view. */
       navigate({
         ...urlState,
         selection,
         filters: { ...urlState.filters, query: undefined },
+        view: undefined,
       })
     },
     [navigate, urlState],
@@ -216,7 +227,6 @@ function ProductApp() {
 
   const handleOpenOverviewRoad = useCallback(
     (roadId: string) => {
-      setStep('map')
       handleSelectRoad(roadId)
     },
     [handleSelectRoad],
@@ -250,6 +260,7 @@ function ProductApp() {
           district: district.district_name,
         },
         evidenceTab: 'summary',
+        view: 'map',
       })
     },
     [navigate, urlState],
@@ -276,7 +287,6 @@ function ProductApp() {
 
   const handleOpenOverviewProject = useCallback(
     (projectId: string) => {
-      setStep('map')
       handleSelectProject(projectId)
     },
     [handleSelectProject],
@@ -284,18 +294,19 @@ function ProductApp() {
 
   const handleOpenOverviewCoordination = useCallback(
     (projectIdA: string, projectIdB: string) => {
-      setStep('map')
       handleSelectCoordination(projectIdA, projectIdB)
     },
     [handleSelectCoordination],
   )
 
   const handleClearSelection = useCallback(() => {
+    /* Clearing a case keeps the user in the Map workspace, not Welcome. */
     navigate({
       ...urlState,
       selection: { kind: 'neutral' },
       filters: { ...urlState.filters, district: undefined },
       evidenceTab: 'summary',
+      view: 'map',
     })
   }, [navigate, urlState])
 
@@ -377,6 +388,7 @@ function ProductApp() {
       filters: {},
       evidenceTab: 'summary',
       presentationMode: undefined,
+      view: 'map',
     })
   }, [navigate, urlState])
 
@@ -386,6 +398,16 @@ function ProductApp() {
       presentationMode: urlState.presentationMode === 'judge' ? undefined : 'judge',
     })
   }, [navigate, urlState])
+
+  /* Welcome is a real entry page, independent of backend availability, so it
+   * appears immediately at the product entry URL without waiting on data. */
+  if (showWelcome) {
+    return (
+      <div className="urban-app h-full">
+        <WelcomePage onEnter={enterProduct} />
+      </div>
+    )
+  }
 
   if (mapData.loading && !geo) {
     return (
@@ -402,7 +424,8 @@ function ProductApp() {
           step={step}
           apiAvailability={apiAvailability}
           modelReferenceDate={mapData.modelReferenceDate}
-          onNavigate={setStep}
+          onNavigate={navigateToView}
+          onLogoClick={goToOverview}
           onRetryConnection={canRetryConnection ? mapData.reload : undefined}
         >
           <div className="flex h-full items-center justify-center p-6">
@@ -430,7 +453,8 @@ function ProductApp() {
         step={step}
         apiAvailability={apiAvailability}
         modelReferenceDate={mapData.modelReferenceDate}
-        onNavigate={setStep}
+        onNavigate={navigateToView}
+        onLogoClick={goToOverview}
         onRetryConnection={canRetryConnection ? mapData.reload : undefined}
       >
         {step === 'overview' ? (
@@ -441,7 +465,8 @@ function ProductApp() {
             projects={geo.projects}
             uriByRoadId={mapData.uriByRoadId}
             uiiByProjectId={mapData.uiiByProjectId}
-            onNavigate={setStep}
+            onNavigate={navigateToView}
+            onOpenMap={() => navigateToView('map')}
             onOpenPriorityRoad={handleOpenOverviewRoad}
             onOpenProject={handleOpenOverviewProject}
             onOpenCoordination={handleOpenOverviewCoordination}
@@ -458,7 +483,7 @@ function ProductApp() {
             roadsById={mapData.roadsById}
             selectedRoadId={selectedRoadId}
             onSelectRoad={handleSelectRoad}
-            onNavigate={setStep}
+            onNavigate={navigateToView}
           />
         ) : step === 'conflicts' ? (
           <ProjectConflictsView
@@ -481,7 +506,7 @@ function ProductApp() {
             selectedProjectId={selectedProjectId}
             projectDecision={projectDecision}
             onSelectProject={handleSelectProject}
-            onNavigate={setStep}
+            onNavigate={navigateToView}
           />
         ) : step === 'readiness' ? (
           <Suspense fallback={<LoadingState />}>
@@ -525,14 +550,13 @@ function ProductApp() {
             onEvidenceTabChange={handleEvidenceTabChange}
             onSearchReset={handleSearchReset}
             onResetView={handleResetView}
-            onNavigate={setStep}
-            judgeMode={urlState.presentationMode === 'judge'}
+            onNavigate={navigateToView}
+            judgeMode={judgeMode}
             onJudgeModeToggle={handleJudgeModeToggle}
           />
         )}
       </ProductShell>
 
-      {!welcomeDismissed ? <WelcomeLayer onDismiss={dismissWelcome} /> : null}
     </div>
   )
 }

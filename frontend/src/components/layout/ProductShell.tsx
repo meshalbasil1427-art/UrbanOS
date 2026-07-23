@@ -16,6 +16,8 @@ interface ProductShellProps {
   apiAvailability: SystemAvailabilityStatus
   modelReferenceDate: string | null
   onNavigate: (step: ProductStep) => void
+  /** Logo action — returns to the Operational Overview from internal pages. */
+  onLogoClick?: () => void
   onRetryConnection?: () => void
   children: ReactNode
 }
@@ -25,6 +27,7 @@ export function ProductShell({
   apiAvailability,
   modelReferenceDate,
   onNavigate,
+  onLogoClick,
   onRetryConnection,
   children,
 }: ProductShellProps) {
@@ -54,7 +57,18 @@ export function ProductShell({
       >
         <header className="rased-topbar">
           <div className="rased-topbar__identity">
-            <RasedBrand />
+            {onLogoClick ? (
+              <button
+                type="button"
+                className="rased-topbar__logo"
+                onClick={onLogoClick}
+                aria-label="راصد — العودة إلى النظرة العامة"
+              >
+                <RasedBrand />
+              </button>
+            ) : (
+              <RasedBrand />
+            )}
             <span className="rased-topbar__descriptor">ذكاء القرار الحضري</span>
             <span className="rased-topbar__divider" aria-hidden="true" />
             <span className="rased-topbar__section">{currentLabel}</span>
