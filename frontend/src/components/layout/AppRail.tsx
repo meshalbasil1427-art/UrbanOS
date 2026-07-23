@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PRODUCT_STEPS } from '../../lib/productSteps'
 import type { ProductStep } from '../../lib/productSteps'
 import { NAV_ICONS } from './NavIcons'
+import { RiyadhSkyline } from './RiyadhSkyline'
 
 interface AppRailProps {
   step: ProductStep
@@ -63,6 +64,12 @@ export function AppRail({ step, onNavigate }: AppRailProps) {
           )
         })}
       </ul>
+
+      {expanded ? (
+        <div className="rased-rail__identity" aria-hidden="true">
+          <RiyadhSkyline className="rased-rail__skyline" />
+        </div>
+      ) : null}
 
       <button
         type="button"

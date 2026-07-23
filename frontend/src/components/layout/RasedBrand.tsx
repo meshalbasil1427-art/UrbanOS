@@ -1,10 +1,14 @@
-/** Native header brand: Arabic wordmark + radar observation mark. */
-export function RasedBrand() {
+/**
+ * Native RASED brand: Arabic wordmark + a custom civic symbol.
+ *
+ * The symbol is original artwork combining a curved urban road (echoing the
+ * Arabic letter "ر"), a monitoring point, and a decision node with a sense of
+ * forward motion. It deliberately avoids radar/fingerprint/AI/cyber tropes.
+ * Colors follow the logo spec: road #347563, deep detail #1F4E42.
+ */
+export function RasedBrand({ withDescriptor = false }: { withDescriptor?: boolean }) {
   return (
-    <span className="urban-brand" role="img" aria-label="منصة راصد">
-      <span className="urban-brand-wordmark" aria-hidden="true">
-        راصد
-      </span>
+    <span className="urban-brand" role="img" aria-label="منصة راصد — ذكاء القرار الحضري">
       <svg
         className="urban-brand-mark"
         viewBox="0 0 32 32"
@@ -15,61 +19,39 @@ export function RasedBrand() {
         aria-hidden="true"
         focusable="false"
       >
-        <rect
-          x="1.75"
-          y="1.75"
-          width="28.5"
-          height="28.5"
-          rx="7"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          className="urban-brand-mark__frame"
-        />
-        {/* Parabolic dish */}
+        {/* Curved road corridor — sweeps up and hooks like the letter ر */}
         <path
-          d="M8.8 20.6c.2-5.2 3.6-9.4 8.2-10.2 1.05 3.7-.15 8.1-3.45 10.85-1.25 1.05-2.7 1.65-4.05 1.65-.15-.75-.4-1.5-.7-2.3z"
-          fill="currentColor"
-          className="urban-brand-mark__dish"
-        />
-        <path
-          d="M10.35 12.2c2.55.7 4.7 3.15 5.75 6.35"
-          stroke="currentColor"
-          strokeWidth="1.25"
+          d="M7 25.5c0-6 3.2-9.6 8.4-10.4 3.9-.6 6.1-2.2 6.1-5.1"
+          stroke="#347563"
+          strokeWidth="3.2"
           strokeLinecap="round"
-          className="urban-brand-mark__rim"
+          fill="none"
         />
-        {/* Mount / pedestal */}
+        {/* Fine parallel planning line */}
         <path
-          d="M12.2 22.4l3.3 2.55M10.9 25.1h7.2"
-          stroke="currentColor"
-          strokeWidth="1.4"
+          d="M11.4 25.7c.1-3.9 2.1-6.2 5.6-6.9"
+          stroke="#347563"
+          strokeWidth="1.1"
           strokeLinecap="round"
-          strokeLinejoin="round"
-          className="urban-brand-mark__base"
+          strokeOpacity="0.5"
+          fill="none"
         />
-        {/* Radar signal arcs */}
-        <path
-          d="M17.1 11.45c1.35.55 2.4 1.85 2.85 3.4"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          className="urban-brand-mark__signal urban-brand-mark__signal--inner"
-        />
-        <path
-          d="M18.55 9.05c2.35 1.05 4.15 3.25 4.85 5.95"
-          stroke="currentColor"
-          strokeWidth="1.45"
-          strokeLinecap="round"
-          className="urban-brand-mark__signal"
-        />
-        <path
-          d="M20.35 6.35c3.2 1.45 5.55 4.4 6.35 7.95"
-          stroke="currentColor"
-          strokeWidth="1.35"
-          strokeLinecap="round"
-          className="urban-brand-mark__signal urban-brand-mark__signal--outer"
-        />
+        {/* Decision node at the road origin */}
+        <circle cx="7" cy="25.5" r="2.4" fill="#1F4E42" />
+        {/* Monitoring point at the corridor head */}
+        <circle cx="21.5" cy="9.6" r="3.4" fill="#347563" />
+        <circle cx="21.5" cy="9.6" r="1.35" fill="#FFFEFB" />
       </svg>
+      <span className="urban-brand-text">
+        <span className="urban-brand-wordmark" aria-hidden="true">
+          راصد
+        </span>
+        {withDescriptor ? (
+          <span className="urban-brand-descriptor" aria-hidden="true">
+            ذكاء القرار الحضري
+          </span>
+        ) : null}
+      </span>
     </span>
   )
 }

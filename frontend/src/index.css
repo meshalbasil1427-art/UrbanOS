@@ -394,6 +394,22 @@ body {
   text-align: center;
 }
 
+/* Riyadh identity illustration — expanded rail footer, decorative only. */
+.rased-rail__identity {
+  margin-top: auto;
+  padding: 0 0.5rem;
+  pointer-events: none;
+  opacity: 0.9;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 26%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 26%);
+}
+
+.rased-rail__skyline {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .rased-rail--expanded .rased-rail__item {
   flex-direction: row;
   justify-content: flex-start;
@@ -518,48 +534,41 @@ body {
   flex-shrink: 0;
   align-items: center;
   gap: 0.55rem;
-  direction: ltr;
+  direction: rtl;
   height: 42px;
-  max-width: 158px;
+  max-width: 220px;
+}
+
+.urban-brand-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
 .urban-brand-wordmark {
   font-family: inherit;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1;
   color: var(--text-primary);
 }
 
+.urban-brand-descriptor {
+  font-size: 0.66rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .urban-brand-mark {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   color: var(--brand-primary);
-}
-
-.urban-brand-mark__frame {
-  color: var(--urban-blue-bright);
-  opacity: 0.9;
-}
-
-.urban-brand-mark__dish,
-.urban-brand-mark__rim,
-.urban-brand-mark__base {
-  color: var(--urban-text);
-}
-
-.urban-brand-mark__signal {
-  color: var(--urban-cyan);
-}
-
-.urban-brand-mark__signal--outer {
-  opacity: 0.85;
-}
-
-.urban-brand-mark__signal--inner {
-  color: var(--urban-blue-bright);
 }
 
 @media (max-width: 1024px) {
