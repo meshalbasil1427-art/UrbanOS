@@ -60,6 +60,36 @@ disclosure was changed.
 
 Target branch for this stage: `stage/riyadh-light-visual-redesign`.
 
+## Stage 4b — Navigation, landing, and cockpit-layout correction
+
+A follow-up structural correction to the product flow and the cockpit top
+area (no backend, scoring, geometry, or disclosure changes):
+
+- **Product entry flow** is now Welcome → Operational Overview → Map/case.
+  A durable `view` param was added to the cockpit URL state (parse/serialize),
+  serialized only when it differs from the natural default, so canonical case
+  deep links (`?entity=road:R003`) stay byte-for-byte stable. With no selection
+  the root shows the Welcome page; a selection, judge mode, or an entity/pair
+  deep link resolves straight to the Map workspace and bypasses Welcome. Step
+  is derived from the URL (durable across refresh, Back/Forward).
+- **Welcome page** (`WelcomePage`, a real page, not a modal): Arabic RTL hero
+  with the approved heading, supporting statement, primary/secondary entry
+  actions, product-truth statement, three capabilities, and a prototype status
+  label, anchored by a prominent, recognizable Kingdom Centre / Riyadh skyline
+  (~40% of the desktop hero, compact on mobile, decorative/aria-hidden).
+- **Operational Overview** precedes the map, keeps its lead-case decision-first
+  layout, and gains a "فتح الخريطة التشغيلية" action plus a small Riyadh
+  identity motif. The RASED logo returns to the Overview from internal pages.
+- **Cockpit collision fix**: the selected-case summary, KPI strip, and map
+  toolbar now live in a normal-flow central workspace header above the map
+  (no absolute overlays, no z-index patching). The map fills the remaining
+  height; only genuine map-native controls stay absolute inside the map. The
+  KPI strip is a single compact row that scrolls horizontally when tight, and
+  at ≤1365px the header clears the collapsed rail while the map extends beneath
+  the rail/drawer overlays.
+- The modal `WelcomeLayer` and its dead CSS were removed; `WelcomePage` tests
+  and a URL `view` round-trip were added.
+
 ## Protected contracts
 
 Do not change without a separately controlled stage:
@@ -101,19 +131,23 @@ Production output: main JS 418.33 kB (116.17 kB gzip), TomTom chunk 164.36 kB (4
 
 ## Validation checkpoint
 
-Re-run after the Stage 4 Riyadh Light redesign:
+Re-run after the Stage 4b navigation and cockpit-layout correction:
 
 - Frontend app typecheck: pass.
 - Frontend Node typecheck: pass.
-- Frontend tests: 20 files, 86/86 pass.
+- Frontend tests: 20 files, 87/87 pass (removed 2 modal WelcomeLayer tests;
+  added WelcomePage tests and an Operational-Overview entry test).
 - Frontend lint: pass with the same six pre-existing Fast Refresh warnings.
-- Frontend production build: pass — main JS 425.30 kB (116.49 kB gzip),
+- Frontend production build: pass — main JS 427.52 kB (116.93 kB gzip),
   TomTom chunk 164.38 kB (48.56 kB gzip), delivery-readiness chunk 6.85 kB
-  (2.10 kB gzip), CSS 95.50 kB (16.73 kB gzip) + TomTom CSS 15.09 kB.
-- Browser: overview, map workspace, and mobile 390×844 verified in the light
-  identity with the SVG fallback active (TomTom tiles unreachable in the
-  sandbox); no console JS errors (only blocked external font/tile requests);
-  correct Arabic RTL, no horizontal overflow.
+  (2.10 kB gzip), CSS 97.10 kB (17.15 kB gzip) + TomTom CSS 15.09 kB.
+- Browser: Welcome (desktop + mobile), Operational Overview, Map workspace at
+  1920×1080 / 1440×900 / 1366×768, R003 and P031 cases, and mobile 390×844
+  verified. Welcome precedes the map; the case-summary header, KPI strip, and
+  map appear in the correct vertical order with no top overlap; the R003 deep
+  link bypasses Welcome and keeps URI 53/100; the SVG fallback is active
+  (TomTom tiles unreachable in the sandbox). No console JS errors (only blocked
+  external font/tile requests); correct Arabic RTL, no horizontal overflow.
 - Backend full suite: 292/292 pass (unchanged — no backend code was modified).
 - Targeted architecture, URI, UII, UOI, extended-profile, health, geographic, and spatial suite: 174/174 pass.
 - Test-order caveat: running that targeted group without the architecture bootstrap first yields one isolation failure because the URI shape test reads the global graph store before building it. The full 292-test suite and the bootstrapped targeted suite pass; future hardening should make that fixture independent.
