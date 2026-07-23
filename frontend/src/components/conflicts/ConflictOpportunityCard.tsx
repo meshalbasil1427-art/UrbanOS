@@ -8,21 +8,21 @@ function ProjectColumn({
   side: ProjectConflictOpportunity['projectA']
 }) {
   return (
-    <div className="min-w-0 flex-1 rounded-xl border border-slate-700/70 bg-slate-950/50 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-2 text-base font-bold text-slate-100">{side.typeLabelAr}</p>
+    <div className="min-w-0 flex-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-content)] p-4">
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">{label}</p>
+      <p className="mt-2 text-base font-bold text-[var(--text-primary)]">{side.typeLabelAr}</p>
       <dl className="mt-3 space-y-2 text-sm">
         <div className="flex justify-between gap-3">
-          <dt className="text-slate-500">الجهة</dt>
-          <dd className="text-left font-medium text-slate-200">{side.agencyLabelAr}</dd>
+          <dt className="text-[var(--text-muted)]">الجهة</dt>
+          <dd className="text-left font-medium text-[var(--text-primary)]">{side.agencyLabelAr}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-slate-500">الفترة</dt>
-          <dd className="text-left font-mono text-xs text-slate-300">{side.dateLabel}</dd>
+          <dt className="text-[var(--text-muted)]">الفترة</dt>
+          <dd className="text-left font-mono text-xs text-[var(--text-secondary)]">{side.dateLabel}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-slate-500">الحالة</dt>
-          <dd className="text-left text-slate-300">{side.statusLabel}</dd>
+          <dt className="text-[var(--text-muted)]">الحالة</dt>
+          <dd className="text-left text-[var(--text-secondary)]">{side.statusLabel}</dd>
         </div>
       </dl>
     </div>
@@ -30,10 +30,10 @@ function ProjectColumn({
 }
 
 function uoiScoreStyle(score: number): string {
-  if (score >= 85) return 'border-rose-500/50 bg-rose-950/40 text-rose-100'
-  if (score >= 70) return 'border-amber-500/50 bg-amber-950/40 text-amber-100'
-  if (score >= 50) return 'border-sky-500/50 bg-sky-950/40 text-sky-100'
-  return 'border-slate-600/50 bg-slate-900/60 text-slate-300'
+  if (score >= 85) return 'border-[var(--border-danger)] bg-[var(--surface-danger)] text-[var(--status-danger)]'
+  if (score >= 70) return 'border-[var(--border-warning)] bg-[var(--surface-warning)] text-[#a76812]'
+  if (score >= 50) return 'border-[var(--brand-primary)] bg-[var(--brand-soft)] text-[var(--brand-dark)]'
+  return 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)]'
 }
 
 export function ConflictOpportunityCard({
@@ -44,14 +44,14 @@ export function ConflictOpportunityCard({
   const isUoi = opportunity.source === 'uoi'
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-amber-700/40 bg-gradient-to-br from-slate-900/90 via-slate-900/70 to-amber-950/20 shadow-lg shadow-amber-950/20">
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-amber-800/30 bg-amber-950/15 px-5 py-4">
+    <article className="overflow-hidden rounded-2xl border border-[var(--border-warning)] bg-gradient-to-br from-[var(--border-default)] via-[var(--border-default)] to-[#a76812] shadow-lg shadow-[#a76812]">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-warning)] bg-[var(--surface-warning)] px-5 py-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-amber-300/90">
+          <p className="text-xs font-semibold text-[#a76812]">
             {isUoi ? 'فرصة تنسيق بين المشاريع' : 'مطابقة أولية للمراجعة'}
           </p>
-          <h3 className="mt-1 text-xl font-bold text-slate-50">{opportunity.roadNameAr}</h3>
-          <p className="mt-1 text-sm text-slate-400">{opportunity.roadContextAr}</p>
+          <h3 className="mt-1 text-xl font-bold text-[var(--text-primary)]">{opportunity.roadNameAr}</h3>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">{opportunity.roadContextAr}</p>
         </div>
         {isUoi && opportunity.uoiScore !== null ? (
           <div
@@ -69,20 +69,20 @@ export function ConflictOpportunityCard({
       <div className="grid gap-4 p-5 md:grid-cols-[1fr_auto_1fr] md:items-stretch">
         <ProjectColumn label="المشروع الأول" side={opportunity.projectA} />
         <div className="flex items-center justify-center">
-          <span className="rounded-full border border-amber-700/50 bg-amber-950/30 px-3 py-1.5 text-sm font-bold text-amber-200">
+          <span className="rounded-full border border-[var(--border-warning)] bg-[var(--surface-warning)] px-3 py-1.5 text-sm font-bold text-[#a76812]">
             ↔
           </span>
         </div>
         <ProjectColumn label="المشروع الثاني" side={opportunity.projectB} />
       </div>
 
-      <footer className="space-y-3 border-t border-slate-800/80 bg-slate-950/40 px-5 py-4">
+      <footer className="space-y-3 border-t border-[var(--border-default)] bg-[var(--bg-content)] px-5 py-4">
         <div>
-          <p className="text-xs font-semibold text-slate-500">لماذا يهم؟</p>
-          <p className="mt-1 text-sm leading-relaxed text-slate-300">{opportunity.whyItMatters}</p>
+          <p className="text-xs font-semibold text-[var(--text-muted)]">لماذا يهم؟</p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">{opportunity.whyItMatters}</p>
         </div>
-        <div className="rounded-lg border border-amber-700/30 bg-amber-950/20 px-4 py-3">
-          <p className="text-sm font-medium leading-relaxed text-amber-100">
+        <div className="rounded-lg border border-[var(--border-warning)] bg-[var(--surface-warning)] px-4 py-3">
+          <p className="text-sm font-medium leading-relaxed text-[#a76812]">
             {opportunity.reviewNote}
           </p>
         </div>

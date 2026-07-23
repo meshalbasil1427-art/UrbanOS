@@ -62,43 +62,43 @@ export function ProjectConflictsView({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
-      <header className="rounded-2xl border border-amber-700/40 bg-gradient-to-l from-amber-950/30 via-slate-900/80 to-slate-900/80 p-6 md:p-8">
-        <p className="text-sm font-semibold text-amber-300">الميزة الأساسية #1</p>
-        <h1 className="mt-2 text-3xl font-bold text-slate-50 md:text-4xl">
+      <header className="rounded-2xl border border-[var(--border-warning)] bg-gradient-to-l from-[#a76812] via-[var(--border-default)] to-[var(--border-default)] p-6 md:p-8">
+        <p className="text-sm font-semibold text-[#a76812]">الميزة الأساسية #1</p>
+        <h1 className="mt-2 text-3xl font-bold text-[var(--text-primary)] md:text-4xl">
           كشف تعارض المشاريع بين الجهات
         </h1>
-        <p className="mt-3 max-w-3xl text-base leading-relaxed text-slate-300">
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-[var(--text-secondary)]">
           تعارضات المشاريع — فرص تنسيق للمراجعة بين الجهات على نفس الممر أو ممرات
           متجاورة. هذه الشاشة تعرض إشارات للمراجعة وليست قرارًا تنفيذيًا نهائيًا.
         </p>
         {uoi.loading ? (
-          <p className="mt-3 text-sm text-slate-400">جارٍ تحليل بيانات التنسيق...</p>
+          <p className="mt-3 text-sm text-[var(--text-secondary)]">جارٍ تحليل بيانات التنسيق...</p>
         ) : null}
         {uoi.error ? (
-          <p className="mt-3 text-sm text-amber-200">{uoi.error}</p>
+          <p className="mt-3 text-sm text-[#a76812]">{uoi.error}</p>
         ) : null}
       </header>
 
       <div className="mt-6 grid gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <p className="text-sm text-slate-500">مصدر العرض</p>
-          <p className="mt-1 text-lg font-semibold text-slate-100">{sourceLabel}</p>
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">مصدر العرض</p>
+          <p className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{sourceLabel}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-          <p className="text-sm text-slate-500">فرص للمراجعة</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-amber-200">
+        <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">فرص للمراجعة</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums text-[#a76812]">
             {filtered.length}
           </p>
         </div>
         {sourceMode === 'uoi' ? (
-          <div className="rounded-xl border border-amber-800/40 bg-amber-950/20 p-4">
-            <p className="text-sm text-amber-200/80">فرص تنسيق مرتفعة (≥70)</p>
-            <p className="mt-1 text-3xl font-bold tabular-nums text-amber-100">{strongCount}</p>
+          <div className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4">
+            <p className="text-sm text-[#a76812]">فرص تنسيق مرتفعة (≥70)</p>
+            <p className="mt-1 text-3xl font-bold tabular-nums text-[#a76812]">{strongCount}</p>
           </div>
         ) : (
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <p className="text-sm text-slate-500">ملاحظة</p>
-            <p className="mt-1 text-sm leading-relaxed text-slate-300">
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+            <p className="text-sm text-[var(--text-muted)]">ملاحظة</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--text-secondary)]">
               بيانات التنسيق التفصيلية غير متاحة — العرض مبني على مطابقة أولية من بيانات المشاريع والطرق
               المحمّلة.
             </p>
@@ -121,8 +121,8 @@ export function ProjectConflictsView({
               onClick={() => setFilter(mode)}
               className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
                 filter === mode
-                  ? 'border-amber-500/60 bg-amber-950/30 text-amber-100'
-                  : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:border-slate-600'
+                  ? 'border-[var(--border-warning)] bg-[var(--surface-warning)] text-[#a76812]'
+                  : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--border-default)]'
               }`}
             >
               {label}
@@ -133,11 +133,11 @@ export function ProjectConflictsView({
 
       <div className="mt-6 space-y-5">
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/30 px-6 py-12 text-center">
-            <p className="text-lg font-semibold text-slate-300">
+          <div className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--surface-primary)] px-6 py-12 text-center">
+            <p className="text-lg font-semibold text-[var(--text-secondary)]">
               لا توجد فرص تنسيق ظاهرة في النموذج الحالي
             </p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-[var(--text-muted)]">
               {sourceMode === 'uoi'
                 ? 'لم تُرجع نتائج التنسيق أزواجًا تستحق العرض ضمن عوامل التصفية المحددة.'
                 : 'لم تُكتشف مطابقات أولية بين مشاريع على نفس الطريق أو طرق مجاورة بفترات متداخلة.'}
@@ -150,7 +150,7 @@ export function ProjectConflictsView({
         )}
       </div>
 
-      <p className="mt-8 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-relaxed text-slate-500">
+      <p className="mt-8 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
         {PROTOTYPE_DISCLAIMER_AR} · العرض للمراجعة والتنسيق فقط — لا يُعد قرارًا
         رسميًا بالدمج أو إعادة الجدولة.
       </p>

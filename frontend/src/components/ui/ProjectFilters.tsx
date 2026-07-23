@@ -55,7 +55,7 @@ function SelectField({
       <select
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
-        className="w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2 py-1.5 text-sm text-[var(--urban-text)]"
+        className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-2 py-1.5 text-sm text-[var(--urban-text)]"
       >
         <option value="">الكل</option>
         {options.map((option) => (

@@ -65,8 +65,8 @@ interface ProjectTrafficImpactViewProps {
 
 function SectionCard({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/45 p-4">
-      <h2 className="text-base font-semibold text-slate-200">{title}</h2>
+    <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+      <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -75,9 +75,9 @@ function SectionCard({ title, children }: { title: string; children: ReactNode }
 function InfoRow({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-800/70 py-2.5 last:border-0">
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="text-left text-sm font-medium text-slate-200">{value}</dd>
+    <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] py-2.5 last:border-0">
+      <dt className="text-sm text-[var(--text-muted)]">{label}</dt>
+      <dd className="text-left text-sm font-medium text-[var(--text-primary)]">{value}</dd>
     </div>
   )
 }
@@ -172,8 +172,8 @@ function ProjectImpactDetail({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-2xl font-bold text-slate-50">{projectTypeLabelAr(projectType)}</h2>
-        <p className="mt-1 font-mono text-sm text-slate-500">{geo.project_id}</p>
+        <h2 className="text-2xl font-bold text-[var(--text-primary)]">{projectTypeLabelAr(projectType)}</h2>
+        <p className="mt-1 font-mono text-sm text-[var(--text-muted)]">{geo.project_id}</p>
       </div>
 
       <SectionCard title="أ. ملخص المشروع">
@@ -201,14 +201,14 @@ function ProjectImpactDetail({
       </SectionCard>
 
       <SectionCard title="ب. مؤشر الأثر UII">
-        <div className="rounded-lg border border-slate-700/60 bg-slate-950/50 p-4">
-          <p className="text-sm text-slate-500">درجة UII</p>
-          <p className="mt-1 text-4xl font-bold tabular-nums text-slate-50">
+        <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">درجة UII</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums text-[var(--text-primary)]">
             {uii ? uii.final_score : unavailableLabel()}
           </p>
           {uii ? (
             <>
-              <p className="mt-3 text-sm text-slate-500">تصنيف UII</p>
+              <p className="mt-3 text-sm text-[var(--text-muted)]">تصنيف UII</p>
               <span
                 className="mt-1 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
                 style={uiiBandBadgeStyle(uii.band)}
@@ -218,14 +218,14 @@ function ProjectImpactDetail({
             </>
           ) : null}
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+        <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
           UII يقدّر أثر المشروع على الطريق والمرافق والحركة بناءً على البيانات المتاحة.
         </p>
       </SectionCard>
 
       <SectionCard title="ج. الطرق والمرافق المتأثرة">
         {impactedRoads.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد طرق مرتبطة متاحة في النموذج.</p>
+          <p className="text-sm text-[var(--text-muted)]">لا توجد طرق مرتبطة متاحة في النموذج.</p>
         ) : (
           <ul className="space-y-2">
             {impactedRoads.map((item) => {
@@ -233,15 +233,15 @@ function ProjectImpactDetail({
               return (
                 <li
                   key={`${item.roadId}-${item.role}`}
-                  className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-slate-200">
+                    <span className="font-medium text-[var(--text-primary)]">
                       {roadNameLabelAr(road?.road_name)}
                     </span>
-                    <span className="text-xs text-slate-500">{roadRoleLabelAr(item.role)}</span>
+                    <span className="text-xs text-[var(--text-muted)]">{roadRoleLabelAr(item.role)}</span>
                   </div>
-                  <p className="mt-1 font-mono text-xs text-slate-500">{item.roadId}</p>
+                  <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">{item.roadId}</p>
                 </li>
               )
             })}
@@ -249,20 +249,20 @@ function ProjectImpactDetail({
         )}
 
         <div className="mt-4">
-          <p className="text-sm font-medium text-slate-400">المرافق على الطرق المتأثرة</p>
+          <p className="text-sm font-medium text-[var(--text-secondary)]">المرافق على الطرق المتأثرة</p>
           {roadFacilities.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-500">لا توجد مرافق مسجّلة على هذه الطرق.</p>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">لا توجد مرافق مسجّلة على هذه الطرق.</p>
           ) : (
             <ul className="mt-2 space-y-2">
               {roadFacilities.map((facility) => (
                 <li
                   key={facility.facility_id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5 text-sm"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5 text-sm"
                 >
-                  <p className="font-medium text-slate-200">
+                  <p className="font-medium text-[var(--text-primary)]">
                     {facility.facility_name ?? facility.facility_id}
                   </p>
-                  <p className="mt-1 text-slate-400">
+                  <p className="mt-1 text-[var(--text-secondary)]">
                     {facilityTypeLabelAr(facility.facility_type)} · {facility.road_id}
                   </p>
                 </li>
@@ -273,9 +273,9 @@ function ProjectImpactDetail({
 
         {trafficAvailable ? (
           <div className="mt-4">
-            <p className="text-sm font-medium text-slate-400">بيانات مرور مسجّلة (ليست محاكاة)</p>
+            <p className="text-sm font-medium text-[var(--text-secondary)]">بيانات مرور مسجّلة (ليست محاكاة)</p>
             {roadTraffic.size === 0 ? (
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-2 text-sm text-[var(--text-muted)]">
                 لا توجد سجلات مرور للطرق المرتبطة في النموذج.
               </p>
             ) : (
@@ -289,12 +289,12 @@ function ProjectImpactDetail({
                   return (
                     <li
                       key={roadId}
-                      className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5 text-sm"
+                      className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5 text-sm"
                     >
-                      <p className="font-medium text-slate-200">
+                      <p className="font-medium text-[var(--text-primary)]">
                         {roadNameLabelAr(road?.road_name)} ({roadId})
                       </p>
-                      <p className="mt-1 text-slate-400">
+                      <p className="mt-1 text-[var(--text-secondary)]">
                         {records.length} سجل · أقصى حجم مروري: {maxVolume} · متوسط السرعة:{' '}
                         {avgSpeed.toFixed(1)} كم/س
                       </p>
@@ -309,24 +309,24 @@ function ProjectImpactDetail({
 
       <SectionCard title={`د. ${trafficReviewSectionTitle()}`}>
         {loading ? (
-          <p className="text-sm text-slate-400">جاري تحميل إشارة المراجعة من خدمة القرار...</p>
+          <p className="text-sm text-[var(--text-secondary)]">جاري تحميل إشارة المراجعة من خدمة القرار...</p>
         ) : error ? (
-          <p className="text-sm text-amber-200/90">
+          <p className="text-sm text-[#a76812]">
             تعذر تحميل إشارة المراجعة: {error}
           </p>
         ) : !decision ? (
-          <p className="text-sm text-slate-500">اختر مشروعًا لعرض إشارة المراجعة المرورية.</p>
+          <p className="text-sm text-[var(--text-muted)]">اختر مشروعًا لعرض إشارة المراجعة المرورية.</p>
         ) : (
           <div className="space-y-3">
-            <div className="rounded-lg border border-amber-800/40 bg-amber-950/20 p-4">
-              <p className="text-xs font-semibold text-amber-300/90">للمراجعة — ليس قرارًا نهائيًا</p>
-              <p className="mt-2 text-sm text-slate-400">الإشارة الرئيسية</p>
+            <div className="rounded-lg border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4">
+              <p className="text-xs font-semibold text-[#a76812]">للمراجعة — ليس قرارًا نهائيًا</p>
+              <p className="mt-2 text-sm text-[var(--text-secondary)]">الإشارة الرئيسية</p>
               <span
                 className={`mt-2 inline-block rounded-md px-3 py-1.5 text-xs font-semibold ${flagBadgeClass(decision.primary_flag)}`}
               >
                 {decisionFlagLabelAr(decision.primary_flag)}
               </span>
-              <p className="mt-3 text-sm text-slate-300">
+              <p className="mt-3 text-sm text-[var(--text-secondary)]">
                 {municipalRecommendation(decision.primary_flag)}
               </p>
             </div>
@@ -334,19 +334,19 @@ function ProjectImpactDetail({
             {(trafficFlags.length > 0 ? trafficFlags : triggeredFlags).map((flag) => (
               <div
                 key={flag.flag_type}
-                className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"
+                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-3"
               >
                 <span
                   className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${flagBadgeClass(flag.flag_type)}`}
                 >
                   {decisionFlagLabelAr(flag.flag_type)}
                 </span>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">{flag.explanation}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{flag.explanation}</p>
               </div>
             ))}
 
             {triggeredFlags.length === 0 ? (
-              <p className="text-sm text-slate-500">لا توجد إشارات مراجعة مفعّلة لهذا المشروع.</p>
+              <p className="text-sm text-[var(--text-muted)]">لا توجد إشارات مراجعة مفعّلة لهذا المشروع.</p>
             ) : null}
           </div>
         )}
@@ -354,38 +354,38 @@ function ProjectImpactDetail({
 
       <SectionCard title="هـ. نافذة تنفيذ مبدئية للمراجعة">
         {!trafficAvailable ? (
-          <p className="text-sm leading-relaxed text-slate-500">
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             اقتراح وقت التنفيذ يتطلب بيانات مرور مفصلة لكل ساعة.
           </p>
         ) : executionWindows.length === 0 ? (
-          <p className="text-sm leading-relaxed text-slate-500">
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             لا توجد سجلات مرور بالساعة للطريق المرتبط ({geo.road_id}) في النموذج
             الحالي.
           </p>
         ) : (
           <>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-[var(--text-secondary)]">
               مقترحات أولية حسب البيانات المتاحة — للمراجعة وليست جدولة نهائية.
             </p>
             <ul className="mt-3 space-y-3">
               {executionWindows.map((window, index) => (
                 <li
                   key={`${window.hour}-${index}`}
-                  className="rounded-lg border border-orange-800/30 bg-orange-950/15 p-3"
+                  className="rounded-lg border border-[var(--border-warning)] bg-[var(--surface-warning)] p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-orange-100">
+                    <p className="font-semibold text-[#a76812]">
                       نافذة {index + 1}: الساعة {window.hourLabelAr}
                     </p>
-                    <span className="rounded-md border border-slate-700 bg-slate-900/60 px-2 py-0.5 text-xs text-slate-400">
+                    <span className="rounded-md border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
                       {trafficConditionLabelAr(window.congestionLevel)}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-slate-300">
+                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
                     حجم مروري: {window.trafficVolume} · سرعة متوسطة:{' '}
                     {window.averageSpeed.toFixed(1)} كم/س
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
                     {window.explanation}
                   </p>
                 </li>
@@ -397,17 +397,17 @@ function ProjectImpactDetail({
 
       <SectionCard title="و. مسارات بديلة مبدئية للمراجعة">
         {!roadAdjacencyAvailable ? (
-          <p className="text-sm leading-relaxed text-slate-500">
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             اقتراح المسارات البديلة يتطلب بيانات شبكة طرق تفصيلية.
           </p>
         ) : alternativeRoads.length === 0 ? (
-          <p className="text-sm leading-relaxed text-slate-500">
+          <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             لا توجد طرق متصلة/مجاورة مسجّلة للطريق المرتبط ({geo.road_id}) في
             النموذج.
           </p>
         ) : (
           <>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-[var(--text-secondary)]">
               طرق متصلة بالطريق المرتبط في بيانات المجاورة — مقترح أولي للمراجعة
               (ليس مسارًا ملاحيًا).
             </p>
@@ -417,25 +417,25 @@ function ProjectImpactDetail({
                 return (
                   <li
                     key={alternative.roadId}
-                    className="rounded-lg border border-sky-800/30 bg-sky-950/15 p-3"
+                    className="rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-3"
                   >
-                    <p className="font-semibold text-sky-100">
+                    <p className="font-semibold text-[var(--brand-dark)]">
                       {roadNameLabelAr(road?.road_name)}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-slate-500">{alternative.roadId}</p>
-                    <dl className="mt-2 space-y-1 text-sm text-slate-400">
+                    <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">{alternative.roadId}</p>
+                    <dl className="mt-2 space-y-1 text-sm text-[var(--text-secondary)]">
                       <div className="flex justify-between gap-3">
                         <dt>نوع الاتصال</dt>
-                        <dd className="text-slate-300">
+                        <dd className="text-[var(--text-secondary)]">
                           {connectionTypeLabelAr(alternative.connectionType)}
                         </dd>
                       </div>
                       <div className="flex justify-between gap-3">
                         <dt>المسافة في النموذج</dt>
-                        <dd className="text-slate-300">{alternative.distanceM} م</dd>
+                        <dd className="text-[var(--text-secondary)]">{alternative.distanceM} م</dd>
                       </div>
                     </dl>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
                       مسار بديل مبدئي للمراجعة — حسب بيانات المجاورة المتاحة فقط.
                     </p>
                   </li>
@@ -478,18 +478,18 @@ export function ProjectTrafficImpactView({
   return (
     <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-7xl flex-col gap-4 p-4 md:p-6 lg:flex-row">
       <aside className="w-full shrink-0 lg:w-[360px]">
-        <header className="rounded-2xl border border-orange-700/40 bg-gradient-to-l from-orange-950/30 via-slate-900/80 to-slate-900/80 p-5">
-          <p className="text-sm font-semibold text-orange-300">الميزة الأساسية #2</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-50">أثر المشروع على المرور</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-400">
+        <header className="rounded-2xl border border-[var(--border-warning)] bg-gradient-to-l from-[#a76812] via-[var(--border-default)] to-[var(--border-default)] p-5">
+          <p className="text-sm font-semibold text-[#a76812]">الميزة الأساسية #2</p>
+          <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">أثر المشروع على المرور</h1>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
             تحليل أثر المشروع على المرور — مرتّب حسب UII. للمراجعة وليس محاكاة مرورية
             نهائية.
           </p>
         </header>
 
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-[var(--text-muted)]">
           مشاريع عالية الأثر (UII ≥50):{' '}
-          <span className="font-semibold text-orange-200">{topImpactCount}</span>
+          <span className="font-semibold text-[#a76812]">{topImpactCount}</span>
         </p>
 
         <ul className="mt-3 max-h-[65vh] space-y-2 overflow-y-auto">
@@ -506,16 +506,16 @@ export function ProjectTrafficImpactView({
                   onClick={() => onSelectProject(item.projectId)}
                   className={`w-full rounded-xl border p-3 text-right transition ${
                     isSelected
-                      ? 'border-orange-500/50 bg-orange-950/25 ring-1 ring-orange-500/30'
-                      : 'border-slate-800 bg-slate-900/50 hover:border-slate-600'
+                      ? 'border-[var(--border-warning)] bg-[var(--surface-warning)] ring-1 ring-[var(--border-warning)]'
+                      : 'border-[var(--border-default)] bg-[var(--surface-primary)] hover:border-[var(--border-default)]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-semibold text-slate-100">
+                      <p className="font-semibold text-[var(--text-primary)]">
                         {projectTypeLabelAr(projectType)}
                       </p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-500">{item.projectId}</p>
+                      <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">{item.projectId}</p>
                     </div>
                     {item.uii ? (
                       <span
@@ -525,19 +525,19 @@ export function ProjectTrafficImpactView({
                         {item.uii.final_score}
                       </span>
                     ) : (
-                      <span className="text-xs text-slate-500">{unavailableLabel()}</span>
+                      <span className="text-xs text-[var(--text-muted)]">{unavailableLabel()}</span>
                     )}
                   </div>
-                  <dl className="mt-2 space-y-1 text-xs text-slate-400">
+                  <dl className="mt-2 space-y-1 text-xs text-[var(--text-secondary)]">
                     <div className="flex justify-between gap-2">
                       <dt>الجهة</dt>
-                      <dd className="text-slate-300">
+                      <dd className="text-[var(--text-secondary)]">
                         {agencyLabelAr(operational?.agency ?? null, projectType)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
                       <dt>الطريق</dt>
-                      <dd className="truncate text-slate-300">
+                      <dd className="truncate text-[var(--text-secondary)]">
                         {roadNameLabelAr(road?.road_name)}
                       </dd>
                     </div>
@@ -552,7 +552,7 @@ export function ProjectTrafficImpactView({
                     {item.uii ? (
                       <div className="flex justify-between gap-2">
                         <dt>تصنيف UII</dt>
-                        <dd className="font-medium text-orange-200">
+                        <dd className="font-medium text-[#a76812]">
                           {uiiBandLabelAr(item.uii.band)}
                         </dd>
                       </div>
@@ -580,7 +580,7 @@ export function ProjectTrafficImpactView({
             projectDecision={projectDecision}
           />
         ) : (
-          <p className="text-slate-500">
+          <p className="text-[var(--text-muted)]">
             {sortedProjects.length > 0
               ? 'اختر مشروعًا لعرض أثره المروري.'
               : 'لا توجد مشاريع متاحة.'}
@@ -592,21 +592,21 @@ export function ProjectTrafficImpactView({
             <button
               type="button"
               onClick={() => onNavigate('roadFile')}
-              className="rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2 text-sm text-slate-300 hover:border-sky-600/50"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-4 py-2 text-sm text-[var(--text-secondary)] hover:border-[var(--brand-primary)]"
             >
               عرض ملف الطريق المرتبط
             </button>
             <button
               type="button"
               onClick={() => onNavigate('map')}
-              className="rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2 text-sm text-slate-300 hover:border-sky-600/50"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-4 py-2 text-sm text-[var(--text-secondary)] hover:border-[var(--brand-primary)]"
             >
               الخريطة المكانية
             </button>
           </div>
         ) : null}
 
-        <p className="mt-6 rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-relaxed text-slate-500">
+        <p className="mt-6 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
           {PROTOTYPE_DISCLAIMER_AR} · UII تقدير مؤشر وليس محاكاة مرورية كاملة — نوافذ
           التنفيذ والمسارات البديلة مقترحات مبدئية للمراجعة فقط.
         </p>

@@ -36,27 +36,27 @@ function TimelineEventCard({
   return (
     <li className={`rounded-lg border p-3 ${accentClass}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="text-xs font-medium text-slate-400">{typeLabelAr}</span>
-        <span className="font-mono text-xs text-slate-500">{dateLabel}</span>
+        <span className="text-xs font-medium text-[var(--text-secondary)]">{typeLabelAr}</span>
+        <span className="font-mono text-xs text-[var(--text-muted)]">{dateLabel}</span>
       </div>
-      <p className="mt-2 text-sm font-semibold text-slate-100">{titleAr}</p>
+      <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{titleAr}</p>
       {(agency || status) && (
-        <dl className="mt-2 space-y-1 text-xs text-slate-400">
+        <dl className="mt-2 space-y-1 text-xs text-[var(--text-secondary)]">
           {agency ? (
             <div className="flex justify-between gap-3">
               <dt>الجهة</dt>
-              <dd className="text-slate-300">{agency}</dd>
+              <dd className="text-[var(--text-secondary)]">{agency}</dd>
             </div>
           ) : null}
           {status ? (
             <div className="flex justify-between gap-3">
               <dt>الحالة</dt>
-              <dd className="text-slate-300">{status}</dd>
+              <dd className="text-[var(--text-secondary)]">{status}</dd>
             </div>
           ) : null}
         </dl>
       )}
-      <p className="mt-2 text-xs leading-relaxed text-slate-500">{explanation}</p>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">{explanation}</p>
     </li>
   )
 }
@@ -84,7 +84,7 @@ export function RoadTimeline({
 
   if (!hasEvents) {
     return (
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-[var(--text-muted)]">
         لا توجد بيانات زمنية كافية لهذا الطريق في النموذج الحالي.
       </p>
     )
@@ -94,8 +94,8 @@ export function RoadTimeline({
     <div className="space-y-5">
       {dated.length > 0 ? (
         <div>
-          <h3 className="mb-3 text-sm font-medium text-slate-400">الأحداث المؤرّخة</h3>
-          <ol className="relative space-y-3 border-r-2 border-slate-700 pr-4">
+          <h3 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">الأحداث المؤرّخة</h3>
+          <ol className="relative space-y-3 border-r-2 border-[var(--border-default)] pr-4">
             {dated.map((event) => (
               <TimelineEventCard
                 key={event.id}
@@ -114,7 +114,7 @@ export function RoadTimeline({
 
       {undated.length > 0 ? (
         <div>
-          <h3 className="mb-3 text-sm font-medium text-slate-400">تواريخ غير مكتملة</h3>
+          <h3 className="mb-3 text-sm font-medium text-[var(--text-secondary)]">تواريخ غير مكتملة</h3>
           <ul className="space-y-3">
             {undated.map((event) => (
               <TimelineEventCard

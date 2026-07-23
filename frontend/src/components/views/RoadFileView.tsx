@@ -54,8 +54,8 @@ function SectionCard({
   children: ReactNode
 }) {
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900/45 p-4">
-      <h2 className="text-base font-semibold text-slate-200">{title}</h2>
+    <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+      <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -64,9 +64,9 @@ function SectionCard({
 function InfoRow({ label, value }: { label: string; value: string | number | null | undefined }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-800/70 py-2.5 last:border-0">
-      <dt className="text-sm text-slate-500">{label}</dt>
-      <dd className="text-left text-sm font-medium text-slate-200">{value}</dd>
+    <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] py-2.5 last:border-0">
+      <dt className="text-sm text-[var(--text-muted)]">{label}</dt>
+      <dd className="text-left text-sm font-medium text-[var(--text-primary)]">{value}</dd>
     </div>
   )
 }
@@ -82,7 +82,7 @@ function PlaceholderActionButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg border border-slate-700 bg-slate-800/70 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-sky-600/50 hover:text-sky-100"
+      className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-4 py-2.5 text-sm font-medium text-[var(--text-secondary)] transition hover:border-[var(--brand-primary)] hover:text-[var(--brand-dark)]"
     >
       {label}
     </button>
@@ -131,8 +131,8 @@ function RoadFileDetail({
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-slate-50">{roadNameLabelAr(road.road_name)}</h1>
-        <p className="mt-1 font-mono text-sm text-slate-500">{road.road_id}</p>
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">{roadNameLabelAr(road.road_name)}</h1>
+        <p className="mt-1 font-mono text-sm text-[var(--text-muted)]">{road.road_id}</p>
       </div>
 
       <SectionCard title="أ. هوية الطريق">
@@ -145,18 +145,18 @@ function RoadFileDetail({
             <InfoRow label="الاسم في البيانات" value={road.road_name} />
           ) : null}
         </dl>
-        <p className="mt-3 text-xs leading-relaxed text-slate-500">{PROTOTYPE_DISCLAIMER_AR}</p>
+        <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)]">{PROTOTYPE_DISCLAIMER_AR}</p>
       </SectionCard>
 
       <SectionCard title="ب. حالة الطريق">
-        <div className="rounded-lg border border-slate-700/60 bg-slate-950/50 p-4">
-          <p className="text-sm text-slate-500">درجة URI</p>
-          <p className="mt-1 text-4xl font-bold tabular-nums text-slate-50">
+        <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-4">
+          <p className="text-sm text-[var(--text-muted)]">درجة URI</p>
+          <p className="mt-1 text-4xl font-bold tabular-nums text-[var(--text-primary)]">
             {uri ? uri.final_score : unavailableLabel()}
           </p>
           {uri ? (
             <>
-              <p className="mt-3 text-sm text-slate-500">تصنيف URI</p>
+              <p className="mt-3 text-sm text-[var(--text-muted)]">تصنيف URI</p>
               <span
                 className="mt-1 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
                 style={uriBandBadgeStyle(uri.band)}
@@ -175,7 +175,7 @@ function RoadFileDetail({
             />
           </dl>
         ) : null}
-        <p className="mt-3 text-sm leading-relaxed text-slate-400">
+        <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
           مؤشر URI يقيس موثوقية الطريق اعتمادًا على بيانات الصيانة والبلاغات والمرور
           والمرافق.
         </p>
@@ -183,12 +183,12 @@ function RoadFileDetail({
 
       <section
         ref={timelineRef}
-        className="rounded-xl border border-sky-800/40 bg-sky-950/10 p-4"
+        className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4"
       >
-        <h2 className="text-base font-semibold text-slate-200">
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">
           الخط الزمني — ما حدث وما سيحدث على الطريق
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
           أحداث مبنية على بيانات الصيانة والبلاغات والمشاريع المتوفرة في النموذج فقط.
         </p>
         <div className="mt-4">
@@ -204,7 +204,7 @@ function RoadFileDetail({
 
       <SectionCard title="ج. المشاريع المرتبطة">
         {roadProjects.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد مشاريع مرتبطة بهذا الطريق.</p>
+          <p className="text-sm text-[var(--text-muted)]">لا توجد مشاريع مرتبطة بهذا الطريق.</p>
         ) : (
           <ul className="space-y-3">
             {roadProjects.map((project) => {
@@ -212,15 +212,15 @@ function RoadFileDetail({
               return (
                 <li
                   key={project.project_id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/40 p-3"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-3"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-500">{project.project_id}</span>
-                    <span className="text-sm font-semibold text-slate-100">
+                    <span className="font-mono text-xs text-[var(--text-muted)]">{project.project_id}</span>
+                    <span className="text-sm font-semibold text-[var(--text-primary)]">
                       {projectTypeLabelAr(project.project_type ?? operational?.project_type)}
                     </span>
                   </div>
-                  <dl className="mt-2 space-y-1 text-sm text-slate-400">
+                  <dl className="mt-2 space-y-1 text-sm text-[var(--text-secondary)]">
                     <InfoRow
                       label="الجهة"
                       value={agencyLabelAr(
@@ -253,18 +253,18 @@ function RoadFileDetail({
 
       <SectionCard title="د. المرافق القريبة">
         {roadFacilities.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد مرافق مرتبطة بهذا الطريق في النموذج.</p>
+          <p className="text-sm text-[var(--text-muted)]">لا توجد مرافق مرتبطة بهذا الطريق في النموذج.</p>
         ) : (
           <ul className="space-y-2">
             {roadFacilities.map((facility) => (
               <li
                 key={facility.facility_id}
-                className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5"
+                className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5"
               >
-                <p className="font-medium text-slate-200">
+                <p className="font-medium text-[var(--text-primary)]">
                   {facility.facility_name ?? facility.facility_id}
                 </p>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">
                   {facilityTypeLabelAr(facility.facility_type)} · {facility.road_id}
                 </p>
               </li>
@@ -275,28 +275,28 @@ function RoadFileDetail({
 
       <SectionCard title="هـ. البلاغات المرتبطة">
         {!complaintsAvailable ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-[var(--text-muted)]">
             بيانات البلاغات غير متوفرة في واجهة النموذج الحالي.
           </p>
         ) : complaints.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد بلاغات مسجّلة لهذا الطريق.</p>
+          <p className="text-sm text-[var(--text-muted)]">لا توجد بلاغات مسجّلة لهذا الطريق.</p>
         ) : (
           <>
-            <p className="text-sm text-slate-400">
-              إجمالي البلاغات: <span className="font-semibold text-slate-200">{complaints.length}</span>
+            <p className="text-sm text-[var(--text-secondary)]">
+              إجمالي البلاغات: <span className="font-semibold text-[var(--text-primary)]">{complaints.length}</span>
             </p>
             <ul className="mt-3 space-y-2">
               {topComplaints.map((complaint) => (
                 <li
                   key={complaint.complaint_id}
-                  className="rounded-lg border border-slate-800 bg-slate-950/40 px-3 py-2.5 text-sm"
+                  className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5 text-sm"
                 >
                   <div className="flex flex-wrap justify-between gap-2">
-                    <span className="font-mono text-xs text-slate-500">{complaint.complaint_id}</span>
-                    <span className="text-slate-400">{complaint.date}</span>
+                    <span className="font-mono text-xs text-[var(--text-muted)]">{complaint.complaint_id}</span>
+                    <span className="text-[var(--text-secondary)]">{complaint.date}</span>
                   </div>
-                  <p className="mt-1 text-slate-200">{complaintCategoryLabelAr(complaint.category)}</p>
-                  <p className="mt-0.5 text-slate-400">
+                  <p className="mt-1 text-[var(--text-primary)]">{complaintCategoryLabelAr(complaint.category)}</p>
+                  <p className="mt-0.5 text-[var(--text-secondary)]">
                     الشدة: {complaintSeverityLabelAr(complaint.severity)} · الحالة:{' '}
                     {complaintStatusLabelAr(complaint.status)}
                   </p>
@@ -309,13 +309,13 @@ function RoadFileDetail({
 
       <SectionCard title="و. الجهات المشاركة">
         {agencies.length === 0 ? (
-          <p className="text-sm text-slate-500">لا توجد جهات مشاركة مرتبطة بالمشاريع على هذا الطريق.</p>
+          <p className="text-sm text-[var(--text-muted)]">لا توجد جهات مشاركة مرتبطة بالمشاريع على هذا الطريق.</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {agencies.map((agency) => (
               <span
                 key={agency}
-                className="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-sm text-slate-200"
+                className="rounded-full border border-[var(--border-default)] bg-[var(--surface-secondary)] px-3 py-1.5 text-sm text-[var(--text-primary)]"
               >
                 {agency}
               </span>
@@ -325,7 +325,7 @@ function RoadFileDetail({
       </SectionCard>
 
       <SectionCard title="ز. عدد الحفريات أو الأعمال السابقة">
-        <p className="text-sm text-slate-500">غير متوفر بدقة في النموذج الحالي</p>
+        <p className="text-sm text-[var(--text-muted)]">غير متوفر بدقة في النموذج الحالي</p>
       </SectionCard>
 
       <div className="flex flex-wrap gap-2 pt-2">
@@ -385,8 +385,8 @@ export function RoadFileView({
   return (
     <div className="mx-auto flex h-full min-h-[calc(100vh-8rem)] max-w-7xl flex-col gap-4 p-4 md:p-6 lg:flex-row">
       <aside className="w-full shrink-0 lg:w-[340px]">
-        <h1 className="text-xl font-bold text-slate-50">ملف الشارع</h1>
-        <p className="mt-1 text-sm text-slate-500">اختر طريقًا لعرض ملفه التشغيلي</p>
+        <h1 className="text-xl font-bold text-[var(--text-primary)]">ملف الشارع</h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">اختر طريقًا لعرض ملفه التشغيلي</p>
         <ul className="mt-4 max-h-[70vh] space-y-2 overflow-y-auto">
           {sortedRoads.map((road) => {
             const uri = uriByRoadId.get(road.road_id)
@@ -398,15 +398,15 @@ export function RoadFileView({
                   onClick={() => onSelectRoad(road.road_id)}
                   className={`w-full rounded-xl border p-3 text-right transition ${
                     selected
-                      ? 'border-sky-500/50 bg-sky-950/25 ring-1 ring-sky-500/30'
-                      : 'border-slate-800 bg-slate-900/50 hover:border-slate-600'
+                      ? 'border-[var(--brand-primary)] bg-[var(--brand-soft)] ring-1 ring-[var(--border-focus)]'
+                      : 'border-[var(--border-default)] bg-[var(--surface-primary)] hover:border-[var(--border-default)]'
                   }`}
                 >
-                  <p className="font-semibold text-slate-100">
+                  <p className="font-semibold text-[var(--text-primary)]">
                     {roadNameLabelAr(road.road_name)}
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-slate-500">{road.road_id}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-400">
+                  <p className="mt-0.5 font-mono text-xs text-[var(--text-muted)]">{road.road_id}</p>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
                     <span>{districtLabelAr(road.district)}</span>
                     <span>{roadTypeLabelAr(road.road_type)}</span>
                   </div>
@@ -418,7 +418,7 @@ export function RoadFileView({
                       URI {uri.final_score} · {uriBandLabelAr(uri.band)}
                     </span>
                   ) : (
-                    <span className="mt-2 inline-block text-xs text-slate-500">
+                    <span className="mt-2 inline-block text-xs text-[var(--text-muted)]">
                       {unavailableLabel()}
                     </span>
                   )}
@@ -443,7 +443,7 @@ export function RoadFileView({
             onNavigate={onNavigate}
           />
         ) : (
-          <p className="text-slate-500">
+          <p className="text-[var(--text-muted)]">
             {sortedRoads.length > 0
               ? 'اختر طريقًا لعرض ملفه التشغيلي.'
               : 'لا توجد طرق متاحة.'}

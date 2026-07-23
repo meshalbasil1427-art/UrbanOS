@@ -147,7 +147,7 @@ function ReasonList({
         return (
           <div
             key={flag.flag_type}
-            className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.65)] px-3 py-2.5"
+            className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] px-3 py-2.5"
           >
             <span
               className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-semibold ${flagBadgeClass(flag.flag_type)}`}
@@ -186,7 +186,7 @@ function OpportunityCard({
   const nameB = resolveProjectDisplayName(pair.project_id_b, lookup)
 
   return (
-    <button type="button" onClick={() => onSelect(pair)} className="w-full rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3 text-start transition-colors hover:border-[rgba(75,212,255,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]" aria-label={`عرض فرصة التنسيق بين ${nameA} و${nameB} على الخريطة`}>
+    <button type="button" onClick={() => onSelect(pair)} className="w-full rounded-xl border border-[rgba(75,212,255,0.35)] bg-[var(--surface-secondary)] px-3 py-3 text-start transition-colors hover:border-[rgba(75,212,255,0.65)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]" aria-label={`عرض فرصة التنسيق بين ${nameA} و${nameB} على الخريطة`}>
       <p className="text-sm font-bold text-[var(--urban-text)]">
         {coordinationOpportunityTitleAr(nameA, nameB)}
       </p>
@@ -252,7 +252,7 @@ export function DecisionDrawer({
 
   return (
     <aside className="decision-drawer" aria-label="تفاصيل الحالة المختارة">
-      <div className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.24)] px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] px-4 py-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold text-[var(--urban-cyan)]">
             {selection.type === 'project'
@@ -268,7 +268,7 @@ export function DecisionDrawer({
           type="button"
           onClick={onClose}
           aria-label="إغلاق تفاصيل الحالة المختارة"
-          className="rounded-lg border border-[rgba(64,130,230,0.3)] px-2.5 py-1 text-xs text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
+          className="rounded-lg border border-[var(--border-default)] px-2.5 py-1 text-xs text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
         >
           إغلاق
         </button>
@@ -383,16 +383,16 @@ function DistrictBody({
     <div className="space-y-4">
       <div><p className="text-xs font-semibold text-[var(--urban-cyan)]">ملخص الحي</p><h2 className="mt-1 text-xl font-bold">{districtLabelAr(districtName)}</h2><p className="mt-2 text-xs text-[var(--urban-text-muted)]">حدود نموذجية تقريبية وليست حدودًا بلدية رسمية.</p></div>
       <dl className="grid grid-cols-2 gap-2 text-sm">
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">المشاريع</dt><dd className="mt-1 tabular-nums font-bold">{districtProjects.length}</dd></div>
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">قائمة أو قادمة</dt><dd className="mt-1 tabular-nums font-bold">{activeCount}</dd></div>
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">حالات الأولوية</dt><dd className="mt-1 tabular-nums font-bold">{priorityProjects.length}</dd></div>
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">فرص تنسيق قوية</dt><dd className="mt-1 tabular-nums font-bold">{strongPairs.length}</dd></div>
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">بلاغات نموذجية</dt><dd className="mt-1 tabular-nums font-bold">{complaintCount}</dd></div>
-        <div className="rounded-lg bg-[rgba(16,36,68,0.62)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">مرافق حساسة</dt><dd className="mt-1 tabular-nums font-bold">{facilityCount}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">المشاريع</dt><dd className="mt-1 tabular-nums font-bold">{districtProjects.length}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">قائمة أو قادمة</dt><dd className="mt-1 tabular-nums font-bold">{activeCount}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">حالات الأولوية</dt><dd className="mt-1 tabular-nums font-bold">{priorityProjects.length}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">فرص تنسيق قوية</dt><dd className="mt-1 tabular-nums font-bold">{strongPairs.length}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">بلاغات نموذجية</dt><dd className="mt-1 tabular-nums font-bold">{complaintCount}</dd></div>
+        <div className="rounded-lg bg-[var(--surface-secondary)] p-2"><dt className="text-xs text-[var(--urban-text-muted)]">مرافق حساسة</dt><dd className="mt-1 tabular-nums font-bold">{facilityCount}</dd></div>
       </dl>
       <div className="grid gap-2">
-        <button type="button" disabled={priorityProjects.length === 0} onClick={() => priorityProjects[0] && onSelectProject(priorityProjects[0])} className="rounded-lg border border-cyan-400/30 px-3 py-2 text-sm font-bold disabled:opacity-45">عرض مشاريع الأولوية</button>
-        <button type="button" disabled={strongPairs.length === 0} onClick={() => strongPairs[0] && onSelectCoordination(strongPairs[0])} className="rounded-lg border border-cyan-400/30 px-3 py-2 text-sm font-bold disabled:opacity-45">عرض فرص التنسيق</button>
+        <button type="button" disabled={priorityProjects.length === 0} onClick={() => priorityProjects[0] && onSelectProject(priorityProjects[0])} className="rounded-lg border border-[var(--brand-primary)] px-3 py-2 text-sm font-bold disabled:opacity-45">عرض مشاريع الأولوية</button>
+        <button type="button" disabled={strongPairs.length === 0} onClick={() => strongPairs[0] && onSelectCoordination(strongPairs[0])} className="rounded-lg border border-[var(--brand-primary)] px-3 py-2 text-sm font-bold disabled:opacity-45">عرض فرص التنسيق</button>
       </div>
       <TechnicalDetails><p>مشاريع الحي: {districtProjects.map((project) => resolveProjectDisplayName(project.project_id, projectsById)).join('، ') || 'لا يوجد'}</p></TechnicalDetails>
     </div>
@@ -456,15 +456,15 @@ function ProjectBody({
         </p>
       </div>
 
-      <section className="rounded-xl border border-amber-400/30 bg-amber-950/15 p-3">
+      <section className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-amber-300">نطاق التأثر المحتمل</p>
+            <p className="text-xs font-semibold text-[#a76812]">نطاق التأثر المحتمل</p>
             <p className="mt-1 text-sm font-bold text-[var(--urban-text)]">
               {impactZone ? `${impactZone.extendedRadiusMeters} مترًا · ${impactZone.classification === 'severe' ? 'شديد' : impactZone.classification === 'high' ? 'مرتفع' : impactZone.classification === 'moderate' ? 'متوسط' : 'منخفض'}` : 'غير متوفر لهذه الحالة'}
             </p>
           </div>
-          <button type="button" onClick={onImpactZoneToggle} disabled={!impactZone} className="rounded-lg border border-amber-400/35 px-2.5 py-1.5 text-xs font-bold text-amber-200 disabled:cursor-not-allowed disabled:opacity-45">
+          <button type="button" onClick={onImpactZoneToggle} disabled={!impactZone} className="rounded-lg border border-[var(--border-warning)] px-2.5 py-1.5 text-xs font-bold text-[#a76812] disabled:cursor-not-allowed disabled:opacity-45">
             {impactZoneVisible ? 'إخفاء نطاق التأثر' : 'إظهار نطاق التأثر'}
           </button>
         </div>
@@ -480,11 +480,11 @@ function ProjectBody({
         </> : null}
       </section>
 
-      <button type="button" onClick={onResidentCommunication} className="w-full rounded-xl border border-cyan-400/35 bg-cyan-950/20 px-3 py-3 text-right text-sm font-bold text-[var(--urban-cyan)] hover:border-cyan-300/60 focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">
+      <button type="button" onClick={onResidentCommunication} className="w-full rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] px-3 py-3 text-right text-sm font-bold text-[var(--urban-cyan)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">
         فتح التواصل الاستباقي مع السكان
       </button>
 
-      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[var(--surface-secondary)] px-3 py-3">
         <p className="text-xs font-semibold text-[var(--urban-cyan)]">
           {REQUIRED_ACTION_TITLE_AR}
         </p>
@@ -652,7 +652,7 @@ function RoadBody({
         </p>
       </div>
 
-      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[rgba(35,136,255,0.12)] px-3 py-3">
+      <div className="rounded-xl border border-[rgba(75,212,255,0.35)] bg-[var(--surface-secondary)] px-3 py-3">
         <p className="text-xs font-semibold text-[var(--urban-cyan)]">
           {PROPOSED_ACTION_TITLE_AR}
         </p>
@@ -687,7 +687,7 @@ function RoadBody({
                 <button
                   type="button"
                   onClick={() => onSelectProject(project)}
-                  className="w-full rounded-lg border border-[rgba(64,130,230,0.28)] px-2.5 py-1.5 text-right text-sm text-[var(--urban-text)] hover:border-[rgba(75,212,255,0.45)]"
+                  className="w-full rounded-lg border border-[var(--border-default)] px-2.5 py-1.5 text-right text-sm text-[var(--urban-text)] hover:border-[rgba(75,212,255,0.45)]"
                 >
                   {projectTypeLabelAr(project.project_type)}
                 </button>

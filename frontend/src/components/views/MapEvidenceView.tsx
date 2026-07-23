@@ -591,7 +591,7 @@ export function MapEvidenceView({
                   onQueryChange(event.target.value)
                 }}
                 placeholder="طريق أو مشروع أو مرفق…"
-                className="mt-1.5 w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
               />
             </label>
 
@@ -602,7 +602,7 @@ export function MapEvidenceView({
                 onChange={(event) =>
                   onDistrictFilterChange(event.target.value)
                 }
-                className="mt-1.5 w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
+                className="mt-1.5 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-secondary)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
               >
                 <option value="">كل الأحياء</option>
                 {districtOptions.map((name) => (
@@ -674,7 +674,7 @@ export function MapEvidenceView({
             <button
               type="button"
               onClick={handleResetMap}
-              className="rounded-xl border border-[rgba(64,130,230,0.35)] px-3 py-2 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
+              className="rounded-xl border border-[var(--border-default)] px-3 py-2 text-sm text-[var(--urban-text-muted)] hover:text-[var(--urban-text)]"
             >
               العودة للنظرة التشغيلية
             </button>
@@ -692,7 +692,7 @@ export function MapEvidenceView({
                 {PROTOTYPE_DATA_BADGE_AR}
               </button>
               {evidenceTab === 'methodology' ? (
-                <div className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.9)] p-2.5 text-[11px] leading-relaxed text-[var(--urban-text-muted)]">
+                <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-2.5 text-[11px] leading-relaxed text-[var(--urban-text-muted)]">
                   <p>{MAP_OSM_GEOMETRY_TRUST_AR}</p>
                   <p className="mt-1.5">{MAP_DERIVED_POSITION_NOTE_AR}</p>
                   <p className="mt-1.5">{MAP_MODEL_TIME_TRUST_AR}</p>
@@ -754,7 +754,7 @@ export function MapEvidenceView({
 
       <section className="command-map-stage" ref={mapStageRef}>
         {spatialLoading ? (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[rgba(4,9,20,0.55)]">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--surface-secondary)]">
             <LoadingState message="جاري تحديث الطبقة المكانية..." />
           </div>
         ) : null}

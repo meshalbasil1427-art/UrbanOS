@@ -37,8 +37,8 @@ export function LayerToggle({ visibility, counts, onChange }: LayerToggleProps) 
             onClick={() => onChange({ ...visibility, [key]: !active })}
             className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
               active
-                ? 'border-[rgba(50,139,255,0.55)] bg-[rgba(35,136,255,0.18)] text-[var(--urban-text)]'
-                : 'border-[rgba(64,130,230,0.22)] bg-[rgba(4,9,20,0.55)] text-[var(--urban-text-muted)] hover:border-[rgba(71,167,255,0.4)]'
+                ? 'border-[rgba(50,139,255,0.55)] bg-[var(--brand-soft)] text-[var(--urban-text)]'
+                : 'border-[var(--border-default)] bg-[var(--surface-secondary)] text-[var(--urban-text-muted)] hover:border-[var(--border-default)]'
             }`}
           >
             <span

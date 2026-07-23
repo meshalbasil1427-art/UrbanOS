@@ -211,18 +211,18 @@ export function buildRoadTimelineEvents(input: {
 export function timelineEventAccent(type: RoadTimelineEventType): string {
   switch (type) {
     case 'maintenance':
-      return 'border-emerald-500/40 bg-emerald-950/20'
+      return 'border-[#c9d9d3] bg-[var(--surface-success)]'
     case 'complaint':
-      return 'border-amber-500/40 bg-amber-950/20'
+      return 'border-[var(--border-warning)] bg-[var(--surface-warning)]'
     case 'project_completed':
-      return 'border-slate-500/40 bg-slate-900/40'
+      return 'border-[var(--border-default)] bg-[var(--surface-primary)]'
     case 'project_in_progress':
-      return 'border-sky-500/40 bg-sky-950/20'
+      return 'border-[var(--brand-primary)] bg-[var(--brand-soft)]'
     case 'project_planned':
-      return 'border-violet-500/40 bg-violet-950/20'
+      return 'border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] bg-[color-mix(in srgb, var(--status-relation) 12%, var(--surface-primary))]'
     case 'incomplete_data':
-      return 'border-slate-600/40 bg-slate-950/30'
+      return 'border-[var(--border-default)] bg-[var(--bg-content)]'
     default:
-      return 'border-slate-700 bg-slate-900/40'
+      return 'border-[var(--border-default)] bg-[var(--surface-primary)]'
   }
 }

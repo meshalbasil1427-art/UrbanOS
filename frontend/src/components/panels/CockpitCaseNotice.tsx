@@ -96,7 +96,7 @@ export function CockpitCaseNotice({
 
   return (
     <aside className="decision-drawer" aria-label="تفاصيل حالة الرابط">
-      <div className="flex items-start justify-between gap-3 border-b border-[rgba(64,130,230,0.24)] px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-[var(--border-default)] px-4 py-3">
         <div className="min-w-0">
           <p className="text-[11px] font-semibold text-[var(--urban-cyan)]">
             {eyebrow}
@@ -109,7 +109,7 @@ export function CockpitCaseNotice({
           type="button"
           onClick={onClose}
           aria-label="إغلاق تفاصيل حالة الرابط"
-          className="rounded-lg border border-[rgba(64,130,230,0.3)] px-2 py-1 text-sm text-[var(--urban-text-muted)]"
+          className="rounded-lg border border-[var(--border-default)] px-2 py-1 text-sm text-[var(--urban-text-muted)]"
         >
           إغلاق
         </button>
@@ -125,14 +125,14 @@ export function CockpitCaseNotice({
           {detail}
         </p>
         {projectIds ? <>
-          <section className="rounded-xl border border-cyan-400/35 bg-cyan-950/20 p-3">
+          <section className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-3">
             <p className="text-xs font-semibold text-[var(--urban-cyan)]">فرصة تنسيق قوية</p>
             <p className="mt-2 text-sm font-bold">المشروعان مرتبطان {sharedRoad ? 'بالمحور نفسه' : 'بمحورين متصلين'} خلال فترة زمنية متقاربة.</p>
             <p className="mt-2 text-xs leading-relaxed text-[var(--urban-text-muted)]">يوصى بمراجعة توقيت المشروعين وفرصة تنفيذ الأعمال ضمن نافذة منسقة. لا يدمج راصد المشاريع ولا يعيد جدولتها.</p>
           </section>
           <dl className="grid gap-2 text-sm">
-            <div className="rounded-lg border border-[rgba(64,130,230,0.24)] p-2.5"><dt className="font-semibold">{projectTypeLabelAr(projectA?.project_type)} <span className="urban-chip" translate="no">{projectIds[0]}</span></dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleA.startLabel} · {scheduleA.endLabel}</dd></div>
-            <div className="rounded-lg border border-[rgba(64,130,230,0.24)] p-2.5"><dt className="font-semibold">{projectTypeLabelAr(projectB?.project_type)} <span className="urban-chip" translate="no">{projectIds[1]}</span></dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleB.startLabel} · {scheduleB.endLabel}</dd></div>
+            <div className="rounded-lg border border-[var(--border-default)] p-2.5"><dt className="font-semibold">{projectTypeLabelAr(projectA?.project_type)} <span className="urban-chip" translate="no">{projectIds[0]}</span></dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleA.startLabel} · {scheduleA.endLabel}</dd></div>
+            <div className="rounded-lg border border-[var(--border-default)] p-2.5"><dt className="font-semibold">{projectTypeLabelAr(projectB?.project_type)} <span className="urban-chip" translate="no">{projectIds[1]}</span></dt><dd className="mt-1 text-xs text-[var(--urban-text-muted)]">{scheduleB.startLabel} · {scheduleB.endLabel}</dd></div>
           </dl>
           <section>
             <h3 className="text-sm font-bold">أدلة العلاقة</h3>
@@ -144,7 +144,7 @@ export function CockpitCaseNotice({
               {relatedFacilities.length > 0 ? <li>مرافق مرتبطة: {relatedFacilities.map((facility) => facilityNameLabelAr(facility.facility_name)).join('، ')}</li> : null}
             </ul>
           </section>
-          {coordinationPair ? <details className="rounded-lg border border-[rgba(64,130,230,0.24)] p-3"><summary className="cursor-pointer text-sm font-bold">تفصيل دليل UOI</summary><dl className="mt-2 grid gap-1.5 text-xs text-[var(--urban-text-muted)]"><div className="flex justify-between gap-3"><dt>التقارب المكاني</dt><dd className="tabular-nums">{coordinationPair.breakdown.spatial_proximity_score}</dd></div><div className="flex justify-between gap-3"><dt>التقارب الزمني</dt><dd className="tabular-nums">{coordinationPair.breakdown.temporal_proximity_score}</dd></div><div className="flex justify-between gap-3"><dt>الحي المشترك</dt><dd className="tabular-nums">{coordinationPair.breakdown.shared_district_score}</dd></div><div className="flex justify-between gap-3"><dt>الاضطراب المجمع</dt><dd className="tabular-nums">{coordinationPair.breakdown.combined_disruption_score}</dd></div><div className="flex justify-between gap-3"><dt>تداخل هشاشة الطريق</dt><dd className="tabular-nums">{coordinationPair.breakdown.fragility_overlap_score}</dd></div><div className="flex justify-between gap-3"><dt>المرافق المشتركة</dt><dd className="tabular-nums">{coordinationPair.breakdown.shared_facility_exposure_score}</dd></div><div className="flex justify-between gap-3"><dt>توافق نوعي المشروعين</dt><dd className="tabular-nums">{coordinationPair.breakdown.project_type_compatibility_score}</dd></div></dl></details> : null}
+          {coordinationPair ? <details className="rounded-lg border border-[var(--border-default)] p-3"><summary className="cursor-pointer text-sm font-bold">تفصيل دليل UOI</summary><dl className="mt-2 grid gap-1.5 text-xs text-[var(--urban-text-muted)]"><div className="flex justify-between gap-3"><dt>التقارب المكاني</dt><dd className="tabular-nums">{coordinationPair.breakdown.spatial_proximity_score}</dd></div><div className="flex justify-between gap-3"><dt>التقارب الزمني</dt><dd className="tabular-nums">{coordinationPair.breakdown.temporal_proximity_score}</dd></div><div className="flex justify-between gap-3"><dt>الحي المشترك</dt><dd className="tabular-nums">{coordinationPair.breakdown.shared_district_score}</dd></div><div className="flex justify-between gap-3"><dt>الاضطراب المجمع</dt><dd className="tabular-nums">{coordinationPair.breakdown.combined_disruption_score}</dd></div><div className="flex justify-between gap-3"><dt>تداخل هشاشة الطريق</dt><dd className="tabular-nums">{coordinationPair.breakdown.fragility_overlap_score}</dd></div><div className="flex justify-between gap-3"><dt>المرافق المشتركة</dt><dd className="tabular-nums">{coordinationPair.breakdown.shared_facility_exposure_score}</dd></div><div className="flex justify-between gap-3"><dt>توافق نوعي المشروعين</dt><dd className="tabular-nums">{coordinationPair.breakdown.project_type_compatibility_score}</dd></div></dl></details> : null}
           {onBeforeYouDig ? <button type="button" onClick={onBeforeYouDig} className="urban-cta w-full">فتح تقييم ما قبل التنفيذ</button> : null}
         </> : null}
       </div>

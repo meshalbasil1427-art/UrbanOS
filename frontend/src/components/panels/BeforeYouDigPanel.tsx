@@ -62,10 +62,10 @@ function findHighestProjectImpact(
 }
 
 function readinessTone(score: number | null | undefined): string {
-  if (score == null) return 'border-slate-700/70 bg-slate-900/70'
-  if (score <= 49) return 'border-rose-500/45 bg-rose-950/25'
-  if (score <= 59) return 'border-amber-400/45 bg-amber-950/25'
-  return 'border-cyan-400/35 bg-cyan-950/20'
+  if (score == null) return 'border-[var(--border-default)] bg-[var(--surface-secondary)]'
+  if (score <= 49) return 'border-[var(--border-danger)] bg-[var(--surface-danger)]'
+  if (score <= 59) return 'border-[var(--border-warning)] bg-[var(--surface-warning)]'
+  return 'border-[#c9d9d3] bg-[var(--brand-soft)]'
 }
 
 interface BeforeYouDigPanelProps {
@@ -232,15 +232,15 @@ export function BeforeYouDigPanel({
   ].filter((action): action is { title: string; reason: string; status: string } => action != null)
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(4,9,20,0.78)] p-3 backdrop-blur-[2px] sm:items-center">
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-[rgba(30,41,37,0.45)] p-3 backdrop-blur-[2px] sm:items-center">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="before-you-dig-title"
         aria-describedby="before-you-dig-read-only"
-        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[rgba(64,130,230,0.38)] bg-[radial-gradient(circle_at_top_right,rgba(35,136,255,0.12),transparent_42%),linear-gradient(180deg,#0b1830,#07101f)] shadow-[0_24px_70px_rgba(1,7,18,0.62)]"
+        className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-[0_24px_70px_rgba(30,41,37,0.14)]"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-[rgba(64,130,230,0.28)] px-5 py-4 sm:px-6">
+        <header className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-5 py-4 sm:px-6">
           <div>
             <p className="text-xs font-semibold text-[var(--urban-cyan)]">
               {MAP_BEFORE_YOU_DIG_CTA_AR} · قراءة بلدية
@@ -257,7 +257,7 @@ export function BeforeYouDigPanel({
             type="button"
             onClick={onClose}
             aria-label="إغلاق تقييم ما قبل التنفيذ"
-            className="rounded-lg border border-[rgba(64,130,230,0.35)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] transition-colors hover:border-[rgba(75,212,255,0.55)] hover:text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]"
+            className="rounded-lg border border-[var(--border-default)] px-3 py-1.5 text-sm text-[var(--urban-text-muted)] transition-colors hover:border-[var(--brand-primary)] hover:text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--urban-cyan)]"
           >
             إغلاق
           </button>
@@ -266,26 +266,26 @@ export function BeforeYouDigPanel({
         <div className="space-y-5 px-5 py-5 sm:px-6 sm:pb-6">
           <p
             id="before-you-dig-read-only"
-            className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.62)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
+            className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text-muted)]"
           >
             <strong className="font-semibold text-[var(--urban-text)]">التقييم يدعم القرار ولا يستبدله.</strong>{' '}
             {MAP_BEFORE_YOU_DIG_READ_ONLY_AR}
           </p>
 
           {!selectedRoad ? (
-            <div className="rounded-xl border border-[rgba(255,179,71,0.35)] bg-[rgba(255,179,71,0.08)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text)]">
+            <div className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] px-4 py-3 text-sm leading-relaxed text-[var(--urban-text)]">
               {MAP_BEFORE_YOU_DIG_NEED_ROAD_AR}
             </div>
           ) : (
             <>
-              <section className="rounded-2xl border border-[rgba(75,212,255,0.42)] bg-[linear-gradient(135deg,rgba(35,136,255,0.2),rgba(8,21,43,0.78))] p-4 sm:p-5">
+              <section className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-selected)] p-4 sm:p-5">
                 <p className="text-xs font-semibold text-[var(--urban-cyan)]">القرار البلدي المقترح</p>
                 <h3 className="mt-2 text-xl font-bold leading-snug text-[var(--urban-text)] sm:text-2xl">{decisionStatus}</h3>
                 <p className="mt-2 text-sm font-semibold text-[var(--urban-text)]">{recommendedStep}</p>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--urban-text-muted)]">استنادًا إلى موثوقية الطريق وأثر المشاريع وفرص التنسيق المتاحة.</p>
                 <div className="mt-4 flex flex-wrap gap-2 print:hidden">
                   <button type="button" className="urban-cta" onClick={() => void navigator.clipboard.writeText(recommendationText).then(() => setRecommendationCopied(true))}>{recommendationCopied ? 'تم نسخ التوصية' : 'نسخ التوصية'}</button>
-                  <button type="button" className="rounded-xl border border-cyan-400/35 px-4 py-2 text-sm font-bold text-[var(--urban-text)] hover:border-cyan-300/70 focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]" onClick={() => window.print()}>طباعة أو حفظ PDF</button>
+                  <button type="button" className="rounded-xl border border-[var(--border-default)] px-4 py-2 text-sm font-bold text-[var(--urban-text)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]" onClick={() => window.print()}>طباعة أو حفظ PDF</button>
                 </div>
                 <p aria-live="polite" className="sr-only">{recommendationCopied ? 'تم نسخ التوصية' : ''}</p>
               </section>
@@ -331,7 +331,7 @@ export function BeforeYouDigPanel({
               </section>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <section className="rounded-xl border border-violet-400/25 bg-violet-950/18 p-4">
+                <section className="rounded-xl border border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] bg-[color-mix(in srgb, var(--status-relation) 12%, var(--surface-primary))] p-4">
                   <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
                     {PROJECT_IMPACT_LABEL_AR}
                   </p>
@@ -362,7 +362,7 @@ export function BeforeYouDigPanel({
                   )}
                 </section>
 
-                <section className="rounded-xl border border-cyan-400/25 bg-cyan-950/18 p-4">
+                <section className="rounded-xl border border-[var(--border-default)] bg-[var(--brand-soft)] p-4">
                   <p className="text-xs font-semibold text-[var(--urban-text-muted)]">
                     فرصة التنسيق
                   </p>
@@ -404,11 +404,11 @@ export function BeforeYouDigPanel({
                 </section>
               </div>
 
-              <details className="rounded-2xl border border-[rgba(64,130,230,0.3)] bg-[rgba(5,14,29,0.58)] p-4">
+              <details className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">عرض الأدلة التفصيلية ومنهجية التوصية</summary>
                 <div className="mt-4 space-y-4">
               {impactZone ? (
-                <section className="rounded-xl border border-amber-400/30 bg-amber-950/15 p-4">
+                <section className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4">
                   <h3 className="text-sm font-bold text-[var(--urban-text)]">نطاق التأثر المحتمل</h3>
                   <div className="mt-3 grid gap-2 sm:grid-cols-3">
                     <div><p className="text-xs text-[var(--urban-text-muted)]">تأثير مباشر</p><strong>{impactZone.directRadiusMeters} مترًا</strong></div>
@@ -420,14 +420,14 @@ export function BeforeYouDigPanel({
                 </section>
               ) : null}
 
-              <section className="rounded-xl border border-[rgba(64,130,230,0.3)] bg-[rgba(8,21,43,0.62)] p-4">
+              <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <h3 className="text-sm font-bold text-[var(--urban-text)]">إجراءات المراجعة البلدية</h3>
                 {municipalActions.length > 0 ? (
                   <ul className="mt-3 space-y-2">
                     {municipalActions.map((action) => (
-                      <li key={action.title} className="grid gap-1 rounded-lg border border-[rgba(64,130,230,0.22)] bg-[rgba(16,36,68,0.65)] px-3 py-2.5 sm:grid-cols-[1fr_auto]">
+                      <li key={action.title} className="grid gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-primary)] px-3 py-2.5 sm:grid-cols-[1fr_auto]">
                         <div><p className="text-sm font-semibold text-[var(--urban-text)]">{action.title}</p><p className="mt-1 text-xs text-[var(--urban-text-muted)]">{action.reason}</p></div>
-                        <span className="self-start rounded-md bg-[rgba(75,212,255,0.12)] px-2 py-1 text-xs font-bold text-[var(--urban-cyan)]">{action.status}</span>
+                        <span className="self-start rounded-md bg-[var(--brand-soft)] px-2 py-1 text-xs font-bold text-[var(--urban-cyan)]">{action.status}</span>
                       </li>
                     ))}
                   </ul>
@@ -436,7 +436,7 @@ export function BeforeYouDigPanel({
 
               <LiveTrafficEvidence evidence={liveEvidence} onRefresh={onRefreshLiveEvidence} />
 
-              <details className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+              <details className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">لماذا ظهرت هذه التوصية؟</summary>
                 <div className="mt-3 space-y-2 text-sm text-[var(--urban-text-muted)]">
                   {readinessScore != null ? <p>طريق {readinessScore <= 59 ? 'منخفض الموثوقية' : 'مستقر نسبيًا'} <span className="urban-chip">نموذج راصد</span></p> : null}
@@ -448,7 +448,7 @@ export function BeforeYouDigPanel({
                 </div>
               </details>
 
-              <details className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+              <details className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">المؤشرات المرتبطة بالتحدي</summary>
                 <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                   <div><dt className="text-[var(--urban-text-muted)]">المشاريع المتزامنة على المحور</dt><dd>{relatedProjects.length} · متاح ضمن بيانات النموذج</dd></div>
@@ -460,20 +460,20 @@ export function BeforeYouDigPanel({
                 </dl>
               </details>
 
-              <p className="rounded-xl border border-cyan-400/25 bg-cyan-950/15 px-4 py-3 text-xs leading-relaxed text-[var(--urban-text-muted)]">
+              <p className="rounded-xl border border-[var(--border-default)] bg-[var(--brand-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--urban-text-muted)]">
                 يعتمد تقييم راصد الأساسي على بيانات نموذجية، وتُعرض بيانات TomTom الحية بوصفها دليلًا مروريًا إضافيًا. القرار النهائي للجهة المختصة.
               </p>
 
-              <section className="rounded-xl border border-[rgba(64,130,230,0.28)] bg-[rgba(8,21,43,0.58)] p-4">
+              <section className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <h3 className="text-sm font-bold text-[var(--urban-text)]">سلسلة الأدلة والقرار</h3>
                 <ol className="mt-3 grid gap-2 text-xs leading-relaxed text-[var(--urban-text-muted)] sm:grid-cols-2">
-                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2"><strong className="text-[var(--urban-text)]">١ · قراءة راصد الأساسية</strong><br />موثوقية الطريق وأثر المشاريع وفرص التنسيق من بيانات النموذج.</li>
-                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2"><strong className="text-[var(--urban-text)]">٢ · الدليل المروري الحي</strong><br />سرعة وتأخير وحوادث ومسارات من TomTom عند توفر الخدمة.</li>
-                  <li className="rounded-lg bg-[rgba(16,36,68,0.68)] px-3 py-2 sm:col-span-2"><strong className="text-[var(--urban-text)]">٣ · مراجعة بشرية واعتماد بلدي</strong><br />تتحقق الجهة المختصة من التوقيت وخطة الحركة ثم تتخذ القرار النهائي.</li>
+                  <li className="rounded-lg bg-[var(--surface-primary)] px-3 py-2"><strong className="text-[var(--urban-text)]">١ · قراءة راصد الأساسية</strong><br />موثوقية الطريق وأثر المشاريع وفرص التنسيق من بيانات النموذج.</li>
+                  <li className="rounded-lg bg-[var(--surface-primary)] px-3 py-2"><strong className="text-[var(--urban-text)]">٢ · الدليل المروري الحي</strong><br />سرعة وتأخير وحوادث ومسارات من TomTom عند توفر الخدمة.</li>
+                  <li className="rounded-lg bg-[var(--surface-primary)] px-3 py-2 sm:col-span-2"><strong className="text-[var(--urban-text)]">٣ · مراجعة بشرية واعتماد بلدي</strong><br />تتحقق الجهة المختصة من التوقيت وخطة الحركة ثم تتخذ القرار النهائي.</li>
                 </ol>
               </section>
 
-              <section className="rounded-xl border border-[rgba(64,130,230,0.24)] bg-[rgba(8,21,43,0.55)] p-4">
+              <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-[var(--urban-text)]">
                     الأدلة الداعمة للتقييم
@@ -499,7 +499,7 @@ export function BeforeYouDigPanel({
                         relatedProjects.map((project) => (
                           <li
                             key={project.project_id}
-                            className="rounded-lg bg-[rgba(16,36,68,0.72)] px-3 py-2 text-sm text-[var(--urban-text)]"
+                            className="rounded-lg bg-[var(--surface-primary)] px-3 py-2 text-sm text-[var(--urban-text)]"
                           >
                             {projectTypeLabelAr(project.project_type)}
                           </li>
@@ -521,7 +521,7 @@ export function BeforeYouDigPanel({
                         relatedFacilities.map((facility) => (
                           <li
                             key={facility.facility_id}
-                            className="rounded-lg bg-[rgba(16,36,68,0.72)] px-3 py-2 text-sm text-[var(--urban-text)]"
+                            className="rounded-lg bg-[var(--surface-primary)] px-3 py-2 text-sm text-[var(--urban-text)]"
                           >
                             {facilityNameLabelAr(facility.facility_name)}
                           </li>
@@ -532,7 +532,7 @@ export function BeforeYouDigPanel({
                 </div>
               </section>
 
-              <section className="rounded-xl border border-amber-400/25 bg-amber-950/15 p-4">
+              <section className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4">
                 <h3 className="text-sm font-bold text-[var(--urban-text)]">
                   إشارات للمراجعة البلدية
                 </h3>
@@ -541,7 +541,7 @@ export function BeforeYouDigPanel({
                     {reviewFlags.map((flag) => (
                       <li
                         key={flag.flag_type}
-                        className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2.5 py-1.5 text-xs font-semibold text-amber-100"
+                        className="rounded-md border border-[var(--border-warning)] bg-[var(--surface-warning)] px-2.5 py-1.5 text-xs font-semibold text-[#a76812]"
                       >
                         {decisionFlagLabelAr(flag.flag_type)}
                       </li>
@@ -575,7 +575,7 @@ export function BeforeYouDigPanel({
             </>
           )}
 
-          <div className="border-t border-[rgba(64,130,230,0.28)] pt-4">
+          <div className="border-t border-[var(--border-default)] pt-4">
             <button
               type="button"
               disabled
