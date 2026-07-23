@@ -1,124 +1,134 @@
-# Rased / راصد — Hackathon Sprint Handoff
+# Rased / UrbanOS — Final Hackathon Handoff
 
-Checkpoint for continuation by another agent (Codex). Preserve all existing work.
+## Git checkpoint
 
-## Git state
-- **Branch:** `stage/hackathon-final-sprint`
-- **HEAD:** `e6a86dd` (`feat(frontend): make fragile priority roads lead in the schematic map`)
-- **Base before sprint:** `b14f0fd` (Stage 2 — canonical cockpit routing). Protected baseline commits: `0fae2bc` (Stage 0 scoring/contracts), `580841f` (Stage 1 contracts), `b14f0fd` (Stage 2 routing). **Do not rewrite these.**
-- Sprint commits added on this branch:
-  1. `54815d2` — resilient schematic map fallback + updated App regression tests
-  2. `e6a86dd` — fragile priority roads lead visually in the schematic map
+- Branch: `stage/prompt-3-final-product-freeze`
+- Parent sprint checkpoint: `1525bfe`
+- Prompt 3 product commits:
+  - `ddad776` — `feat(product): harden decision truth and spatial evidence`
+  - `20be07c` — `feat(frontend): freeze final decision cockpit journey`
+- Delivery documentation is the final checkpoint commit created after this file.
+- `frontend/screenshots/full-product-audit/` is inherited untracked evidence and was not modified.
+- `frontend/screenshots/final/` contains the new 34-image local evidence suite and remains intentionally untracked because it is approximately 30 MB.
 
-## Original sprint objective
-Turn the working prototype into a polished, judge-ready **municipal decision cockpit** for the challenge *"impact of infrastructure projects on traffic flow"*, while preserving the verified backend, scoring contracts (URI/UII/UOI), routing contracts, and tests. Arabic-first, RTL, map-centric. No fake AI/ML, no invented data, no fake auth/optimization.
+## Final product architecture
 
-## What was inspected (minimal)
-- `frontend/src/App.tsx`, `components/layout/ProductShell.tsx`
-- `components/views/MapEvidenceView.tsx` (the map workspace)
-- `components/panels/DecisionDrawer.tsx`, `panels/BeforeYouDigPanel.tsx`
-- `components/map/` (MapView, MapCanvas, GoogleMapsProvider, MapConfigMissing, RoadLayer)
-- `lib/geoUtils.ts`, `lib/geoGeometry.ts`, `lib/mapStyles.ts`, `lib/googleMapsConfig.ts`
-- `src/index.css` + `src/styles/{tokens,typography,motion,primitives}.css`
-- `src/types/api.ts`, `.env.local` / `.env.example`, `App.test.tsx`
-- Ran the app live in-browser at 375 / 1440 / 1920 widths.
+The React/TypeScript/Vite frontend is an Arabic-first, fully RTL municipal decision cockpit. URL state restores neutral, entity, coordination pair, filters, layers, evidence tab, and judge mode. A typed `CockpitCase` connects shareable identity to resolved backend evidence.
 
-## Key finding driving the work
-The design system, golden-path views, decision drawer, coordination (UOI), and Before-You-Dig are already mature and working. **The one critical demo blocker:** no Google Maps API key/mapId is configured (`.env.local` only sets `VITE_API_BASE_URL` → deployed backend). The map-centric product rendered a dead "Google Maps config missing" placeholder in the center.
+FastAPI exposes repositories, geographic responses, decision insights, and deterministic URI/UII/UOI services. The protected `baseline` data profile remains the default; `extended_demo` expands deterministic presentation coverage to 20 roads, 55 projects, 36 facilities, and 12 approximate district extents.
 
-## What was changed
-1. **New `frontend/src/components/map/SchematicMap.tsx`** — an SVG schematic map that renders the **real** road/project/facility/district geometry from the backend using an equirectangular projection, with full parity to the Google map: click-to-select, road hover tooltip, selected/priority/dimmed states, related-entity dimming when a road is focused, severe-project badge. Labelled "عرض تخطيطي" (honest — not a satellite/street basemap). Empty-data state handled.
-2. **`MapView.tsx`** — when `isGoogleMapsConfigured()` is false, render `<SchematicMap>` instead of the Google provider tree. When a key IS present, behavior is unchanged.
-3. **`src/index.css`** — added `.schematic-map`, `.schematic-map__svg`, `.schematic-map__badge`, `.schematic-map__tooltip` styles (uses existing `--rased-*` tokens).
-4. **`SchematicMap.tsx`** (2nd commit) — fragile/priority (Critical/Poor URI) roads render with band color + subtle underglow so "which road needs attention" reads in the neutral state.
-5. **`src/App.test.tsx`** — updated 5 assertions that used the old "Google config missing" text as a proxy for the map being present; now assert the schematic map markers (`عرض تخطيطي` / no-data text).
-6. **`.claude/launch.json`** — added so the dev server can be launched by the preview tooling (dev-only, harmless).
+Leaflet renders TomTom tiles, live traffic evidence, incidents, routes, and Rased overlays. A resilient SVG schematic renders the same case relationships when TomTom is disabled or unconfigured.
 
-### Files modified / added
-- `frontend/src/components/map/SchematicMap.tsx` (new)
-- `frontend/src/components/map/MapView.tsx`
-- `frontend/src/index.css`
-- `frontend/src/App.test.tsx`
-- `.claude/launch.json` (new)
-- `frontend/screenshots/` — still untracked, unchanged (do not commit unless adding real demo screenshots)
+## Protected contracts
 
-## Features completed this sprint
-- Resilient, interactive, on-brand map center that works **without** a Google Maps key — the entire golden path (overview → select → impact → coordination → Before You Dig) is now demoable anywhere.
-- Fragile roads visually lead in the neutral overview.
-- Verified live across desktop (1440/1920) and mobile (375) — no breakage.
+Do not change without a separately controlled stage:
 
-## Work still incomplete / opportunities (not started)
-- **Overview page (`StageOverviewView`)** has ~4 equal-weight cards; brief wants one insight to visually lead. Map is the front door, so this is secondary.
-- Before-You-Dig modal is functional but visually plain; could be elevated (it is called out as a key demo moment).
-- Optional: camera "fly-to-selection" zoom in the schematic (currently highlights in place, no zoom — deliberate for robustness).
+- URI, UII, and UOI formulas, weights, bands, Pydantic schemas, or existing API response shapes.
+- Baseline data and stable entity IDs.
+- `CockpitCase`, URL serialization, browser history, refresh, back/forward, filters, layers, and deep links.
+- Arabic RTL direction, human approval semantics, disabled resident delivery, and disabled prototype approval.
+- TomTom as additional live evidence only; it must not feed the three Rased formulas.
+- Source-aligned geometry policy and the schematic fallback.
+- The search/control rail must not auto-collapse after selection; multi-select behavior depends on it.
 
-## Exact next implementation steps (priority order)
-1. **(P1) Elevate `BeforeYouDigPanel.tsx`** — make road readiness the visual lead (large reliability status + colored band), then projects/facilities/coordination as supporting evidence. Keep it read-only; the final "propose for approval" button must stay disabled (no fake write-back).
-2. **(P1) Overview hierarchy** in `components/views/StageOverviewView.tsx` — promote a single lead insight ("مشاريع تتطلب مراجعة قبل التنفيذ") above the equal card grid.
-3. **(P2) Demo screenshots** into `frontend/screenshots/` at 1440–1920 for the deck.
+## Prompt 3 capabilities
 
-## Current visual direction
-Dark Saudi-gov operational cockpit; canonical `--rased-*` design tokens (do not introduce new color systems). Semantic color: priority/fragile = amber/red, coordination = cyan/blue, projects = purple, facilities = light neutral, selected = bright cyan glow. Arabic RTL primary; technical index names (URI/UII/UOI) always shown behind Arabic labels (موثوقية الطريق / مستوى أثر المشروع / فرصة التنسيق).
+- Canonical values and Arabic display names are consistent across map, summary, assessment, and documentation.
+- R003 source-aligned road geometry is retained; eight approximate road lines are hidden instead of drawn misleadingly.
+- Projects, facilities, clusters, potential impact zones, coordination relations, district exposure, and dynamic legends are case-aware.
+- Unified sticky case summary, action-first overview, summary-first road/project/coordination paths, judge mode, and reset are implemented.
+- P031 resident communication is fully Arabic, preview-only, and separates future National Address integration.
+- Pre-execution assessment leads with road readiness, project impact, coordination, evidence, and the municipal review step.
+- Copy and structured RTL print actions are available; approval/write-back remains disabled.
+- Readiness, measurement, and ten-week pilot content is lazily loaded.
+- Skip navigation, focus treatments, semantic controls, dialog labeling, reduced-motion support, responsive RTL, and print styling are retained.
 
-## Current map changes (summary)
-Schematic SVG fallback active because no Maps key is set. If a real `VITE_GOOGLE_MAPS_API_KEY` + `VITE_GOOGLE_MAPS_MAP_ID` are added to `frontend/.env.local`, the app automatically switches back to the Google-backed map — SchematicMap is only the no-key path.
+## Canonical demo cases
 
-## Backend / API contracts that MUST remain protected
-- URI (deterministic road-reliability heuristic), UII (single-project impact), UOI (project-pair coordination) formulas and their API response shapes.
-- `src/types/api.ts` geo/decision types; the durable cockpit URL/state contracts (`entity=`, `pair=`, `layers=`, filters, `tab=`) and case resolution (`resolveCockpitCase`, `resolveMapSelectionFromUrl`).
-- Deep-linking + back/forward navigation + keyboard (Escape closes drawer/modal).
-- ~288 backend tests already pass; backend was NOT touched this sprint — do not re-run the full backend suite unless backend code changes.
+- R003 طريق أبي بكر الصديق: URI **53**, Poor / تحتاج مراجعة — `/cockpit?entity=road:R003`.
+- P007 تحسين تقاطعات + P008 إصلاح خط رئيسي: UOI **75**, Strong / مرتفعة — `/cockpit?pair=P007,P008`.
+- P031 توسعة الطريق + R013 المحور الرئيسي بحي العارض: UII **70**, URI **44**, estimated radius **1,484 m**, **2** districts, **7** sensitive facilities — `/cockpit?entity=project:P031`.
+- Strongest P031 coordination pair: P031 + P039, UOI **85**, Critical.
 
-## Tests run and results
-- `npm run typecheck:app` → pass
-- `npm run test` → **68/68 pass** (12 files)
-- `npm run lint` → pass (only pre-existing `only-export-components` fast-refresh warnings in NavIcons/ProjectFilters/ProductContext — not from this sprint)
-- `npm run build` → pass
-- `git diff --check` → clean
+See `FINAL_DEMO_CASES.md` for evidence components and truth boundaries.
 
-## Tests still required
-- Re-run `npm run test` + `npm run build` after any further UI change.
-- If `BeforeYouDigPanel`/`StageOverviewView` change rendering, update their tests (`BeforeYouDigPanel.test.tsx` exists).
-- Consider adding a focused `SchematicMap` render/interaction test (currently covered indirectly via `App.test.tsx`).
+## Performance
 
-## Known errors / broken states
-- None known. Line-ending warnings (LF→CRLF) on Windows are cosmetic.
-- The browser preview pane shows a screenshot compositing artifact at exactly 1920×1080 (black fill); the DOM correctly measures 1920×1080 — this is a tooling artifact, not an app bug.
+The full 1,485-theoretical-pair UOI batch previously took 244.429 s cold. Backend request-local memoization and service caching reduce it to 7.063 s cold and 0.018 s warm. Ordinary map selection no longer requests `/api/uoi/all`; it loads a direct pair or the selected project’s candidates. Formulas and canonical scores are unchanged.
+
+Production output: main JS 418.33 kB (116.17 kB gzip), TomTom chunk 164.36 kB (48.57 kB gzip), delivery-readiness chunk 6.85 kB (2.10 kB gzip), CSS 114.02 kB.
+
+## Validation checkpoint
+
+- Frontend app typecheck: pass.
+- Frontend Node typecheck: pass.
+- Frontend tests: 20 files, 86/86 pass.
+- Frontend lint: pass with six pre-existing Fast Refresh warnings.
+- Frontend production build: pass.
+- Backend full suite: 292/292 pass in 277.23 s.
+- Targeted architecture/UOI suite: 52 pass.
+- `git diff --check`: pass.
+- Browser: canonical deep links, live TomTom map, focused selections, judge mode, mobile 390×844, keyless fallback, copy/print affordances, and Arabic RTL were exercised.
 
 ## Run commands
-Backend (FastAPI, from repo root — adjust to project layout):
-```bash
-cd backend && uvicorn app.main:app --reload --port 8000
-```
-Frontend:
-```bash
-cd frontend && npm install && npm run dev
-```
-- Local dev proxies `/api` and `/health` to `http://localhost:8000`.
-- `frontend/.env.local` currently points `VITE_API_BASE_URL` at the deployed backend (`https://rased-backend-lovat.vercel.app`), so the frontend works even without a local backend. Empty it to use the local proxy.
 
-### Prompt 2 extended-demo profile
-
-The baseline remains the default. To run the deterministic extended profile (seed `20260723`), set `RASED_DATA_PROFILE=extended_demo` for the backend and `VITE_RASED_DATA_PROFILE=extended_demo` for the frontend before starting both services. Regenerate the checked-in profile only when its source definition changes:
+Backend:
 
 ```powershell
-backend\.venv\Scripts\python.exe backend\scripts\generate_extended_demo.py
+cd backend
 $env:RASED_DATA_PROFILE='extended_demo'
-$env:VITE_RASED_DATA_PROFILE='extended_demo'
+$env:RASED_ALLOWED_ORIGINS='http://localhost:3000'
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Extended-demo project, facility, complaint, and added geographic records are model data for proof of concept. TomTom remains the separate live traffic source.
+Frontend:
 
-## Recommended 3–5 minute demo (real IDs)
-1. **Open the map** (front door). KPI strip: 12 roads, 30 projects, 5 priority roads, 13 strong coordination opportunities. Fragile roads glow amber → "these need review before excavation."
-2. **Select road `R003` — طريق أبي بكر الصديق** (حي الصحافة) from the list or map. Drawer shows موثوقية الطريق **55/100 → تحتاج مراجعة**, proposed municipal action, reasoning, and 3 projects on the road (تحسين تقاطعات / إصلاح خط رئيسي / ترقية الإنارة).
-3. **Show coordination** — drawer lists UOI project pairs on the road (فرص تنسيق). Emphasize: review opportunity, not automated scheduling.
-4. **Open "قبل أن تحفر" (Before You Dig)** — pre-execution assessment: road readiness + projects + facilities (مدرسة/مسجد الصحافة) + coordination + disabled "propose for approval" (honest: read-only assessment, decision stays municipal).
-5. **Alt project story:** select project `P010`/`P011` (pair `?pair=P010,P011`, "توسعة الطريق + تمديدات ألياف بصرية") to show a concrete two-project coordination case.
+```powershell
+cd frontend
+$env:VITE_API_BASE_URL='http://localhost:8000'
+$env:VITE_RASED_DATA_PROFILE='extended_demo'
+npm.cmd run dev -- --host 127.0.0.1 --port 3000
+```
 
-## Decisions Codex must NOT reverse
-- Keep the SchematicMap fallback; do not re-expose the dead "config missing" placeholder as the primary map. If a Maps key is added, the Google map returns automatically — keep both paths.
-- Do not label any heuristic as "AI/ML/prediction/optimization/live data." Keep the "عرض تخطيطي" / "بيانات نموذجية" honesty labels.
-- Do not weaken/delete tests to pass; the 5 `App.test.tsx` edits are legitimate (old assertions referenced a UI state that no longer renders).
-- Do not change URI/UII/UOI formulas or the cockpit URL/state contracts.
-- Do not auto-collapse the control rail on selection (breaks the entity-list multi-select flow covered by `App.test.tsx`).
+Set `VITE_TOMTOM_API_KEY` locally for TomTom. Set `VITE_TOMTOM_ENABLED=false` to demonstrate the fallback. Never commit credentials.
+
+Validation:
+
+```powershell
+cd frontend
+npm.cmd run typecheck:app
+npm.cmd run typecheck:node
+npm.cmd run test
+npm.cmd run lint
+npm.cmd run build
+
+cd ..\backend
+.\.venv\Scripts\python.exe -m pytest ..\tests
+
+cd ..
+git diff --check
+git status --short --branch
+```
+
+## Evidence and delivery documents
+
+- `FINAL_DEMO_CASES.md`
+- `PERFORMANCE_REPORT.md`
+- `DEMO_RUNBOOK.md`
+- `FINAL_PRODUCT_REFERENCE.md`
+- `RELEASE_CHECKLIST.md`
+- `SCREENSHOT_INDEX.md`
+- `frontend/screenshots/final/`
+
+## Known limitations and future integration
+
+- No Balady, official permit, National Address, SMS, authentication/authorization, audit, or production municipal workflow integration exists.
+- Project, facility, complaint, traffic-observation, and extended-profile data is deterministic prototype data.
+- District extents and impact zones are approximate and require authoritative GIS and field calibration.
+- R013 has only approximate derived geometry; its line is hidden on the map until defensible geometry exists.
+- TomTom requires a local credential, network availability, and quota.
+- Process-local caches have no distributed invalidation or production load evidence.
+- The coordination overview still exposes the complete specialist review surface and can be dense; the canonical map pair is the presentation path.
+- The legacy detailed project-impact surface still contains raw backend technical text in advanced content. Canonical judge screenshots use the polished map drawer and assessment where decision language is Arabic and source-qualified.
+
+The next task should be a controlled pilot-integration stage: authoritative project/GIS ingestion, identity and governance design, and field calibration. It should not alter scoring or presentation contracts until evidence supports a versioned change.
