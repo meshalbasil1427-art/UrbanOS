@@ -536,17 +536,6 @@ export function MapEvidenceView({
         activeSelection || hasCaseNotice ? 'has-drawer' : ''
       }`}
     >
-      <CaseSummaryBar
-        selection={activeSelection}
-        cockpitCase={cockpitCase}
-        uriByRoadId={uriByRoadId}
-        uiiByProjectId={uiiByProjectId}
-        canOpenBeforeYouDig={selectedRoadForDig != null}
-        onBeforeYouDig={openBeforeYouDig}
-        onReset={handleResetMap}
-        judgeMode={judgeMode}
-        onJudgeModeToggle={onJudgeModeToggle}
-      />
       {judgeMode ? (
         <aside className="judge-mode-guide" aria-label="دليل العرض أمام لجنة التحكيم">
           <div><p>وضع العرض · 3–5 دقائق</p><strong>رحلة قرار موثقة من الطريق إلى المراجعة البلدية</strong></div>
@@ -707,6 +696,19 @@ export function MapEvidenceView({
         )}
       </aside>
 
+      <div className="command-center">
+      <header className="workspace-header">
+      <CaseSummaryBar
+        selection={activeSelection}
+        cockpitCase={cockpitCase}
+        uriByRoadId={uriByRoadId}
+        uiiByProjectId={uiiByProjectId}
+        canOpenBeforeYouDig={selectedRoadForDig != null}
+        onBeforeYouDig={openBeforeYouDig}
+        onReset={handleResetMap}
+        judgeMode={judgeMode}
+        onJudgeModeToggle={onJudgeModeToggle}
+      />
       <div className="kpi-strip" aria-label="مؤشرات تفاعلية لسياق المدينة">
         <button
           type="button"
@@ -746,11 +748,14 @@ export function MapEvidenceView({
         </button>
       </div>
       {isExtendedDemoProfile ? (
-        <aside className="extended-profile-badge" aria-label="إفصاح نطاق البيانات">
-          <strong>نطاق تجريبي موسع</strong>
-          <span>بيانات المشاريع والمرافق نموذجية لإثبات المفهوم، بينما بيانات الحركة الحية مقدمة من TomTom.</span>
-        </aside>
+        <div className="workspace-toolbar">
+          <aside className="extended-profile-badge" aria-label="إفصاح نطاق البيانات">
+            <strong>نطاق تجريبي موسع</strong>
+            <span>بيانات المشاريع والمرافق نموذجية لإثبات المفهوم، بينما بيانات الحركة الحية مقدمة من TomTom.</span>
+          </aside>
+        </div>
       ) : null}
+      </header>
 
       <section className="command-map-stage" ref={mapStageRef}>
         {spatialLoading ? (
@@ -808,6 +813,7 @@ export function MapEvidenceView({
           <MapControls containerRef={mapStageRef} onRecenter={handleRecenterCamera} />
         </div>
       </section>
+      </div>
 
       {activeSelection ? (
         <DecisionDrawer

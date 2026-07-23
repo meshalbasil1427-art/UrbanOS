@@ -886,7 +886,7 @@ body {
 .tomtom-layer-controls {
   position: absolute;
   z-index: 500;
-  inset-block-start: 5.5rem;
+  inset-block-start: 0.75rem;
   inset-inline-end: 0.75rem;
   display: flex;
   max-width: min(30rem, calc(100% - 1.5rem));
@@ -977,23 +977,26 @@ body {
   box-shadow: var(--rased-elevation-1);
 }
 
+/* Map toolbar row — normal flow, below the KPI strip (not a map overlay). */
+.workspace-toolbar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .extended-profile-badge {
-  position: absolute;
-  inset-inline-start: 1rem;
-  top: 5.25rem;
-  z-index: 31;
   display: grid;
-  max-width: 24rem;
+  max-width: 100%;
   gap: 0.2rem;
   border: 1px solid var(--border-default);
   border-inline-start: 3px solid var(--sand-primary);
   border-radius: 0.55rem;
-  background: var(--rased-map-control-bg);
-  padding: 0.55rem 0.75rem;
+  background: var(--surface-primary);
+  padding: 0.4rem 0.7rem;
   color: var(--urban-text);
   font-size: 0.7rem;
-  backdrop-filter: blur(10px);
-  box-shadow: var(--rased-elevation-1);
 }
 
 .extended-profile-badge span {
@@ -1332,12 +1335,31 @@ body {
   grid-template-columns: auto minmax(0, 1fr) minmax(280px, min(400px, 34vw));
 }
 
+/**
+ * Central workspace column — the case-summary header, KPI strip, and map
+ * toolbar live in normal document flow above the map, so nothing overlaps and
+ * no z-index is needed to separate them. The map fills the remaining height.
+ */
+.command-center {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg-content);
+}
+
+.workspace-header {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: var(--rased-space-12);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-content);
+  padding: var(--rased-space-12) var(--rased-space-16);
+}
+
 .case-summary-bar {
-  position: absolute;
-  z-index: 32;
-  inset-inline-start: calc(56px + 0.75rem);
-  inset-inline-end: 0.75rem;
-  top: 0.75rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -1345,18 +1367,9 @@ body {
   min-height: 76px;
   border: 1px solid var(--border-default);
   border-radius: var(--rased-radius-lg);
-  background: var(--rased-bg-surface-glass);
-  box-shadow: var(--rased-elevation-3);
+  background: var(--surface-primary);
+  box-shadow: var(--rased-elevation-1);
   padding: 0.75rem 1rem;
-  backdrop-filter: blur(14px);
-}
-
-.command-workspace:has(.control-rail.is-expanded) .case-summary-bar {
-  inset-inline-start: calc(min(300px, 34vw) + 0.75rem);
-}
-
-.command-workspace.has-drawer .case-summary-bar {
-  inset-inline-end: calc(min(400px, 34vw) + 0.75rem);
 }
 
 .case-summary-bar__identity { min-width: 0; }
@@ -1440,7 +1453,7 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 100%;
+  flex: 1;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -1448,15 +1461,12 @@ body {
 }
 
 .kpi-strip {
-  pointer-events: none;
-  position: absolute;
-  inset-inline-start: calc(56px + 0.75rem);
-  inset-inline-end: 0.75rem;
-  top: 6.25rem;
-  z-index: 28;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .rased-project-cluster {
@@ -1489,18 +1499,10 @@ body {
   box-shadow: var(--rased-elevation-1);
 }
 
-.command-workspace:has(.control-rail.is-expanded) .kpi-strip {
-  inset-inline-start: calc(min(300px, 34vw) + 0.75rem);
-}
-
-.command-workspace.has-drawer .kpi-strip {
-  inset-inline-end: calc(min(400px, 34vw) + 0.75rem);
-}
-
 .kpi-card {
-  pointer-events: auto;
   display: flex;
   min-width: 7rem;
+  flex-shrink: 0;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.15rem;
@@ -1627,11 +1629,15 @@ body {
     box-shadow: -12px 0 28px rgba(30, 41, 37, 0.12);
   }
 
-  .case-summary-bar,
-  .command-workspace:has(.control-rail.is-expanded) .case-summary-bar,
-  .command-workspace.has-drawer .case-summary-bar {
-    inset-inline-start: calc(56px + 0.5rem);
-    inset-inline-end: 0.5rem;
+  /* Rail and drawer become absolute overlays here; only the normal-flow
+     header needs to clear the collapsed rail so its content stays readable.
+     The map canvas may extend under the overlays. */
+  .workspace-header {
+    padding-inline-start: calc(56px + 0.65rem);
+  }
+
+  .command-workspace.has-drawer .workspace-header {
+    padding-inline-end: calc(min(400px, 92vw) + 0.5rem);
   }
 }
 
@@ -1656,7 +1662,7 @@ body {
   position: absolute;
   z-index: 27;
   inset-inline-start: 0.75rem;
-  top: 5.25rem;
+  top: 0.75rem;
   width: min(22rem, calc(100% - 1.5rem));
   border: 1px solid var(--border-default);
   border-radius: var(--rased-radius-md);
@@ -1997,16 +2003,6 @@ body {
   max-width: min(230px, 42vw);
 }
 
-.command-workspace.has-drawer .map-end-stack {
-  inset-inline-end: calc(min(400px, 34vw) + 0.75rem);
-}
-
-@media (max-width: 1365px) {
-  .command-workspace.has-drawer .map-end-stack {
-    inset-inline-end: 0.75rem;
-  }
-}
-
 .map-decision-hint {
   pointer-events: auto;
   display: flex;
@@ -2131,100 +2127,8 @@ body {
     box-shadow: 0 -12px 28px rgba(30, 41, 37, 0.12);
   }
 
-  .kpi-strip {
-    max-width: calc(100% - 4.5rem);
-  }
-
   .kpi-card {
     min-width: 5.5rem;
     padding: 0.4rem 0.55rem;
-  }
-}
-
-/* -------------------------------------------------------------------- */
-/* Welcome layer — first-visit only, dismissed state persists locally.   */
-/* Sits above the shell; the map remains visible and recognizable        */
-/* through the dim/blur backdrop.                                        */
-/* -------------------------------------------------------------------- */
-.welcome-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(30, 41, 37, 0.45);
-  backdrop-filter: blur(6px);
-  padding: 1.5rem;
-  animation: rased-fade-in var(--rased-motion-panel) var(--rased-ease-standard);
-}
-
-.welcome-layer__panel {
-  width: 100%;
-  max-width: 560px;
-  border: 1px solid var(--rased-border-default);
-  border-radius: var(--rased-radius-xl);
-  background: var(--rased-surface-4);
-  box-shadow: var(--rased-elevation-3), var(--rased-inner-highlight);
-  padding: var(--rased-space-40) var(--rased-space-32);
-  text-align: center;
-  animation: rased-welcome-in var(--rased-motion-map-context) var(--rased-ease-emphasized);
-}
-
-.welcome-layer__title {
-  color: var(--rased-text-primary);
-}
-
-.welcome-layer__body {
-  max-width: 42ch;
-  margin: var(--rased-space-16) auto 0;
-  font-size: var(--rased-text-body-lg-size);
-  line-height: var(--rased-text-body-lg-line);
-  color: var(--rased-text-secondary);
-}
-
-.welcome-layer__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--rased-space-12);
-  margin-top: var(--rased-space-32);
-}
-
-@keyframes rased-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes rased-welcome-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .welcome-layer,
-  .welcome-layer__panel {
-    animation: none;
-  }
-}
-
-@media (max-width: 600px) {
-  .welcome-layer__panel {
-    padding: var(--rased-space-32) var(--rased-space-20);
-  }
-
-  .welcome-layer__title {
-    font-size: 2rem;
   }
 }
