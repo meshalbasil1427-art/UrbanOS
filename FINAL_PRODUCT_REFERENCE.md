@@ -69,6 +69,7 @@ The proposed ten-week pilot selects one district or two corridors, connects one 
 
 - Frontend: 20 test files, 86 tests; both TypeScript checks, lint, and production build pass. Lint retains six pre-existing Fast Refresh warnings.
 - Backend: 292 tests pass.
+- Targeted engine/spatial verification: 174 tests pass when the architecture graph bootstrap is included. Without that bootstrap, one URI shape test exposes a pre-existing order-dependent graph-store fixture.
 - Browser: canonical deep links, refresh, selected cases, judge mode, mobile RTL, TomTom map, and schematic fallback were exercised in the final pass.
 
 ## Current limitations

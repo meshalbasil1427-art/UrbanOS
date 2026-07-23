@@ -27,7 +27,8 @@ Status recorded on 23 July 2026.
 - [x] Frontend `npm run lint` passes with six pre-existing Fast Refresh warnings.
 - [x] Frontend `npm run build` passes.
 - [x] Backend full pytest passes: 292 tests.
-- [x] Targeted architecture/UOI verification passes: 52 tests.
+- [x] Targeted architecture, URI, UII, UOI, extended-profile, health, geographic, and spatial verification passes: 174 tests.
+- [x] Test-order caveat recorded: the same targeted command without `test_architecture_hardening.py` first produced 166/167 passes because `test_full_uri_calculation_shape` expected a graph initialized by earlier suite setup. The full suite and the bootstrapped targeted suite pass.
 - [x] URI, UII, UOI, extended-profile, API/health, geographic, and spatial coverage are included in the full suite.
 
 ## Performance and reliability

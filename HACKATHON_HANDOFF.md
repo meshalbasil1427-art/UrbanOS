@@ -66,7 +66,8 @@ Production output: main JS 418.33 kB (116.17 kB gzip), TomTom chunk 164.36 kB (4
 - Frontend lint: pass with six pre-existing Fast Refresh warnings.
 - Frontend production build: pass.
 - Backend full suite: 292/292 pass in 277.23 s.
-- Targeted architecture/UOI suite: 52 pass.
+- Targeted architecture, URI, UII, UOI, extended-profile, health, geographic, and spatial suite: 174/174 pass.
+- Test-order caveat: running that targeted group without the architecture bootstrap first yields one isolation failure because the URI shape test reads the global graph store before building it. The full 292-test suite and the bootstrapped targeted suite pass; future hardening should make that fixture independent.
 - `git diff --check`: pass.
 - Browser: canonical deep links, live TomTom map, focused selections, judge mode, mobile 390×844, keyless fallback, copy/print affordances, and Arabic RTL were exercised.
 
@@ -130,5 +131,6 @@ git status --short --branch
 - Process-local caches have no distributed invalidation or production load evidence.
 - The coordination overview still exposes the complete specialist review surface and can be dense; the canonical map pair is the presentation path.
 - The legacy detailed project-impact surface still contains raw backend technical text in advanced content. Canonical judge screenshots use the polished map drawer and assessment where decision language is Arabic and source-qualified.
+- One backend URI test has an order-dependent global graph-store fixture when executed outside the normal full-suite/bootstrap order.
 
 The next task should be a controlled pilot-integration stage: authoritative project/GIS ingestion, identity and governance design, and field calibration. It should not alter scoring or presentation contracts until evidence supports a versioned change.
