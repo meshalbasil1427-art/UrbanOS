@@ -3,6 +3,7 @@ import {
   Circle,
   CircleMarker,
   MapContainer,
+  Marker,
   Polygon,
   Polyline,
   TileLayer,
@@ -10,7 +11,7 @@ import {
   useMap,
   useMapEvents,
 } from 'react-leaflet'
-import type { LatLngBoundsExpression, LatLngExpression } from 'leaflet'
+import { divIcon, type LatLngBoundsExpression, type LatLngExpression } from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
 import { districtGeometryPaths, roadGeometryPaths } from '../../lib/geoGeometry'
@@ -20,7 +21,12 @@ import {
   tomTomIncidentTileUrl,
 } from '../../lib/tomTomConfig'
 import { isPriorityUriBand } from '../../lib/mapStyles'
-import { projectTypeLabelAr, roadNameLabelAr } from '../../lib/displayLabels'
+import {
+  districtLabelAr,
+  facilityNameLabelAr,
+  projectTypeLabelAr,
+  roadNameLabelAr,
+} from '../../lib/displayLabels'
 import { tomTomRouteColor, tomTomRouteDash } from '../../lib/tomTomRouteStyles'
 import type { LayerVisibility } from '../ui/LayerToggle'
 import type {
@@ -37,6 +43,7 @@ import type { CoordinationMapContext } from './MapView'
 import { TomTomLayerControls } from './TomTomLayerControls'
 import type { MunicipalMapMode, ProjectImpactZone, TomTomVisualLayerState } from '../../types/mapDecision'
 import { rasedCoverageLabelAr } from '../../lib/dataProfile'
+import { renderableRoads } from '../../lib/spatialTruth'
 
 const RIYADH_CENTER: LatLngExpression = [24.7136, 46.6753]
 
@@ -133,13 +140,15 @@ export function TomTomMap(props: TomTomMapProps) {
     ).map((project) => project.project_id)),
     [props.projects, props.uiiByProjectId],
   )
-  const visibleRoads = useMemo(() => props.roads.filter((road) =>
+  const spatiallyVerifiedRoads = useMemo(() => renderableRoads(props.roads), [props.roads])
+  const hiddenApproximateRoadCount = props.roads.length - spatiallyVerifiedRoads.length
+  const visibleRoads = useMemo(() => spatiallyVerifiedRoads.filter((road) =>
     props.mode === 'coordination'
       ? props.coordinationContext?.projects.some((project) => project.road_id === road.road_id)
       : props.tomTomLayers.allRoads ||
         road.road_id === props.focusRoadId ||
         isPriorityUriBand(props.uriByRoadId.get(road.road_id)?.band),
-  ), [props.roads, props.mode, props.tomTomLayers.allRoads, props.focusRoadId, props.uriByRoadId, props.coordinationContext])
+  ), [spatiallyVerifiedRoads, props.mode, props.tomTomLayers.allRoads, props.focusRoadId, props.uriByRoadId, props.coordinationContext])
   const visibleFacilities = useMemo(() => {
     if (props.mode === 'overview') return props.tomTomLayers.facilities ? props.facilities : []
     const related = new Set(props.relatedFacilities.map((facility) => facility.facility_id))
@@ -148,7 +157,7 @@ export function TomTomMap(props: TomTomMapProps) {
   const projectClusters = useMemo(() => {
     const groups = new Map<string, ProjectGeoResponse[]>()
     for (const project of props.projects) {
-      if (priorityProjectIds.has(project.project_id) || coordinationIds.has(project.project_id) || project.project_id === selectedProjectId) continue
+      if (project.project_id === selectedProjectId) continue
       const district = roadById.get(project.road_id)?.district ?? 'غير محدد'
       const group = groups.get(district) ?? []
       group.push(project)
@@ -161,6 +170,8 @@ export function TomTomMap(props: TomTomMapProps) {
         lat: projects.reduce((sum, project) => sum + project.location.lat, 0) / projects.length,
         lng: projects.reduce((sum, project) => sum + project.location.lng, 0) / projects.length,
       },
+      priorityCount: projects.filter((project) => priorityProjectIds.has(project.project_id)).length,
+      coordinationCount: projects.filter((project) => coordinationIds.has(project.project_id)).length,
     }))
   }, [props.projects, priorityProjectIds, coordinationIds, selectedProjectId, roadById])
   const showIndividualOrdinaryProjects = zoom >= 14 || props.tomTomLayers.allProjects
@@ -223,12 +234,17 @@ export function TomTomMap(props: TomTomMapProps) {
           const severe = ['High', 'Severe', 'Critical'].includes(props.uiiByProjectId.get(project.project_id)?.band ?? '')
           return <CircleMarker key={project.project_id} center={[project.location.lat, project.location.lng]} radius={selected ? 11 : severe ? 9 : 7} pathOptions={{ color: selected ? '#ffffff' : '#ffb454', fillColor: severe ? '#ff5f5f' : '#ffb454', fillOpacity: selected ? 1 : 0.85, weight: selected ? 4 : 2 }} eventHandlers={{ click: () => props.onProjectSelect(project) }}><Tooltip direction="top">{projectTypeLabelAr(project.project_type)}</Tooltip></CircleMarker>
         }) : null}
-        {props.visibility.projects && !showIndividualOrdinaryProjects ? projectClusters.map((cluster) => <CircleMarker key={cluster.district} center={[cluster.center.lat, cluster.center.lng]} radius={Math.min(22, 11 + cluster.projects.length)} pathOptions={{ color: '#4bd4ff', fillColor: '#10294d', fillOpacity: 0.96, weight: 3 }} eventHandlers={{ click: (event) => {
+        {props.visibility.projects && !showIndividualOrdinaryProjects ? projectClusters.map((cluster) => <Marker key={cluster.district} position={[cluster.center.lat, cluster.center.lng]} icon={divIcon({
+          className: 'rased-project-cluster',
+          html: `<span class="rased-project-cluster__count">${cluster.projects.length}</span><span class="rased-project-cluster__meta">${cluster.priorityCount > 0 ? `!${cluster.priorityCount}` : ''}${cluster.coordinationCount > 0 ? ` ↔${cluster.coordinationCount}` : ''}</span>`,
+          iconSize: [54, 54],
+          iconAnchor: [27, 27],
+        })} eventHandlers={{ click: (event) => {
           event.target._map.flyTo([cluster.center.lat, cluster.center.lng], 13, { duration: 0.4 })
           const district = props.districts.find((item) => item.district_name === cluster.district)
           if (district) props.onDistrictSelect(district)
-        } }}><Tooltip direction="top"><strong>{cluster.district}</strong><br />{cluster.projects.length} مشاريع<br />فتح ملخص الحي</Tooltip></CircleMarker>) : null}
-        {props.visibility.facilities || props.mode !== 'overview' ? visibleFacilities.map((facility) => <CircleMarker key={facility.facility_id} center={[facility.location.lat, facility.location.lng]} radius={selectedFacilityId === facility.facility_id ? 9 : 6} pathOptions={{ color: '#dff7ff', fillColor: '#4bd4ff', fillOpacity: 0.9, weight: selectedFacilityId === facility.facility_id ? 4 : 2 }} eventHandlers={{ click: () => props.onFacilitySelect(facility) }}><Tooltip direction="top">{facility.facility_name ?? 'مرفق بلدي'}</Tooltip></CircleMarker>) : null}
+        } }}><Tooltip direction="top"><strong>{districtLabelAr(cluster.district)}</strong><br />{cluster.projects.length} مشاريع · {cluster.priorityCount} ذات أولوية · {cluster.coordinationCount} ضمن تنسيق<br />فتح ملخص الحي</Tooltip></Marker>) : null}
+        {props.visibility.facilities || props.mode !== 'overview' ? visibleFacilities.map((facility) => <CircleMarker key={facility.facility_id} center={[facility.location.lat, facility.location.lng]} radius={selectedFacilityId === facility.facility_id ? 9 : 6} pathOptions={{ color: '#dff7ff', fillColor: '#4bd4ff', fillOpacity: 0.9, weight: selectedFacilityId === facility.facility_id ? 4 : 2 }} eventHandlers={{ click: () => props.onFacilitySelect(facility) }}><Tooltip direction="top">{facilityNameLabelAr(facility.facility_name)}</Tooltip></CircleMarker>) : null}
         {props.tomTomLayers.coordination && props.coordinationContext ? <Polyline positions={props.coordinationContext.projects.map((project) => [project.location.lat, project.location.lng])} pathOptions={{ color: '#bf7bff', weight: 5, dashArray: '10 8' }} /> : null}
         {props.tomTomLayers.incidents ? props.incidents.slice(0, 3).flatMap((incident) => incident.coordinates.slice(0, 1).map((point, index) => <CircleMarker key={`${incident.id}-${index}`} center={[point.lat, point.lng]} radius={8} pathOptions={{ color: '#fff', fillColor: '#ff4d62', fillOpacity: 1, weight: 2 }}><Tooltip>{incident.relevanceReasonAr}</Tooltip></CircleMarker>)) : null}
         <TomTomCamera {...props} />
@@ -241,6 +257,7 @@ export function TomTomMap(props: TomTomMapProps) {
       />
       <p className="tomtom-map__coverage">{rasedCoverageLabelAr}</p>
       <p className="tomtom-map__disclosure">خرائط وبيانات حركة © TomTom · هندسة راصد نموذجية لأغراض العرض</p>
+      {hiddenApproximateRoadCount > 0 ? <p className="tomtom-map__geometry-note">أُخفي {hiddenApproximateRoadCount} من مسارات الطرق التقريبية لعدم توفر هندسة مصدرية موثوقة.</p> : null}
       {!arabicViewAvailable ? <p className="tomtom-map__view-note">المنظور العربي غير متاح على الاشتراك الحالي؛ الخريطة الأساسية مستمرة.</p> : null}
     </div>
   )

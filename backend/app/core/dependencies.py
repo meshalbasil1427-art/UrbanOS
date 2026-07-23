@@ -155,6 +155,7 @@ def get_uii_calculation_service() -> UIICalculationService:
     )
 
 
+@lru_cache
 def get_uoi_calculation_service() -> UOICalculationService:
     """Return a UOI calculation service."""
     return UOICalculationService(

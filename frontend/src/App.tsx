@@ -14,7 +14,7 @@ import type { ProjectFiltersState } from './components/ui/ProjectFilters'
 import { useCockpitNavigation } from './hooks/useCockpitNavigation'
 import { useLazyProjectDecision } from './hooks/useLazyProjectDecision'
 import { useLazyRoadDecision } from './hooks/useLazyRoadDecision'
-import { useLazyUoiAll } from './hooks/useLazyUoiAll'
+import { useLazyUoiPair } from './hooks/useLazyUoiPair'
 import { useMapData } from './hooks/useMapData'
 import type {
   CockpitUrlSelection,
@@ -78,7 +78,9 @@ function ProductApp() {
   const projectDecision = useLazyProjectDecision(
     urlMapSelection?.type === 'project' ? urlMapSelection.project.project_id : null,
   )
-  const uoiAll = useLazyUoiAll(true)
+  const coordinationProjectIds =
+    urlState.selection.kind === 'pair' ? urlState.selection.projectIds : null
+  const focusedUoi = useLazyUoiPair(coordinationProjectIds)
 
   const cockpitCase = resolveCockpitCase({
     urlState,
@@ -91,7 +93,7 @@ function ProductApp() {
     modelReferenceDate: mapData.modelReferenceDate,
     roadDecision,
     projectDecision,
-    uoi: uoiAll,
+    uoi: focusedUoi,
   })
   const selectedRoadId =
     urlMapSelection?.type === 'road'
@@ -456,7 +458,7 @@ function ProductApp() {
             evidenceTab={urlState.evidenceTab}
             projectDecision={projectDecision}
             roadDecision={roadDecision}
-            uoiAll={uoiAll}
+            uoiAll={focusedUoi}
             spatialLoading={mapData.geoLoading}
             spatialError={mapData.geoError}
             onRetrySpatial={mapData.reload}

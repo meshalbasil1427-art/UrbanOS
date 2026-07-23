@@ -5,6 +5,7 @@ import { Polyline } from '@vis.gl/react-google-maps'
 import { Fragment, useMemo, useState } from 'react'
 
 import { roadGeometryPaths } from '../../lib/geoGeometry'
+import { renderableRoads } from '../../lib/spatialTruth'
 import {
   isPriorityUriBand,
   roadLineWeight,
@@ -38,7 +39,7 @@ export function RoadLayer({
 
   const items = useMemo(() => {
     if (!visible) return []
-    return roads.map((road) => {
+    return renderableRoads(roads).map((road) => {
       const paths = roadGeometryPaths(road.geometry)
       const uri = uriByRoadId.get(road.road_id)
       return { road, paths, uri }

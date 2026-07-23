@@ -39,6 +39,7 @@ const defaultResponses: Record<string, unknown> = {
     pairs_gated_out: 0,
     calculated_at: '2025-06-15T00:00:00',
   },
+  '/api/uoi/pair': uoiPair,
   '/api/meta/model-context': {
     reference_date: '2025-06-15',
     context_type: 'prototype_model',
@@ -70,7 +71,9 @@ export function installApiMock(overrides: Record<string, ApiMockValue> = {}) {
 
     const candidatePath = path.startsWith('/api/uoi/project/')
       ? '/api/uoi/project/:id/candidates'
-      : url.pathname
+      : url.pathname === '/api/uoi/pair'
+        ? '/api/uoi/pair'
+        : url.pathname
     const value =
       overrides[path] ??
       overrides[candidatePath] ??

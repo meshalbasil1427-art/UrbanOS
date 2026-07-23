@@ -149,7 +149,7 @@ def main() -> None:
             "planned_start": start.isoformat(),
             "planned_end": (start + timedelta(days=duration)).isoformat(),
             "priority": "critical" if project_id == "P031" else ("high" if offset % 4 == 0 else "medium"),
-            "status": "planned" if offset % 3 else "in_progress",
+            "status": "planned" if project_id == "P031" or offset % 3 else "in_progress",
             "estimated_cost": 1_100_000 + offset * 275_000,
         })
         jitter = (offset // len(ROADS) - 1) * 0.0022

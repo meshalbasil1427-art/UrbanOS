@@ -12,6 +12,7 @@ import type {
   UIIAllResponse,
   UOIAllResponse,
   UOICandidatesResponse,
+  UOIPairResult,
   URIAllResponse,
 } from '../types/api'
 
@@ -101,6 +102,29 @@ export function fetchUiiAll(): Promise<UIIAllResponse> {
 
 export function fetchUoiAll(): Promise<UOIAllResponse> {
   return fetchJson<UOIAllResponse>('/api/uoi/all')
+}
+
+export function fetchUoiPair(
+  projectIdA: string,
+  projectIdB: string,
+  signal?: AbortSignal,
+): Promise<UOIPairResult> {
+  const params = new URLSearchParams({
+    project_a: projectIdA,
+    project_b: projectIdB,
+  })
+  const path = `/api/uoi/pair?${params.toString()}`
+  const url = buildUrl(path)
+  return fetch(url, signal ? { signal } : undefined).then(async (response) => {
+    if (!response.ok) {
+      throw new ApiError(
+        `تعذر تحميل دليل فرصة التنسيق (${response.status}).`,
+        response.status,
+        path,
+      )
+    }
+    return response.json() as Promise<UOIPairResult>
+  })
 }
 
 export function fetchUoiCandidates(

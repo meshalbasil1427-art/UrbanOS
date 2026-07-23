@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 from itertools import combinations
+from threading import RLock
 from typing import Any
 
 import networkx as nx
@@ -64,6 +65,8 @@ class UOICalculationService:
         self._uii_service = uii_calculation_service
         self._uri_service = uri_calculation_service
         self._graph_store = graph_store
+        self._cache_lock = RLock()
+        self._all_response_cache: dict[tuple[int, date], UOIAllResponse] = {}
 
     def calculate_uoi_pair(
         self,
@@ -104,6 +107,8 @@ class UOICalculationService:
 
             target_context = self._build_project_context(project_id, graph_snapshot)
             candidates: list[UOIPairResult] = []
+            uii_score_cache: dict[str, float] = {}
+            fragility_score_cache: dict[tuple[str | None, str], float] = {}
             for other_id in self._list_project_ids(graph_snapshot):
                 if other_id == project_id:
                     continue
@@ -111,7 +116,12 @@ class UOICalculationService:
                 if not self._passes_candidate_gate(target_context, other_context, graph_snapshot):
                     continue
                 pair_result = self._calculate_uoi_pair(
-                    target_context, other_context, ref_date, graph_snapshot
+                    target_context,
+                    other_context,
+                    ref_date,
+                    graph_snapshot,
+                    uii_score_cache,
+                    fragility_score_cache,
                 )
                 candidates.append(pair_result)
 
@@ -129,6 +139,12 @@ class UOICalculationService:
         graph_snapshot = self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "UOICalculationService.calculate_uoi_all"):
             ref_date = resolve_reference_date(reference_date)
+            cache_key = (id(graph_snapshot), ref_date)
+            with self._cache_lock:
+                cached = self._all_response_cache.get(cache_key)
+            if cached is not None:
+                return cached
+
             calculated_at = datetime.now()
             project_ids = self._list_project_ids(graph_snapshot)
             contexts = {
@@ -139,6 +155,8 @@ class UOICalculationService:
             results: list[UOIPairResult] = []
             pairs_evaluated = 0
             pairs_gated_out = 0
+            uii_score_cache: dict[str, float] = {}
+            fragility_score_cache: dict[tuple[str | None, str], float] = {}
 
             for project_a, project_b in combinations(project_ids, 2):
                 pairs_evaluated += 1
@@ -148,10 +166,17 @@ class UOICalculationService:
                     pairs_gated_out += 1
                     continue
                 results.append(
-                    self._calculate_uoi_pair(context_a, context_b, ref_date, graph_snapshot)
+                    self._calculate_uoi_pair(
+                        context_a,
+                        context_b,
+                        ref_date,
+                        graph_snapshot,
+                        uii_score_cache,
+                        fragility_score_cache,
+                    )
                 )
 
-            return UOIAllResponse(
+            response = UOIAllResponse(
                 results=sorted(
                     results,
                     key=lambda item: (-item.final_score, item.project_id_a, item.project_id_b),
@@ -160,6 +185,10 @@ class UOICalculationService:
                 pairs_gated_out=pairs_gated_out,
                 calculated_at=calculated_at,
             )
+            with self._cache_lock:
+                # A graph swap changes object identity, so stale results are never reused.
+                self._all_response_cache = {cache_key: response}
+            return response
 
     def _calculate_uoi_pair(
         self,
@@ -167,6 +196,8 @@ class UOICalculationService:
         context_b: _ProjectContext,
         reference_date: date,
         graph_snapshot: nx.MultiDiGraph,
+        uii_score_cache: dict[str, float] | None = None,
+        fragility_score_cache: dict[tuple[str | None, str], float] | None = None,
     ) -> UOIPairResult:
         self._ensure_distinct_projects(context_a.project_id, context_b.project_id)
         project_a, project_b = self._canonical_pair(context_a.project_id, context_b.project_id)
@@ -181,10 +212,18 @@ class UOICalculationService:
         )
         district = self._calculate_shared_district_score(context_a.districts, context_b.districts)
         disruption = self._calculate_combined_disruption_score(
-            context_a.project_id, context_b.project_id, reference_date, graph_snapshot
+            context_a.project_id,
+            context_b.project_id,
+            reference_date,
+            graph_snapshot,
+            uii_score_cache,
         )
         fragility = self._calculate_fragility_overlap_score(
-            context_a, context_b, reference_date, graph_snapshot
+            context_a,
+            context_b,
+            reference_date,
+            graph_snapshot,
+            fragility_score_cache,
         )
         facility = self._calculate_shared_facility_exposure_score(
             context_a.facility_ids, context_b.facility_ids
@@ -275,15 +314,23 @@ class UOICalculationService:
         project_id_b: str,
         reference_date: date,
         graph_snapshot: nx.MultiDiGraph,
+        score_cache: dict[str, float] | None = None,
     ) -> float:
         """CombinedDisruptionScore as average of both UII final scores."""
-        uii_a = self._uii_service.calculate_uii_for_project(
-            project_id_a, reference_date=reference_date, graph_snapshot=graph_snapshot
-        )
-        uii_b = self._uii_service.calculate_uii_for_project(
-            project_id_b, reference_date=reference_date, graph_snapshot=graph_snapshot
-        )
-        return (float(uii_a.final_score) + float(uii_b.final_score)) / 2.0
+        def score(project_id: str) -> float:
+            if score_cache is not None and project_id in score_cache:
+                return score_cache[project_id]
+            result = self._uii_service.calculate_uii_for_project(
+                project_id,
+                reference_date=reference_date,
+                graph_snapshot=graph_snapshot,
+            )
+            value = float(result.final_score)
+            if score_cache is not None:
+                score_cache[project_id] = value
+            return value
+
+        return (score(project_id_a) + score(project_id_b)) / 2.0
 
     def _calculate_fragility_overlap_score(
         self,
@@ -291,14 +338,25 @@ class UOICalculationService:
         context_b: _ProjectContext,
         reference_date: date,
         graph_snapshot: nx.MultiDiGraph,
+        score_cache: dict[tuple[str | None, str], float] | None = None,
     ) -> float:
         """FragilityOverlapScore from average road fragility with URI exclusion."""
-        fragility_a = self._road_fragility(
-            context_a.primary_road_id, context_a.project_id, reference_date, graph_snapshot
-        )
-        fragility_b = self._road_fragility(
-            context_b.primary_road_id, context_b.project_id, reference_date, graph_snapshot
-        )
+        def score(context: _ProjectContext) -> float:
+            key = (context.primary_road_id, context.project_id)
+            if score_cache is not None and key in score_cache:
+                return score_cache[key]
+            value = self._road_fragility(
+                context.primary_road_id,
+                context.project_id,
+                reference_date,
+                graph_snapshot,
+            )
+            if score_cache is not None:
+                score_cache[key] = value
+            return value
+
+        fragility_a = score(context_a)
+        fragility_b = score(context_b)
         return (fragility_a + fragility_b) / 2.0
 
     def _calculate_shared_facility_exposure_score(

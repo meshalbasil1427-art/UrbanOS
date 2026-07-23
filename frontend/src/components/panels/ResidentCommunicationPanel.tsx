@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import {
   agencyLabelAr,
@@ -51,9 +51,13 @@ export function ResidentCommunicationPanel({
   const recommended = decision?.flags.some(
     (flag) => flag.flag_type === 'PublicCommunicationPriorityFlag' && flag.triggered,
   ) ?? false
-  const affectedFacilities = facilities.filter((facility) =>
-    impactZone?.affectedFacilityIds.includes(facility.facility_id),
+  const affectedFacilities = useMemo(
+    () => facilities.filter((facility) =>
+      impactZone?.affectedFacilityIds.includes(facility.facility_id),
+    ),
+    [facilities, impactZone?.affectedFacilityIds],
   )
+  useEffect(() => setCopied(false), [project?.project_id])
   const message = useMemo(() => {
     if (!project) return ''
     const district = road?.district ? districtLabelAr(road.district) : null
@@ -62,18 +66,25 @@ export function ResidentCommunicationPanel({
     const schedule = start && end
       ? `، ابتداءً من ${start} وحتى ${end}`
       : start ? `، ابتداءً من ${start}` : ''
+    const nearbyFacilities = affectedFacilities
+      .slice(0, 3)
+      .map((facility) => facilityNameLabelAr(facility.facility_name))
+    const facilitiesLine = nearbyFacilities.length > 0
+      ? `المرافق الأعلى أولوية للمراجعة ضمن النطاق: ${nearbyFacilities.join('، ')}.`
+      : null
     const lines = [
       district ? `تنبيه لسكان ${district}` : 'تنبيه لمستخدمي الطريق',
       '',
       `نود إشعاركم ببدء أعمال ${projectTypeLabelAr(project.project_type)} على ${roadNameLabelAr(road?.road_name)}${schedule}.`,
       '',
       'قد ينتج عن الأعمال تأثير مؤقت على الحركة المرورية والوصول إلى بعض المواقع ضمن النطاق المحيط بالمشروع.',
+      facilitiesLine,
       '',
       'نعتذر عن الإزعاج، ونشكر لكم تعاونكم.',
       operational?.agency ? `الجهة المنفذة: ${agencyLabelAr(operational.agency, project.project_type)}` : null,
     ]
     return lines.filter((line): line is string => line != null).join('\n')
-  }, [project, operational, road])
+  }, [affectedFacilities, project, operational, road])
 
   if (!open || !project) return null
 
@@ -119,6 +130,7 @@ export function ResidentCommunicationPanel({
               <button type="button" onClick={() => void copyMessage()} className="urban-cta">{copied ? 'تم نسخ نص الإشعار' : 'نسخ نص الإشعار'}</button>
               <button type="button" disabled title="الإرسال الفعلي يتطلب تكاملًا مع قنوات التواصل الحكومية واعتماد الجهة المختصة." className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-slate-500 disabled:cursor-not-allowed">إرسال الإشعار · غير متاح في النموذج</button>
             </div>
+            <p aria-live="polite" className="sr-only">{copied ? 'تم نسخ نص الإشعار' : ''}</p>
             <p className="mt-3 text-xs text-[var(--urban-text-muted)]">قنوات مقترحة: رسالة نصية SMS · إشعار تطبيق بلدي · بريد إلكتروني عند توفره · قناة حكومية معتمدة. لا يخزن راصد بيانات مستلمين.</p>
           </section>
 

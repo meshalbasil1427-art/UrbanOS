@@ -233,13 +233,16 @@ export function MapEvidenceView({
     activeSelection?.type === 'project' ? activeSelection.project.project_id : null
 
   const uoiProjectIds = useMemo(() => {
+    if (coordinationContext) {
+      return coordinationContext.projects.map((project) => project.project_id)
+    }
     if (selectedProjectId) return [selectedProjectId]
     if (!selectedRoadIdForFocus) return null
     const ids = projects
       .filter((project) => project.road_id === selectedRoadIdForFocus)
       .map((project) => project.project_id)
     return ids.length > 0 ? ids : null
-  }, [selectedProjectId, selectedRoadIdForFocus, projects])
+  }, [coordinationContext, selectedProjectId, selectedRoadIdForFocus, projects])
 
   const uoiCandidates = useLazyUoiCandidates(uoiProjectIds, 5)
 
@@ -247,9 +250,18 @@ export function MapEvidenceView({
    *  selection, unlike `uoiCandidates` above. Same "strong" definition as
    *  the conflicts view (`STRONG_BANDS`), so the two surfaces agree. */
   const strongCoordinationCount = useMemo(
-    () => uoiAll.pairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
-    [uoiAll.pairs],
+    () => uoiCandidates.pairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
+    [uoiCandidates.pairs],
   )
+
+  const visibleUoiPairs = useMemo(() => {
+    const pairs = [...uoiAll.pairs, ...uoiCandidates.pairs]
+    const unique = new Map<string, (typeof pairs)[number]>()
+    for (const pair of pairs) {
+      unique.set([pair.project_id_a, pair.project_id_b].sort().join('|'), pair)
+    }
+    return [...unique.values()]
+  }, [uoiAll.pairs, uoiCandidates.pairs])
 
   const filterOptions = useMemo(() => {
     const statuses = new Set<string>()
@@ -670,9 +682,9 @@ export function MapEvidenceView({
           onClick={() => onNavigate('conflicts')}
         >
           <p className="kpi-card__value">
-            {uoiAll.available ? strongCoordinationCount : '…'}
+            {uoiCandidates.available ? strongCoordinationCount : 'موجّه'}
           </p>
-          <p className="kpi-card__label">فرصة تنسيق قوية</p>
+          <p className="kpi-card__label">تنسيق حسب الحالة</p>
         </button>
         <button
           type="button"
@@ -760,7 +772,7 @@ export function MapEvidenceView({
           allProjects={projects}
           allFacilities={facilities}
           complaintsByRoadId={complaintsByRoadId}
-          uoiPairs={uoiAll.pairs}
+          uoiPairs={visibleUoiPairs}
           projectDecision={projectDecision.decision}
           projectDecisionLoading={projectDecision.loading}
           projectDecisionError={projectDecision.error}

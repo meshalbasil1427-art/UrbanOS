@@ -193,6 +193,14 @@ const ROAD_NAME_AR: Record<string, string> = {
   'Al Aqiq Street': 'شارع العقيق',
   'Imam Saud bin Faisal Road': 'طريق الإمام سعود بن فيصل',
   'Al Ghadeer Parkway': 'شارع الغدير',
+  'Al Arid Main Corridor': 'المحور الرئيسي بحي العارض',
+  'Al Arid Northern Link': 'الوصلة الشمالية بحي العارض',
+  'Qurtubah Avenue': 'شارع قرطبة',
+  'Khalid bin Al Walid Road Sector': 'قطاع طريق خالد بن الوليد',
+  'Al Wadi Corridor': 'محور حي الوادي',
+  'Uthman bin Affan Road Sector': 'قطاع طريق عثمان بن عفان',
+  'Al Nuzha Main Street': 'الشارع الرئيسي بحي النزهة',
+  'Eastern Ring Connector Sector': 'قطاع وصلة الدائري الشرقي',
 }
 
 const DISTRICT_AR: Record<string, string> = {
@@ -204,6 +212,10 @@ const DISTRICT_AR: Record<string, string> = {
   'Al Ghadeer': 'حي الغدير',
   'Al Rabie': 'حي الربيع',
   Hittin: 'حي حطين',
+  'Al Arid': 'حي العارض',
+  Qurtubah: 'حي قرطبة',
+  'Al Wadi': 'حي الوادي',
+  'Al Nuzha': 'حي النزهة',
 }
 
 const PROJECT_TYPE_AR: Record<string, string> = {
@@ -360,6 +372,22 @@ const FACILITY_NAME_AR: Record<string, string> = {
   'Al Ghadeer Primary School': 'ابتدائية الغدير',
   'Al Ghadeer Mosque': 'مسجد الغدير',
   'Anas bin Malik Health Center': 'مركز أنس بن مالك الصحي',
+  'Extended Demo Hospital 1': 'مستشفى العارض النموذجي 1',
+  'Extended Demo Hospital 2': 'مستشفى العارض النموذجي 2',
+  'Extended Demo Hospital 3': 'مستشفى العارض النموذجي 3',
+  'Extended Demo Fire Station 4': 'مركز إطفاء العارض النموذجي 4',
+  'Extended Demo School 5': 'مدرسة العارض النموذجية 5',
+  'Extended Demo Mosque 6': 'مسجد العارض النموذجي 6',
+  'Extended Demo Hospital 7': 'مستشفى قرطبة النموذجي 7',
+  'Extended Demo Fire Station 8': 'مركز إطفاء قرطبة النموذجي 8',
+  'Extended Demo School 9': 'مدرسة الوادي النموذجية 9',
+  'Extended Demo Mosque 10': 'مسجد الوادي النموذجي 10',
+  'Extended Demo Hospital 11': 'مستشفى النزهة النموذجي 11',
+  'Extended Demo Fire Station 12': 'مركز إطفاء النزهة النموذجي 12',
+  'Extended Demo School 13': 'مدرسة العارض النموذجية 13',
+  'Extended Demo Mosque 14': 'مسجد العارض النموذجي 14',
+  'Extended Demo Hospital 15': 'مستشفى قرطبة النموذجي 15',
+  'Extended Demo Fire Station 16': 'مركز إطفاء قرطبة النموذجي 16',
 }
 
 export function roadTypeLabelAr(roadType: string | null | undefined): string {
@@ -369,7 +397,18 @@ export function roadTypeLabelAr(roadType: string | null | undefined): string {
 
 export function facilityNameLabelAr(name: string | null | undefined): string {
   if (!name) return unavailableLabel()
-  return FACILITY_NAME_AR[name] ?? name
+  if (FACILITY_NAME_AR[name]) return FACILITY_NAME_AR[name]
+  const synthetic = /^Extended Demo (Hospital|Fire Station|School|Mosque) (\d+)$/.exec(name)
+  if (synthetic) {
+    const type = {
+      Hospital: 'مستشفى',
+      'Fire Station': 'مركز إطفاء',
+      School: 'مدرسة',
+      Mosque: 'مسجد',
+    }[synthetic[1]]
+    return `${type} نموذجي ${synthetic[2]}`
+  }
+  return name
 }
 
 export function projectStatusLabelAr(status: string | null | undefined): string {
@@ -439,8 +478,7 @@ export function projectTypeLabelAr(projectType: string | null | undefined): stri
   if (!projectType) return unavailableLabel()
   if (PROJECT_TYPE_AR[projectType]) return PROJECT_TYPE_AR[projectType]
 
-  const readable = projectType.replace(/_/g, ' ')
-  return `نشاط بنية تحتية (${readable})`
+  return 'نشاط بنية تحتية نموذجي'
 }
 
 function matchesAny(value: string, patterns: RegExp[]): boolean {
@@ -519,7 +557,7 @@ export function agencyLabelAr(
     return AGENCY_BACKEND_AR[agency]
   }
 
-  if (agency) return agency
+  if (agency) return 'جهة تنفيذ نموذجية'
   return unavailableLabel()
 }
 

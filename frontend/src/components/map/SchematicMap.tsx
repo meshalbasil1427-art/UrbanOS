@@ -7,6 +7,7 @@ import {
   roadNameLabelAr,
 } from '../../lib/displayLabels'
 import { coordinationLevelAr } from '../../lib/mapCopy'
+import { assessRoadGeometry, renderableRoads } from '../../lib/spatialTruth'
 import {
   URI_BAND_COLORS,
   isElevatedUiiBand,
@@ -114,6 +115,10 @@ export function SchematicMap({
   const selectedFacilityId = selection?.type === 'facility' ? selection.facility.facility_id : null
   const selectedDistrictName = selection?.type === 'district' ? selection.district.district_name : null
   const mode = coordinationContext ? 'coordination' : selection ? 'selection' : 'overview'
+  const spatiallyVerifiedRoads = useMemo(() => renderableRoads(roads), [roads])
+  const focusedRoadGeometryUnavailable = Boolean(
+    focusRoadId && roads.find((road) => road.road_id === focusRoadId && !assessRoadGeometry(road).renderable),
+  )
 
   const priorityRoadIds = useMemo(() => {
     return new Set(
@@ -172,7 +177,7 @@ export function SchematicMap({
 
   const roadPaths = useMemo(() => {
     if (!projector || !visibility.roads) return []
-    return roads.flatMap((road) => {
+    return spatiallyVerifiedRoads.flatMap((road) => {
       const paths = roadGeometryPaths(road.geometry).filter((path) => path.some(validPoint))
       if (paths.length === 0) return []
       const projectedPaths = paths.map((path) =>
@@ -185,7 +190,7 @@ export function SchematicMap({
       const labelPoint = longest[Math.floor(longest.length / 2)]
       return [{ road, d, labelPoint }]
     })
-  }, [projector, roads, visibility.roads])
+  }, [projector, spatiallyVerifiedRoads, visibility.roads])
 
   if (!projector) {
     return <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[var(--urban-text-muted)]">لا توجد بيانات مكانية لعرضها في العرض التخطيطي.</div>
@@ -197,6 +202,7 @@ export function SchematicMap({
 
   return (
     <div className="schematic-map" aria-label="عرض تخطيطي تفاعلي لشبكة الطرق والمشاريع">
+      {focusedRoadGeometryUnavailable ? <p className="schematic-map__geometry-note">مسار الطريق التفصيلي غير متاح بمستوى موثوق؛ أُخفي الخط التقريبي وتظل العناصر المرتبطة ظاهرة.</p> : null}
       <svg className="schematic-map__svg" viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`} preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="schematic-grid" width="48" height="48" patternUnits="userSpaceOnUse">

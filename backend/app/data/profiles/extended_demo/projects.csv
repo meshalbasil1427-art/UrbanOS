@@ -29,7 +29,7 @@ P027,R011,Municipality,intersection_improvement,2025-05-01,2025-08-31,high,plann
 P028,R011,Electricity,streetlight_upgrade,2025-04-15,2025-06-15,medium,in_progress,870000
 P029,R012,Municipality,road_widening,2025-08-01,2026-02-28,critical,planned,14200000
 P030,R012,Telecom,fiber_installation,2025-06-01,2025-07-31,low,planned,1100000
-P031,R013,Municipality,road_widening,2025-07-01,2026-01-07,critical,in_progress,1100000
+P031,R013,Municipality,road_widening,2025-07-01,2026-01-07,critical,planned,1100000
 P032,R014,Water,pipeline_replacement,2025-07-13,2025-09-21,medium,planned,1375000
 P033,R015,Electricity,intersection_improvement,2025-07-25,2025-10-28,medium,planned,1650000
 P034,R016,Telecom,fiber_installation,2025-08-06,2025-12-04,medium,in_progress,1925000
