@@ -19,6 +19,47 @@ FastAPI exposes repositories, geographic responses, decision insights, and deter
 
 Leaflet renders TomTom tiles, live traffic evidence, incidents, routes, and Rased overlays. A resilient SVG schematic renders the same case relationships when TomTom is disabled or unconfigured.
 
+## Stage 4 — Riyadh Light visual redesign
+
+The interface was transformed from the previous dark, neon, cyan command
+theme to **RASED Civic Intelligence — Riyadh Light**: a warm, institutional,
+Arabic-first light identity. The redesign is visual and information-hierarchy
+only; no business logic, formula, score, schema, URL-state, geometry, or
+disclosure was changed.
+
+- **Design tokens** (`src/styles/tokens.css`): the canonical `--rased-*` token
+  layer was re-pointed from the dark palette to the Riyadh Light palette —
+  app canvas `#F7F5F0`, content `#FCFBF8`, surfaces `#FFFEFB`/`#F2EEE6`/
+  `#F2E9D8`, green-ink text `#1E2925`/`#6F7975`, urban-green brand `#347563`
+  with deep green `#1F4E42`, Saudi sand `#C9AE7C`, and the full operational
+  status set. The spec's semantic aliases (`--bg-app`, `--surface-primary`,
+  status/sand tokens) are exposed alongside them. Surfaces are solid (no
+  gradient), shadows are subtle and warm, the focus ring is green, and
+  operational radii are capped at 16px.
+- **Primitives** (`src/styles/primitives.css`): gradient/glow buttons replaced
+  with solid green buttons; danger/badge/skeleton treatments moved onto tokens.
+- **Shell & identity**: the radar mark (a prohibited motif) was replaced with
+  an original RASED civic symbol (curved road + decision node + monitoring
+  point, echoing the letter ر). An original, decorative Riyadh skyline
+  illustration (Kingdom Centre, towers, palms, roads, planning geometry) sits
+  quietly in the expanded navigation rail and is hidden from assistive tech.
+  No external or copyrighted assets are used.
+- **Map**: the TomTom Orbis base moved to the light `street-light` style; RASED
+  overlays follow the spec palette (normal road `#347563`, needs-review
+  `#E49A24`, critical `#E3544A`, selected road `#1F4E42` with white outline,
+  facility `#438B75`, project `#7868A6`, priority `#D97825`, coordination
+  `#5277A8`); impact zones use direct-coral / high-orange / extended-sand /
+  road-corridor language. The SVG schematic fallback and all source-aligned
+  geometry rules are preserved.
+- **Journeys**: overview, road file, project impact, coordination, map
+  evidence, pilot readiness, the pre-execution assessment and
+  resident-communication panels were moved from the dark slate/cyan Tailwind
+  scale to Riyadh Light tokens, preserving the summary-first / decision-first
+  structure.
+- IBM Plex Sans Arabic remains the Arabic-first type family.
+
+Target branch for this stage: `stage/riyadh-light-visual-redesign`.
+
 ## Protected contracts
 
 Do not change without a separately controlled stage:
@@ -60,12 +101,20 @@ Production output: main JS 418.33 kB (116.17 kB gzip), TomTom chunk 164.36 kB (4
 
 ## Validation checkpoint
 
+Re-run after the Stage 4 Riyadh Light redesign:
+
 - Frontend app typecheck: pass.
 - Frontend Node typecheck: pass.
 - Frontend tests: 20 files, 86/86 pass.
-- Frontend lint: pass with six pre-existing Fast Refresh warnings.
-- Frontend production build: pass.
-- Backend full suite: 292/292 pass in 277.23 s.
+- Frontend lint: pass with the same six pre-existing Fast Refresh warnings.
+- Frontend production build: pass — main JS 425.30 kB (116.49 kB gzip),
+  TomTom chunk 164.38 kB (48.56 kB gzip), delivery-readiness chunk 6.85 kB
+  (2.10 kB gzip), CSS 95.50 kB (16.73 kB gzip) + TomTom CSS 15.09 kB.
+- Browser: overview, map workspace, and mobile 390×844 verified in the light
+  identity with the SVG fallback active (TomTom tiles unreachable in the
+  sandbox); no console JS errors (only blocked external font/tile requests);
+  correct Arabic RTL, no horizontal overflow.
+- Backend full suite: 292/292 pass (unchanged — no backend code was modified).
 - Targeted architecture, URI, UII, UOI, extended-profile, health, geographic, and spatial suite: 174/174 pass.
 - Test-order caveat: running that targeted group without the architecture bootstrap first yields one isolation failure because the URI shape test reads the global graph store before building it. The full 292-test suite and the bootstrapped targeted suite pass; future hardening should make that fixture independent.
 - `git diff --check`: pass.
