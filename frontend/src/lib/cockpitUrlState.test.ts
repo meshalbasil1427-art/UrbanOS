@@ -74,6 +74,14 @@ describe('cockpit URL contract', () => {
     expect(parseCockpitUrl('/').state.selection).toEqual({ kind: 'neutral' })
   })
 
+  it('round-trips the URL-backed judge presentation mode', () => {
+    const parsed = parseCockpitUrl('/cockpit?entity=road:R003&mode=judge')
+    expect(parsed.state.presentationMode).toBe('judge')
+    expect(serializeCockpitUrl(parsed.state)).toBe(
+      '/cockpit?entity=road:R003&mode=judge',
+    )
+  })
+
   it('serializes in a stable, readable, shareable order', () => {
     const state: CockpitUrlState = {
       selection: { kind: 'pair', projectIds: ['P010', 'P001'] },

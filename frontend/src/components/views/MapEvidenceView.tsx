@@ -18,6 +18,7 @@ import {
 } from '../../lib/mapCopy'
 import { isPriorityUriBand } from '../../lib/mapStyles'
 import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandidates'
+import { useLazyUoiPair } from '../../hooks/useLazyUoiPair'
 import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
 import { calculateProjectImpactZone } from '../../lib/projectImpactZone'
 import { isExtendedDemoProfile } from '../../lib/dataProfile'
@@ -52,6 +53,7 @@ import { MapView } from '../map/MapView'
 import { MapWorkspaceSkeleton } from '../map/MapWorkspaceSkeleton'
 import { BeforeYouDigPanel } from '../panels/BeforeYouDigPanel'
 import { CockpitCaseNotice } from '../panels/CockpitCaseNotice'
+import { CaseSummaryBar } from '../panels/CaseSummaryBar'
 import { DecisionDrawer } from '../panels/DecisionDrawer'
 import { ResidentCommunicationPanel } from '../panels/ResidentCommunicationPanel'
 import { LayerToggle, type LayerVisibility } from '../ui/LayerToggle'
@@ -114,6 +116,8 @@ interface MapEvidenceViewProps {
   onSearchReset: () => void
   onResetView: () => void
   onNavigate: (step: ProductStep) => void
+  judgeMode: boolean
+  onJudgeModeToggle: () => void
   onRetrySpatial?: () => void
 }
 
@@ -172,6 +176,8 @@ export function MapEvidenceView({
   onSearchReset,
   onResetView,
   onNavigate,
+  judgeMode,
+  onJudgeModeToggle,
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
@@ -233,35 +239,38 @@ export function MapEvidenceView({
     activeSelection?.type === 'project' ? activeSelection.project.project_id : null
 
   const uoiProjectIds = useMemo(() => {
-    if (coordinationContext) {
-      return coordinationContext.projects.map((project) => project.project_id)
-    }
+    // Coordination and road cases already have a focused pair request below.
+    // Candidate fan-out is reserved for a single selected project, where the
+    // user has explicitly asked to discover alternatives.
+    if (coordinationContext) return null
     if (selectedProjectId) return [selectedProjectId]
+    return null
+  }, [coordinationContext, selectedProjectId])
+
+  const uoiCandidates = useLazyUoiCandidates(uoiProjectIds, 5)
+  const leadRoadPair = useMemo((): readonly [string, string] | null => {
     if (!selectedRoadIdForFocus) return null
     const ids = projects
       .filter((project) => project.road_id === selectedRoadIdForFocus)
       .map((project) => project.project_id)
-    return ids.length > 0 ? ids : null
-  }, [coordinationContext, selectedProjectId, selectedRoadIdForFocus, projects])
+      .sort()
+    return ids.length >= 2 ? [ids[0], ids[1]] : null
+  }, [projects, selectedRoadIdForFocus])
+  const leadRoadUoi = useLazyUoiPair(leadRoadPair)
 
-  const uoiCandidates = useLazyUoiCandidates(uoiProjectIds, 5)
-
-  /** Global coordination metric for the floating strip — independent of
-   *  selection, unlike `uoiCandidates` above. Same "strong" definition as
-   *  the conflicts view (`STRONG_BANDS`), so the two surfaces agree. */
-  const strongCoordinationCount = useMemo(
-    () => uoiCandidates.pairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
-    [uoiCandidates.pairs],
-  )
-
+  /** Merge focused and exploratory results before deriving case metrics. */
   const visibleUoiPairs = useMemo(() => {
-    const pairs = [...uoiAll.pairs, ...uoiCandidates.pairs]
+    const pairs = [...uoiAll.pairs, ...leadRoadUoi.pairs, ...uoiCandidates.pairs]
     const unique = new Map<string, (typeof pairs)[number]>()
     for (const pair of pairs) {
       unique.set([pair.project_id_a, pair.project_id_b].sort().join('|'), pair)
     }
     return [...unique.values()]
-  }, [uoiAll.pairs, uoiCandidates.pairs])
+  }, [leadRoadUoi.pairs, uoiAll.pairs, uoiCandidates.pairs])
+  const strongCoordinationCount = useMemo(
+    () => visibleUoiPairs.filter((pair) => STRONG_BANDS.has(pair.band)).length,
+    [visibleUoiPairs],
+  )
 
   const filterOptions = useMemo(() => {
     const statuses = new Set<string>()
@@ -332,7 +341,9 @@ export function MapEvidenceView({
   )
   const priorityRoadCount = priorityRoads.length
 
-  const opportunities = uoiCandidates.strongPairs
+  const opportunities = visibleUoiPairs.filter((pair) => STRONG_BANDS.has(pair.band))
+  const uoiAvailable = uoiCandidates.available || leadRoadUoi.available || uoiAll.available
+  const uoiLoading = !uoiAvailable && (uoiCandidates.loading || leadRoadUoi.loading || uoiAll.loading)
 
   const districtOptions = useMemo(() => {
     const names = new Set<string>()
@@ -386,16 +397,19 @@ export function MapEvidenceView({
   )
 
   const selectRoadAndFit = (road: RoadGeoResponse) => {
+    roadSearchRef.current?.blur()
     onRoadSelect(road)
     bumpCamera(`road-${road.road_id}`)
   }
 
   const selectProjectAndFit = (project: ProjectGeoResponse) => {
+    roadSearchRef.current?.blur()
     onProjectSelect(project)
     bumpCamera(`project-${project.project_id}`)
   }
 
   const selectFacilityAndFit = (facility: FacilityGeoResponse) => {
+    roadSearchRef.current?.blur()
     onFacilitySelect(facility)
     bumpCamera(`facility-${facility.facility_id}`)
   }
@@ -431,17 +445,28 @@ export function MapEvidenceView({
 
   const selectedProject = activeSelection?.type === 'project' ? activeSelection.project : null
   const selectedProjectDecision = selectedProject ? projectDecision.decision : null
-  const publicCommunicationPriority = selectedProjectDecision?.flags.some(
+  const impactProject = useMemo(() => {
+    if (selectedProject) return selectedProject
+    if (!selectedRoadForDig) return null
+    return roadContextProjects.reduce<ProjectGeoResponse | null>((highest, project) => {
+      if (!highest) return project
+      return (uiiByProjectId.get(project.project_id)?.final_score ?? -1) >
+        (uiiByProjectId.get(highest.project_id)?.final_score ?? -1)
+        ? project
+        : highest
+    }, null)
+  }, [roadContextProjects, selectedProject, selectedRoadForDig, uiiByProjectId])
+  const publicCommunicationPriority = projectDecision.decision?.flags.some(
     (flag) => flag.flag_type === 'PublicCommunicationPriorityFlag' && flag.triggered,
   ) ?? false
   const impactZone = useMemo(() => {
-    if (!selectedProject) return null
-    const road = roadLookup.get(selectedProject.road_id)
+    if (!impactProject) return null
+    const road = roadLookup.get(impactProject.road_id)
     return calculateProjectImpactZone({
-      project: selectedProject,
-      operational: projectsById.get(selectedProject.project_id),
+      project: impactProject,
+      operational: projectsById.get(impactProject.project_id),
       road,
-      uii: uiiByProjectId.get(selectedProject.project_id),
+      uii: uiiByProjectId.get(impactProject.project_id),
       uri: road ? uriByRoadId.get(road.road_id) : undefined,
       districts,
       facilities,
@@ -449,7 +474,7 @@ export function MapEvidenceView({
       liveTraffic: tomTom.evidence.traffic,
       publicCommunicationPriority,
     })
-  }, [selectedProject, roadLookup, projectsById, uiiByProjectId, uriByRoadId, districts, facilities, projects, tomTom.evidence.traffic, publicCommunicationPriority])
+  }, [impactProject, roadLookup, projectsById, uiiByProjectId, uriByRoadId, districts, facilities, projects, tomTom.evidence.traffic, publicCommunicationPriority])
   const mapMode: MunicipalMapMode = residentCommunicationOpen
     ? 'resident-communication'
     : coordinationContext
@@ -467,8 +492,8 @@ export function MapEvidenceView({
 
   const openBeforeYouDig = useCallback(() => {
     setBeforeYouDigOpen(true)
-    if (selectedProject) changeTomTomLayers({ ...tomTomLayers, impactZone: true })
-  }, [selectedProject, tomTomLayers, changeTomTomLayers])
+    if (impactProject) changeTomTomLayers({ ...tomTomLayers, impactZone: true })
+  }, [impactProject, tomTomLayers, changeTomTomLayers])
 
   const openResidentCommunication = useCallback(() => {
     setResidentCommunicationOpen(true)
@@ -511,6 +536,29 @@ export function MapEvidenceView({
         activeSelection || hasCaseNotice ? 'has-drawer' : ''
       }`}
     >
+      <CaseSummaryBar
+        selection={activeSelection}
+        cockpitCase={cockpitCase}
+        uriByRoadId={uriByRoadId}
+        uiiByProjectId={uiiByProjectId}
+        canOpenBeforeYouDig={selectedRoadForDig != null}
+        onBeforeYouDig={openBeforeYouDig}
+        onReset={handleResetMap}
+        judgeMode={judgeMode}
+        onJudgeModeToggle={onJudgeModeToggle}
+      />
+      {judgeMode ? (
+        <aside className="judge-mode-guide" aria-label="دليل العرض أمام لجنة التحكيم">
+          <div><p>وضع العرض · 3–5 دقائق</p><strong>رحلة قرار موثقة من الطريق إلى المراجعة البلدية</strong></div>
+          <ol>
+            <li><button type="button" onClick={() => { const road = roads.find((item) => item.road_id === 'R003'); if (road) selectRoadAndFit(road) }}>1 · R003 موثوقية الطريق</button></li>
+            <li><button type="button" onClick={() => onCoordinationSelect('P007', 'P008')}>2 · P007 + P008 تنسيق</button></li>
+            <li><button type="button" onClick={() => { const project = projects.find((item) => item.project_id === 'P031'); if (project) selectProjectAndFit(project) }}>3 · P031 نطاق التأثر</button></li>
+            <li><button type="button" onClick={openBeforeYouDig} disabled={!selectedRoadForDig}>4 · تقييم ما قبل التنفيذ</button></li>
+          </ol>
+          <button type="button" className="judge-mode-guide__reset" onClick={handleResetMap}>إنهاء وإعادة ضبط العرض</button>
+        </aside>
+      ) : null}
       <aside className={`control-rail ${railExpanded ? 'is-expanded' : ''}`}>
         <Button
           variant="ghost"
@@ -539,7 +587,9 @@ export function MapEvidenceView({
                 ref={roadSearchRef}
                 type="search"
                 value={query}
-                onChange={(event) => onQueryChange(event.target.value)}
+                onChange={(event) => {
+                  onQueryChange(event.target.value)
+                }}
                 placeholder="طريق أو مشروع أو مرفق…"
                 className="mt-1.5 w-full rounded-lg border border-[rgba(64,130,230,0.3)] bg-[rgba(4,9,20,0.85)] px-2.5 py-2 text-sm text-[var(--urban-text)]"
               />
@@ -780,7 +830,7 @@ export function MapEvidenceView({
           roadDecisionLoading={roadDecision.loading}
           roadDecisionError={roadDecision.error}
           opportunities={opportunities}
-          uoiLoading={uoiCandidates.loading}
+          uoiLoading={uoiLoading}
           liveEvidence={tomTom.evidence}
           onRefreshLiveEvidence={tomTom.refresh}
           impactZone={impactZone}
@@ -819,8 +869,8 @@ export function MapEvidenceView({
         strongOpportunities={selectedRoadForDig ? opportunities : []}
         projectsById={projectsById}
         uiiByProjectId={uiiByProjectId}
-        uoiLoading={uoiCandidates.loading}
-        uoiAvailable={uoiCandidates.available}
+        uoiLoading={uoiLoading}
+        uoiAvailable={uoiAvailable}
         liveEvidence={tomTom.evidence}
         onRefreshLiveEvidence={tomTom.refresh}
         impactZone={impactZone}

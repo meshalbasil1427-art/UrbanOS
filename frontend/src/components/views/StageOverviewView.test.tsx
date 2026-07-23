@@ -40,8 +40,11 @@ describe('StageOverviewView operational hierarchy', () => {
         roads={[roadGeo, priorityRoad]}
         projects={priorityProjects}
         uriByRoadId={uriByRoadId}
+        uiiByProjectId={new Map()}
         onNavigate={vi.fn()}
         onOpenPriorityRoad={onOpenPriorityRoad}
+        onOpenProject={vi.fn()}
+        onOpenCoordination={vi.fn()}
       />,
     )
 
@@ -68,8 +71,11 @@ describe('StageOverviewView operational hierarchy', () => {
         roads={[priorityRoad]}
         projects={priorityProjects}
         uriByRoadId={uriByRoadId}
+        uiiByProjectId={new Map()}
         onNavigate={onNavigate}
         onOpenPriorityRoad={vi.fn()}
+        onOpenProject={vi.fn()}
+        onOpenCoordination={vi.fn()}
       />,
     )
 
@@ -88,8 +94,11 @@ describe('StageOverviewView operational hierarchy', () => {
         roads={[]}
         projects={[]}
         uriByRoadId={new Map()}
+        uiiByProjectId={new Map()}
         onNavigate={vi.fn()}
         onOpenPriorityRoad={vi.fn()}
+        onOpenProject={vi.fn()}
+        onOpenCoordination={vi.fn()}
       />,
     )
 

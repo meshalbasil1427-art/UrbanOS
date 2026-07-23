@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   MAP_BEFORE_YOU_DIG_CTA_AR,
@@ -111,6 +111,7 @@ export function BeforeYouDigPanel({
 }: BeforeYouDigPanelProps) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const onCloseRef = useRef(onClose)
+  const [recommendationCopied, setRecommendationCopied] = useState(false)
 
   useEffect(() => {
     onCloseRef.current = onClose
@@ -164,6 +165,18 @@ export function BeforeYouDigPanel({
   const decisionStatus = needsMunicipalReview
     ? 'تتطلب مراجعة بلدية قبل التنفيذ'
     : 'جاهزة للمراجعة البلدية المعتادة'
+  const recommendationText = selectedRoad
+    ? [
+        'تقييم ما قبل التنفيذ — منصة راصد',
+        `الطريق: ${roadNameLabelAr(selectedRoad.road_name)} (${selectedRoad.road_id})`,
+        `القرار المقترح: ${decisionStatus}`,
+        `الخطوة التالية: ${recommendedStep}`,
+        `موثوقية الطريق: ${readinessScore ?? unavailableLabel()} من 100`,
+        `أعلى أثر مشروع: ${highestProjectImpact?.impact.final_score ?? unavailableLabel()} من 100`,
+        `فرصة التنسيق: ${topOpportunity?.final_score ?? unavailableLabel()} من 100`,
+        'التقييم يدعم القرار ولا يستبدله. الاعتماد النهائي للجهة المختصة.',
+      ].join('\n')
+    : ''
   const municipalActions = [
     readinessScore != null && readinessScore <= 59
       ? {
@@ -270,6 +283,11 @@ export function BeforeYouDigPanel({
                 <h3 className="mt-2 text-xl font-bold leading-snug text-[var(--urban-text)] sm:text-2xl">{decisionStatus}</h3>
                 <p className="mt-2 text-sm font-semibold text-[var(--urban-text)]">{recommendedStep}</p>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--urban-text-muted)]">استنادًا إلى موثوقية الطريق وأثر المشاريع وفرص التنسيق المتاحة.</p>
+                <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+                  <button type="button" className="urban-cta" onClick={() => void navigator.clipboard.writeText(recommendationText).then(() => setRecommendationCopied(true))}>{recommendationCopied ? 'تم نسخ التوصية' : 'نسخ التوصية'}</button>
+                  <button type="button" className="rounded-xl border border-cyan-400/35 px-4 py-2 text-sm font-bold text-[var(--urban-text)] hover:border-cyan-300/70 focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]" onClick={() => window.print()}>طباعة أو حفظ PDF</button>
+                </div>
+                <p aria-live="polite" className="sr-only">{recommendationCopied ? 'تم نسخ التوصية' : ''}</p>
               </section>
 
               <section
@@ -386,6 +404,9 @@ export function BeforeYouDigPanel({
                 </section>
               </div>
 
+              <details className="rounded-2xl border border-[rgba(64,130,230,0.3)] bg-[rgba(5,14,29,0.58)] p-4">
+                <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">عرض الأدلة التفصيلية ومنهجية التوصية</summary>
+                <div className="mt-4 space-y-4">
               {impactZone ? (
                 <section className="rounded-xl border border-amber-400/30 bg-amber-950/15 p-4">
                   <h3 className="text-sm font-bold text-[var(--urban-text)]">نطاق التأثر المحتمل</h3>
@@ -549,6 +570,8 @@ export function BeforeYouDigPanel({
                 <p>{INDEX_UII_TECHNICAL_AR}</p>
                 <p>{INDEX_UOI_TECHNICAL_AR}</p>
               </TechnicalDetails>
+                </div>
+              </details>
             </>
           )}
 

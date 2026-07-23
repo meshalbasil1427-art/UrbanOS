@@ -71,6 +71,10 @@ export function MapIcon(props: IconProps) {
   )
 }
 
+export function ReadinessIcon(props: IconProps) {
+  return <svg {...base} {...props}><path d="M4 10.5 8 14l8-9" /><path d="M3 3h14v14H3z" /></svg>
+}
+
 export function RecenterIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>
@@ -101,5 +105,6 @@ export const NAV_ICONS = {
   roadFile: RoadFileIcon,
   conflicts: ConflictsIcon,
   trafficImpact: TrafficImpactIcon,
+  readiness: ReadinessIcon,
   map: MapIcon,
 } as const

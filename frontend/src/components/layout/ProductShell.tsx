@@ -46,6 +46,7 @@ export function ProductShell({
 
   return (
     <div className="rased-app-shell">
+      <a className="rased-skip-link" href="#rased-main-content">انتقل إلى المحتوى الرئيسي</a>
       <AppRail step={step} onNavigate={onNavigate} />
 
       <div
@@ -111,7 +112,7 @@ export function ProductShell({
             ) : null}
           </div>
         </header>
-        <main className="min-h-0 flex-1">{children}</main>
+        <main id="rased-main-content" tabIndex={-1} className="min-h-0 flex-1">{children}</main>
       </div>
 
       <MobileTabBar step={step} onNavigate={onNavigate} />

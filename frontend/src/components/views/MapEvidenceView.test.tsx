@@ -173,6 +173,8 @@ function MapEvidenceHarness({
       onFiltersChange={setFilters}
       onQueryChange={setQuery}
       onDistrictFilterChange={setDistrictFilter}
+      judgeMode={false}
+      onJudgeModeToggle={vi.fn()}
       onEvidenceTabChange={setEvidenceTab}
       onSearchReset={() => {
         setQuery('')

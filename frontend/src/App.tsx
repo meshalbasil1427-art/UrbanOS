@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 
 import { ProductShell } from './components/layout/ProductShell'
 import { WelcomeLayer } from './components/layout/WelcomeLayer'
@@ -37,6 +37,11 @@ import type {
 } from './types/api'
 
 const WELCOME_DISMISSED_KEY = 'rased.welcome.dismissed'
+const DeliveryReadinessView = lazy(() =>
+  import('./components/views/DeliveryReadinessView').then((module) => ({
+    default: module.DeliveryReadinessView,
+  })),
+)
 
 function ProductApp() {
   const { urlState, navigate } = useCockpitNavigation()
@@ -75,9 +80,22 @@ function ProductApp() {
   const roadDecision = useLazyRoadDecision(
     urlMapSelection?.type === 'road' ? urlMapSelection.road.road_id : null,
   )
-  const projectDecision = useLazyProjectDecision(
-    urlMapSelection?.type === 'project' ? urlMapSelection.project.project_id : null,
-  )
+  const projectDecisionId = useMemo(() => {
+    if (urlMapSelection?.type === 'project') return urlMapSelection.project.project_id
+    if (urlMapSelection?.type !== 'road') return null
+    let highestProjectId: string | null = null
+    let highestScore = Number.NEGATIVE_INFINITY
+    for (const project of geo?.projects ?? []) {
+      if (project.road_id !== urlMapSelection.road.road_id) continue
+      const score = mapData.uiiByProjectId.get(project.project_id)?.final_score
+      if (score != null && score > highestScore) {
+        highestScore = score
+        highestProjectId = project.project_id
+      }
+    }
+    return highestProjectId
+  }, [geo?.projects, mapData.uiiByProjectId, urlMapSelection])
+  const projectDecision = useLazyProjectDecision(projectDecisionId)
   const coordinationProjectIds =
     urlState.selection.kind === 'pair' ? urlState.selection.projectIds : null
   const focusedUoi = useLazyUoiPair(coordinationProjectIds)
@@ -181,6 +199,7 @@ function ProductApp() {
       navigate({
         ...urlState,
         selection,
+        filters: { ...urlState.filters, query: undefined },
       })
     },
     [navigate, urlState],
@@ -253,6 +272,22 @@ function ProductApp() {
         projectIds: [projectIdA, projectIdB].sort() as [string, string],
       }),
     [navigateSelection],
+  )
+
+  const handleOpenOverviewProject = useCallback(
+    (projectId: string) => {
+      setStep('map')
+      handleSelectProject(projectId)
+    },
+    [handleSelectProject],
+  )
+
+  const handleOpenOverviewCoordination = useCallback(
+    (projectIdA: string, projectIdB: string) => {
+      setStep('map')
+      handleSelectCoordination(projectIdA, projectIdB)
+    },
+    [handleSelectCoordination],
   )
 
   const handleClearSelection = useCallback(() => {
@@ -341,6 +376,14 @@ function ProductApp() {
       selection: { kind: 'neutral' },
       filters: {},
       evidenceTab: 'summary',
+      presentationMode: undefined,
+    })
+  }, [navigate, urlState])
+
+  const handleJudgeModeToggle = useCallback(() => {
+    navigate({
+      ...urlState,
+      presentationMode: urlState.presentationMode === 'judge' ? undefined : 'judge',
     })
   }, [navigate, urlState])
 
@@ -397,8 +440,11 @@ function ProductApp() {
             roads={geo.roads}
             projects={geo.projects}
             uriByRoadId={mapData.uriByRoadId}
+            uiiByProjectId={mapData.uiiByProjectId}
             onNavigate={setStep}
             onOpenPriorityRoad={handleOpenOverviewRoad}
+            onOpenProject={handleOpenOverviewProject}
+            onOpenCoordination={handleOpenOverviewCoordination}
           />
         ) : step === 'roadFile' ? (
           <RoadFileView
@@ -437,6 +483,10 @@ function ProductApp() {
             onSelectProject={handleSelectProject}
             onNavigate={setStep}
           />
+        ) : step === 'readiness' ? (
+          <Suspense fallback={<LoadingState />}>
+            <DeliveryReadinessView apiConnected={apiConnected} counts={geo.counts} />
+          </Suspense>
         ) : (
           <MapEvidenceView
             roads={geo.roads}
@@ -476,6 +526,8 @@ function ProductApp() {
             onSearchReset={handleSearchReset}
             onResetView={handleResetView}
             onNavigate={setStep}
+            judgeMode={urlState.presentationMode === 'judge'}
+            onJudgeModeToggle={handleJudgeModeToggle}
           />
         )}
       </ProductShell>

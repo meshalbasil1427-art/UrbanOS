@@ -47,6 +47,7 @@ export interface CockpitUrlState {
   layers: CockpitLayer[] | null
   filters: CockpitUrlFilters
   evidenceTab: CockpitEvidenceTab
+  presentationMode?: 'judge'
 }
 
 export interface CockpitUrlParseResult {
@@ -91,6 +92,7 @@ const KNOWN_PARAMETERS = new Set([
   'district',
   'q',
   'tab',
+  'mode',
 ])
 
 function normalizeEntityId(
@@ -246,6 +248,7 @@ export function parseCockpitUrl(input: string | URL): CockpitUrlParseResult {
         query: readText(url.searchParams, 'q', issues),
       },
       evidenceTab,
+      presentationMode: url.searchParams.get('mode') === 'judge' ? 'judge' : undefined,
     },
     issues,
   }
@@ -289,6 +292,8 @@ export function serializeCockpitUrl(state: CockpitUrlState): string {
   if (state.evidenceTab !== 'summary') {
     params.set('tab', state.evidenceTab)
   }
+
+  if (state.presentationMode === 'judge') params.set('mode', 'judge')
 
   const query = params
     .toString()

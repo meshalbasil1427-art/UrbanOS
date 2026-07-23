@@ -3,6 +3,7 @@ export type ProductStep =
   | 'roadFile'
   | 'conflicts'
   | 'trafficImpact'
+  | 'readiness'
   | 'map'
 
 export const PRODUCT_STEPS: { id: ProductStep; label: string }[] = [
@@ -10,11 +11,12 @@ export const PRODUCT_STEPS: { id: ProductStep; label: string }[] = [
   { id: 'roadFile', label: 'جواز الشارع' },
   { id: 'conflicts', label: 'التنسيق والتعارض' },
   { id: 'trafficImpact', label: 'أثر المشروع' },
+  { id: 'readiness', label: 'الجاهزية' },
   { id: 'map', label: 'الخريطة' },
 ]
 
 export const PLACEHOLDER_COPY: Record<
-  Exclude<ProductStep, 'overview'>,
+  Exclude<ProductStep, 'overview' | 'readiness'>,
   { title: string; body: string }
 > = {
   roadFile: {

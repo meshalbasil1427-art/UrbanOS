@@ -11,6 +11,7 @@ import type { ProductStep } from '../../lib/productSteps'
 import type {
   ProjectGeoResponse,
   RoadGeoResponse,
+  UIIResult,
   URIResult,
 } from '../../types/api'
 
@@ -65,8 +66,11 @@ interface StageOverviewViewProps {
   roads: RoadGeoResponse[]
   projects: ProjectGeoResponse[]
   uriByRoadId: Map<string, URIResult>
+  uiiByProjectId: Map<string, UIIResult>
   onNavigate: (step: ProductStep) => void
   onOpenPriorityRoad: (roadId: string) => void
+  onOpenProject: (projectId: string) => void
+  onOpenCoordination: (projectIdA: string, projectIdB: string) => void
 }
 
 export function StageOverviewView({
@@ -75,8 +79,11 @@ export function StageOverviewView({
   roads,
   projects,
   uriByRoadId,
+  uiiByProjectId,
   onNavigate,
   onOpenPriorityRoad,
+  onOpenProject,
+  onOpenCoordination,
 }: StageOverviewViewProps) {
   const priorityRoad = resolvePriorityRoad(roads, uriByRoadId)
   const priorityUri = priorityRoad
@@ -88,6 +95,10 @@ export function StageOverviewView({
       if (project.road_id === priorityRoad.road_id) priorityProjectCount += 1
     }
   }
+  const p031 = projects.find((project) => project.project_id === 'P031')
+  const r013 = roads.find((road) => road.road_id === 'R013')
+  const p031Impact = p031 ? uiiByProjectId.get(p031.project_id) : undefined
+  const r013Reliability = r013 ? uriByRoadId.get(r013.road_id) : undefined
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
@@ -190,9 +201,12 @@ export function StageOverviewView({
         </div>
       </section>
 
-      <section className="mt-5">
+      <section className="mt-5" aria-labelledby="verified-cases-title">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-bold text-slate-200">مسارات المراجعة المساندة</h2>
+          <div>
+            <p className="text-xs font-semibold text-sky-300">حالات موثقة داخل النموذج</p>
+            <h2 id="verified-cases-title" className="mt-1 text-lg font-bold text-slate-100">اختر رحلة القرار التالية</h2>
+          </div>
           <button
             type="button"
             onClick={() => onNavigate('map')}
@@ -201,24 +215,33 @@ export function StageOverviewView({
             فتح الخريطة الكاملة ←
           </button>
         </div>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          {SECONDARY_CAPABILITIES.map((capability) => (
-            <button
-              key={capability.step}
-              type="button"
-              onClick={() => onNavigate(capability.step)}
-              className="rounded-xl border border-slate-800 bg-slate-900/55 p-4 text-right transition hover:border-sky-700/60 hover:bg-slate-900"
-            >
-              <h3 className="text-sm font-bold text-slate-100">
-                {capability.title}
-              </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                {capability.description}
-              </p>
-            </button>
-          ))}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <button type="button" onClick={() => onOpenPriorityRoad('R003')} className="rounded-xl border border-amber-500/35 bg-amber-950/15 p-4 text-right transition hover:border-amber-300/70 focus-visible:outline-2 focus-visible:outline-amber-300">
+            <p className="text-[11px] font-bold text-amber-200">مراجعة طريق · R003</p>
+            <h3 className="mt-2 text-sm font-bold text-slate-100">حالة R003: طريق أبي بكر الصديق</h3>
+            <p className="mt-2 text-xs text-slate-400">موثوقية {uriByRoadId.get('R003')?.final_score ?? unavailableLabel()} من 100 · افتح الأدلة وخطة الحركة.</p>
+          </button>
+          <button type="button" onClick={() => onOpenCoordination('P007', 'P008')} className="rounded-xl border border-cyan-500/35 bg-cyan-950/15 p-4 text-right transition hover:border-cyan-300/70 focus-visible:outline-2 focus-visible:outline-cyan-300">
+            <p className="text-[11px] font-bold text-cyan-200">فرصة تنسيق · P007 + P008</p>
+            <h3 className="mt-2 text-sm font-bold text-slate-100">تحسين تقاطعات + إصلاح خط رئيسي</h3>
+            <p className="mt-2 text-xs text-slate-400">المحور نفسه وفترة متقاربة · راجع النافذة المشتركة.</p>
+          </button>
+          <button type="button" onClick={() => onOpenProject('P031')} disabled={!p031} className="rounded-xl border border-violet-500/35 bg-violet-950/15 p-4 text-right transition hover:border-violet-300/70 focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-45">
+            <p className="text-[11px] font-bold text-violet-200">أثر مشروع · P031</p>
+            <h3 className="mt-2 text-sm font-bold text-slate-100">توسعة الطريق في حي العارض</h3>
+            <p className="mt-2 text-xs text-slate-400">أثر {p031Impact?.final_score ?? unavailableLabel()} من 100 · افحص نطاق التأثر والمرافق.</p>
+          </button>
+          <button type="button" onClick={() => onOpenPriorityRoad('R013')} disabled={!r013} className="rounded-xl border border-rose-500/35 bg-rose-950/15 p-4 text-right transition hover:border-rose-300/70 focus-visible:outline-2 focus-visible:outline-rose-300 disabled:opacity-45">
+            <p className="text-[11px] font-bold text-rose-200">ما قبل التنفيذ · R013</p>
+            <h3 className="mt-2 text-sm font-bold text-slate-100">المحور الرئيسي بحي العارض</h3>
+            <p className="mt-2 text-xs text-slate-400">موثوقية {r013Reliability?.final_score ?? unavailableLabel()} من 100 · المسار التقريبي مخفي حتى توفر هندسة موثوقة.</p>
+          </button>
         </div>
       </section>
+
+      <nav className="mt-4 flex flex-wrap gap-2" aria-label="مسارات المراجعة المساندة">
+        {SECONDARY_CAPABILITIES.map((capability) => <button key={capability.step} type="button" onClick={() => onNavigate(capability.step)} className="rounded-lg border border-slate-800 bg-slate-900/45 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-sky-700/60">{capability.title}</button>)}
+      </nav>
 
       <div className="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
         <div className="rounded-xl border border-sky-900/40 bg-sky-950/20 px-4 py-3">
