@@ -5,12 +5,22 @@ import type { DataProfile } from './dataProfile'
  * step names the exact demo-truth entities it depends on so the preflight
  * check below can refuse to start the tour rather than let a step render a
  * dead, unclickable, or silently-broken card.
+ *
+ * P1-RX (HD-07): the anchors below were recalculated after the geography,
+ * temporal, and road-age corrections and approved at the mandatory
+ * recalculation checkpoint (P1_RX_RECALCULATED_CASES.md) — R001 (real,
+ * geometry-confirmed road), P002 (highest-impact project on R001), and the
+ * P001+P002 coordination pair (both genuinely overlapping on R001) replace
+ * the former R003 / P007+P008 / P031 / R013 anchors, none of which remained
+ * safe after correction (R003 could not be verified as a real road; P007's
+ * status was corrected to completed; P031's UII and the P031+P039 pair both
+ * moved after R013's age correction).
  */
 export type JudgeStepId =
   | 'overview'
-  | 'r003'
+  | 'road'
   | 'coordination'
-  | 'p031'
+  | 'projectImpact'
   | 'preExecution'
   | 'closing'
 
@@ -29,28 +39,28 @@ export const JUDGE_JOURNEY_STEPS: readonly JudgeStep[] = [
     descriptionAr: 'أولوية المراجعة البلدية والحالات الموثقة داخل النموذج.',
   },
   {
-    id: 'r003',
+    id: 'road',
     order: 2,
-    titleAr: 'R003 — موثوقية الطريق',
-    descriptionAr: 'أدلة موثوقية طريق أبي بكر الصديق وخطة إدارة الحركة.',
+    titleAr: 'R001 — موثوقية الطريق',
+    descriptionAr: 'أدلة موثوقية طريق الملك سلمان وخطة إدارة الحركة.',
   },
   {
     id: 'coordination',
     order: 3,
-    titleAr: 'P007 + P008 — فرصة التنسيق',
-    descriptionAr: 'مراجعة النافذة الزمنية المشتركة بين المشروعين.',
+    titleAr: 'P001 + P002 — فرصة التنسيق',
+    descriptionAr: 'مراجعة النافذة الزمنية المشتركة بين المشروعين على الطريق نفسه.',
   },
   {
-    id: 'p031',
+    id: 'projectImpact',
     order: 4,
-    titleAr: 'P031 — نطاق التأثر',
-    descriptionAr: 'أثر مشروع توسعة الطريق في حي العارض والمرافق المتأثرة.',
+    titleAr: 'P002 — أثر المشروع',
+    descriptionAr: 'أثر مشروع استبدال خطوط المياه في النطاق البلدي والمرافق المتأثرة.',
   },
   {
     id: 'preExecution',
     order: 5,
     titleAr: 'تقييم ما قبل التنفيذ',
-    descriptionAr: 'تقييم R013 قبل بدء أي أعمال جديدة على المحور.',
+    descriptionAr: 'تقييم طريق الملك سلمان قبل بدء أي أعمال جديدة على المحور.',
   },
   {
     id: 'closing',
@@ -69,12 +79,10 @@ export interface JudgePreflightInput {
   apiConnected: boolean
   runtimeProfile: DataProfile | null
   profileMismatch: boolean
-  hasR003: boolean
-  hasP007: boolean
-  hasP008: boolean
+  hasR001: boolean
+  hasP001: boolean
+  hasP002: boolean
   coordinationPairAvailable: boolean
-  hasP031: boolean
-  hasR013: boolean
 }
 
 export interface JudgePreflightResult {
@@ -99,20 +107,14 @@ export function evaluateJudgePreflight(input: JudgePreflightInput): JudgePreflig
   if (input.profileMismatch) {
     reasons.push('نطاق البيانات المتوقع في الواجهة لا يطابق نطاق البيانات الفعلي في الخادم.')
   }
-  if (!input.hasR003) {
-    reasons.push('حالة R003 (موثوقية الطريق) غير متاحة في النطاق الحالي.')
+  if (!input.hasR001) {
+    reasons.push('حالة R001 (موثوقية الطريق) غير متاحة في النطاق الحالي.')
   }
-  if (!input.hasP007 || !input.hasP008) {
-    reasons.push('حالتا P007 و P008 غير متاحتين معًا في النطاق الحالي.')
+  if (!input.hasP001 || !input.hasP002) {
+    reasons.push('حالتا P001 و P002 غير متاحتين معًا في النطاق الحالي.')
   }
   if (!input.coordinationPairAvailable) {
-    reasons.push('فرصة التنسيق بين P007 و P008 غير متاحة حاليًا.')
-  }
-  if (!input.hasP031) {
-    reasons.push('حالة P031 (نطاق التأثر) غير متاحة — الجولة الموسعة تتطلب نطاق extended_demo.')
-  }
-  if (!input.hasR013) {
-    reasons.push('حالة R013 (ما قبل التنفيذ) غير متاحة — الجولة الموسعة تتطلب نطاق extended_demo.')
+    reasons.push('فرصة التنسيق بين P001 و P002 غير متاحة حاليًا.')
   }
 
   return { ok: reasons.length === 0, reasonsAr: reasons }

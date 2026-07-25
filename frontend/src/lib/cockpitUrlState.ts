@@ -24,7 +24,7 @@ export const COCKPIT_EVIDENCE_TABS = [
  * Named product views. `view` makes the current page durable and deep-linkable
  * (Welcome → Overview → Map) without a second router. It is only serialized
  * when it differs from the natural default for the current selection, so
- * existing canonical case links (?entity=road:R003) stay byte-for-byte stable.
+ * existing canonical case links (?entity=road:R001) stay byte-for-byte stable.
  */
 export const COCKPIT_VIEWS = [
   'overview',
@@ -341,7 +341,7 @@ export function serializeCockpitUrl(state: CockpitUrlState): string {
   if (state.presentationMode === 'judge') params.set('mode', 'judge')
 
   // Only serialize `view` when it differs from the natural default, so
-  // canonical case links (?entity=road:R003) never grow a redundant param.
+  // canonical case links (?entity=road:R001) never grow a redundant param.
   if (state.view && state.view !== naturalView(state.selection)) {
     params.set('view', state.view)
   }

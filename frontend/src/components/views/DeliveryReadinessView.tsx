@@ -34,7 +34,7 @@ export function DeliveryReadinessView({ apiConnected, counts }: DeliveryReadines
       {tab === 'readiness' ? <section className="delivery-panel">
         <div className="delivery-panel__lead"><p>حكم الجاهزية</p><h2>جاهز لعرض تجريبي مضبوط — وليس تشغيلًا بلديًا إنتاجيًا بعد</h2><span>{formatDatasetCountsAr(counts)}</span></div>
         <div className="delivery-check-grid">
-          <article className="is-pass"><strong>جاهز</strong><h3>رحلات القرار الأساسية</h3><p>R003، تنسيق P007+P008، وأثر P031 قابلة للاستعادة من الرابط مع أدلة تفسيرية.</p></article>
+          <article className="is-pass"><strong>جاهز</strong><h3>رحلات القرار الأساسية</h3><p>R001، تنسيق P001+P002، وأثر P002 قابلة للاستعادة من الرابط مع أدلة تفسيرية.</p></article>
           <article className="is-pass"><strong>جاهز</strong><h3>مراجعة بشرية صريحة</h3><p>لا اعتماد آلي ولا إرسال فعلي؛ التوصيات قابلة للنسخ والطباعة للمراجعة.</p></article>
           <article className="is-condition"><strong>مشروط</strong><h3>الدقة المكانية</h3><p>الهندسة المتوافقة مع المصدر تظهر، والممرات التقريبية غير الموثوقة مخفية بوضوح.</p></article>
           <article className="is-blocked"><strong>غير جاهز إنتاجيًا</strong><h3>التكامل المؤسسي</h3><p>لا توجد صلاحيات مستخدمين أو GIS بلدي رسمي أو كتابة خلفية أو تكامل اعتماد.</p></article>

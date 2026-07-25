@@ -3,6 +3,7 @@ import {
   PROTOTYPE_DISCLAIMER_AR,
   districtLabelAr,
   formatDatasetCountsAr,
+  projectTypeLabelAr,
   roadNameLabelAr,
   unavailableLabel,
 } from '../../lib/displayLabels'
@@ -16,7 +17,7 @@ import type {
   URIResult,
 } from '../../types/api'
 
-const VERIFIED_DEMO_ROAD_ID = 'R003'
+const VERIFIED_DEMO_ROAD_ID = 'R001'
 
 const SECONDARY_CAPABILITIES: {
   title: string
@@ -98,13 +99,11 @@ export function StageOverviewView({
       if (project.road_id === priorityRoad.road_id) priorityProjectCount += 1
     }
   }
-  const r003 = roads.find((road) => road.road_id === 'R003')
-  const p007 = projects.find((project) => project.project_id === 'P007')
-  const p008 = projects.find((project) => project.project_id === 'P008')
-  const p031 = projects.find((project) => project.project_id === 'P031')
-  const r013 = roads.find((road) => road.road_id === 'R013')
-  const p031Impact = p031 ? uiiByProjectId.get(p031.project_id) : undefined
-  const r013Reliability = r013 ? uriByRoadId.get(r013.road_id) : undefined
+  const r001 = roads.find((road) => road.road_id === 'R001')
+  const p001 = projects.find((project) => project.project_id === 'P001')
+  const p002 = projects.find((project) => project.project_id === 'P002')
+  const p002Impact = p002 ? uiiByProjectId.get(p002.project_id) : undefined
+  const r001Reliability = r001 ? uriByRoadId.get(r001.road_id) : undefined
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
@@ -234,32 +233,32 @@ export function StageOverviewView({
           </button>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {r003 ? (
-            <button type="button" onClick={() => onOpenPriorityRoad('R003')} className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4 text-right transition hover:border-[var(--border-warning)] focus-visible:outline-2 focus-visible:outline-[var(--border-warning)]">
-              <p className="text-[11px] font-bold text-[#a76812]">مراجعة طريق · R003</p>
-              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">حالة R003: طريق أبي بكر الصديق</h3>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">موثوقية {uriByRoadId.get('R003')?.final_score ?? unavailableLabel()} من 100 · افتح الأدلة وخطة الحركة.</p>
+          {r001 ? (
+            <button type="button" onClick={() => onOpenPriorityRoad('R001')} className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4 text-right transition hover:border-[var(--border-warning)] focus-visible:outline-2 focus-visible:outline-[var(--border-warning)]">
+              <p className="text-[11px] font-bold text-[#a76812]">مراجعة طريق · R001</p>
+              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">حالة R001: {roadNameLabelAr(r001.road_name)}</h3>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">موثوقية {uriByRoadId.get('R001')?.final_score ?? unavailableLabel()} من 100 · افتح الأدلة وخطة الحركة.</p>
             </button>
           ) : null}
-          {p007 && p008 ? (
-            <button type="button" onClick={() => onOpenCoordination('P007', 'P008')} className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 text-right transition hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]">
-              <p className="text-[11px] font-bold text-[var(--brand-dark)]">فرصة تنسيق · P007 + P008</p>
-              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">تحسين تقاطعات + إصلاح خط رئيسي</h3>
+          {p001 && p002 ? (
+            <button type="button" onClick={() => onOpenCoordination('P001', 'P002')} className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4 text-right transition hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]">
+              <p className="text-[11px] font-bold text-[var(--brand-dark)]">فرصة تنسيق · P001 + P002</p>
+              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{projectTypeLabelAr(p001.project_type)} + {projectTypeLabelAr(p002.project_type)}</h3>
               <p className="mt-2 text-xs text-[var(--text-secondary)]">المحور نفسه وفترة متقاربة · راجع النافذة المشتركة.</p>
             </button>
           ) : null}
-          {p031 ? (
-            <button type="button" onClick={() => onOpenProject('P031')} className="rounded-xl border border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] bg-[color-mix(in srgb, var(--status-relation) 12%, var(--surface-primary))] p-4 text-right transition hover:border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] focus-visible:outline-2 focus-visible:outline-[color-mix(in srgb, var(--status-relation) 40%, transparent)]">
-              <p className="text-[11px] font-bold text-[var(--status-relation)]">أثر مشروع · P031</p>
-              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">توسعة الطريق في حي العارض</h3>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">أثر {p031Impact?.final_score ?? unavailableLabel()} من 100 · افحص نطاق التأثر والمرافق.</p>
+          {p002 ? (
+            <button type="button" onClick={() => onOpenProject('P002')} className="rounded-xl border border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] bg-[color-mix(in srgb, var(--status-relation) 12%, var(--surface-primary))] p-4 text-right transition hover:border-[color-mix(in srgb, var(--status-relation) 40%, transparent)] focus-visible:outline-2 focus-visible:outline-[color-mix(in srgb, var(--status-relation) 40%, transparent)]">
+              <p className="text-[11px] font-bold text-[var(--status-relation)]">أثر مشروع · P002</p>
+              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{projectTypeLabelAr(p002.project_type)}</h3>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">أثر {p002Impact?.final_score ?? unavailableLabel()} من 100 · افحص نطاق التأثر والمرافق.</p>
             </button>
           ) : null}
-          {r013 ? (
-            <button type="button" onClick={() => onOpenPriorityRoad('R013')} className="rounded-xl border border-[var(--border-danger)] bg-[var(--surface-danger)] p-4 text-right transition hover:border-[var(--border-danger)] focus-visible:outline-2 focus-visible:outline-[var(--border-danger)]">
-              <p className="text-[11px] font-bold text-[var(--status-danger)]">ما قبل التنفيذ · R013</p>
-              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">المحور الرئيسي بحي العارض</h3>
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">موثوقية {r013Reliability?.final_score ?? unavailableLabel()} من 100 · المسار التقريبي مخفي حتى توفر هندسة موثوقة.</p>
+          {r001 ? (
+            <button type="button" onClick={() => onOpenPriorityRoad('R001')} className="rounded-xl border border-[var(--border-danger)] bg-[var(--surface-danger)] p-4 text-right transition hover:border-[var(--border-danger)] focus-visible:outline-2 focus-visible:outline-[var(--border-danger)]">
+              <p className="text-[11px] font-bold text-[var(--status-danger)]">ما قبل التنفيذ · R001</p>
+              <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{roadNameLabelAr(r001.road_name)}</h3>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">موثوقية {r001Reliability?.final_score ?? unavailableLabel()} من 100 · تقييم الطريق قبل بدء أي أعمال جديدة.</p>
             </button>
           ) : null}
         </div>

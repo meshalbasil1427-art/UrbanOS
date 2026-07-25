@@ -95,7 +95,7 @@ function ProductApp() {
   const runtimeDataProfile = mapData.modelContext?.data_profile ?? null
   const profileMismatchMessage = profileMismatchMessageAr(runtimeDataProfile)
 
-  const judgeCoordinationProjectIds = useMemo(() => ['P007', 'P008'] as const, [])
+  const judgeCoordinationProjectIds = useMemo(() => ['P001', 'P002'] as const, [])
   const judgeCoordinationPair = useLazyUoiPair(judgeCoordinationProjectIds)
   const judgePreflight = useMemo(
     () =>
@@ -103,12 +103,10 @@ function ProductApp() {
         apiConnected,
         runtimeProfile: runtimeDataProfile,
         profileMismatch: profileMismatchMessage != null,
-        hasR003: (geo?.roads ?? []).some((road) => road.road_id === 'R003'),
-        hasP007: (geo?.projects ?? []).some((project) => project.project_id === 'P007'),
-        hasP008: (geo?.projects ?? []).some((project) => project.project_id === 'P008'),
+        hasR001: (geo?.roads ?? []).some((road) => road.road_id === 'R001'),
+        hasP001: (geo?.projects ?? []).some((project) => project.project_id === 'P001'),
+        hasP002: (geo?.projects ?? []).some((project) => project.project_id === 'P002'),
         coordinationPairAvailable: judgeCoordinationPair.available,
-        hasP031: (geo?.projects ?? []).some((project) => project.project_id === 'P031'),
-        hasR013: (geo?.roads ?? []).some((road) => road.road_id === 'R013'),
       }),
     [
       apiConnected,
@@ -511,20 +509,20 @@ function ProductApp() {
         case 'overview':
           navigate({ ...base, selection: { kind: 'neutral' }, view: 'overview' })
           break
-        case 'r003':
-          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R003' } } })
+        case 'road':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R001' } } })
           break
         case 'coordination':
-          navigate({ ...base, selection: { kind: 'pair', projectIds: ['P007', 'P008'] as const } })
+          navigate({ ...base, selection: { kind: 'pair', projectIds: ['P001', 'P002'] as const } })
           break
-        case 'p031':
-          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P031' } } })
+        case 'projectImpact':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P002' } } })
           break
         case 'preExecution':
-          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R013' } } })
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R001' } } })
           break
         case 'closing':
-          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P031' } } })
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P002' } } })
           break
       }
     },

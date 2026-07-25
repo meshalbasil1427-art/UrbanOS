@@ -75,10 +75,10 @@ describe('cockpit URL contract', () => {
   })
 
   it('round-trips the URL-backed judge presentation mode', () => {
-    const parsed = parseCockpitUrl('/cockpit?entity=road:R003&mode=judge')
+    const parsed = parseCockpitUrl('/cockpit?entity=road:R001&mode=judge')
     expect(parsed.state.presentationMode).toBe('judge')
     expect(serializeCockpitUrl(parsed.state)).toBe(
-      '/cockpit?entity=road:R003&mode=judge',
+      '/cockpit?entity=road:R001&mode=judge',
     )
   })
 

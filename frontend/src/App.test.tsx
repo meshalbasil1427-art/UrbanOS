@@ -312,50 +312,53 @@ describe('canonical cockpit routing', () => {
 })
 
 describe('judge journey preflight and demo truth', () => {
-  const extendedGeoOverview = {
+  const judgeGeoOverview = {
     roads: [
-      { ...roadGeo, road_id: 'R003', road_name: 'طريق أبي بكر الصديق', district: 'الصحافة' },
-      { ...roadGeo, road_id: 'R013', road_name: 'المحور الرئيسي بحي العارض', district: 'العارض' },
+      { ...roadGeo, road_id: 'R001', road_name: 'King Salman Road', district: 'Al Narjis' },
     ],
     projects: [
-      { ...projectGeo, project_id: 'P007', road_id: 'R003' },
-      { ...projectGeo, project_id: 'P008', road_id: 'R003' },
-      { ...projectGeo, project_id: 'P031', road_id: 'R013' },
+      { ...projectGeo, project_id: 'P001', road_id: 'R001', project_type: 'road_resurfacing' },
+      { ...projectGeo, project_id: 'P002', road_id: 'R001', project_type: 'pipeline_replacement' },
     ],
     facilities: [],
     districts: [],
-    counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
+    counts: { roads: 1, projects: 2, facilities: 0, districts: 0 },
     calculated_at: '2025-06-15T00:00:00',
   }
-  const extendedUriAll = {
+  const judgeUriAll = {
     results: [
-      { road_id: 'R003', road_node_id: 'road:R003', final_score: 53, band: 'Poor', calculated_at: '2025-06-15T00:00:00' },
-      { road_id: 'R013', road_node_id: 'road:R013', final_score: 44, band: 'Poor', calculated_at: '2025-06-15T00:00:00' },
+      { road_id: 'R001', road_node_id: 'road:R001', final_score: 49, band: 'Poor', calculated_at: '2025-06-15T00:00:00' },
+    ],
+    count: 1,
+    calculated_at: '2025-06-15T00:00:00',
+  }
+  const judgeUiiAll = {
+    results: [
+      { project_id: 'P001', project_node_id: 'project:P001', affected_road_ids: ['R001'], final_score: 40, band: 'Moderate', calculated_at: '2025-06-15T00:00:00' },
+      { project_id: 'P002', project_node_id: 'project:P002', affected_road_ids: ['R001'], final_score: 68, band: 'High', calculated_at: '2025-06-15T00:00:00' },
     ],
     count: 2,
     calculated_at: '2025-06-15T00:00:00',
   }
-  const extendedUiiAll = {
-    results: [
-      { project_id: 'P007', project_node_id: 'project:P007', affected_road_ids: ['R003'], final_score: 44, band: 'Moderate', calculated_at: '2025-06-15T00:00:00' },
-      { project_id: 'P008', project_node_id: 'project:P008', affected_road_ids: ['R003'], final_score: 42, band: 'Moderate', calculated_at: '2025-06-15T00:00:00' },
-      { project_id: 'P031', project_node_id: 'project:P031', affected_road_ids: ['R013'], final_score: 70, band: 'Severe', calculated_at: '2025-06-15T00:00:00' },
-    ],
-    count: 3,
-    calculated_at: '2025-06-15T00:00:00',
-  }
-  const p007p008Pair = {
-    project_id_a: 'P007',
-    project_id_b: 'P008',
-    final_score: 75,
+  const p001p002Pair = {
+    project_id_a: 'P001',
+    project_id_b: 'P002',
+    final_score: 79,
     band: 'Strong',
     breakdown: uoiPair.breakdown,
     weighted_contributions: [],
     calculated_at: '2025-06-15T00:00:00',
     explanation_notes: [],
   }
+  const judgeModelContext = {
+    reference_date: '2025-06-15',
+    context_type: 'prototype_model',
+    is_live: false,
+    data_profile: 'baseline',
+    dataset_counts: { roads: 1, projects: 2, facilities: 0, districts: 0 },
+  }
 
-  it('refuses to start judge mode under baseline (extended-only cases missing) and explains why', async () => {
+  it('refuses to start judge mode when the coordination cases are missing and explains why', async () => {
     const user = userEvent.setup()
     renderAt('/cockpit?view=overview')
     await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' })
@@ -367,25 +370,19 @@ describe('judge journey preflight and demo truth', () => {
     expect(
       await screen.findByText('تعذر بدء وضع العرض أمام لجنة التحكيم:'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/P031/)).toBeInTheDocument()
-    expect(screen.getByText(/R013/)).toBeInTheDocument()
+    expect(screen.getByText(/P001/)).toBeInTheDocument()
+    expect(screen.getByText(/P002/)).toBeInTheDocument()
     expect(window.location.search).not.toContain('mode=judge')
   })
 
-  it('runs the full extended judge journey once every demo-truth case is available', async () => {
+  it('runs the full judge journey once every demo-truth case is available', async () => {
     const user = userEvent.setup()
     renderAt('/cockpit?view=overview', {
-      '/api/geo/overview': extendedGeoOverview,
-      '/api/uri/all': extendedUriAll,
-      '/api/uii/all': extendedUiiAll,
-      '/api/uoi/pair': p007p008Pair,
-      '/api/meta/model-context': {
-        reference_date: '2025-06-15',
-        context_type: 'prototype_model',
-        is_live: false,
-        data_profile: 'baseline',
-        dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
-      },
+      '/api/geo/overview': judgeGeoOverview,
+      '/api/uri/all': judgeUriAll,
+      '/api/uii/all': judgeUiiAll,
+      '/api/uoi/pair': p001p002Pair,
+      '/api/meta/model-context': judgeModelContext,
     })
     await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' })
     await user.click(await screen.findByRole('button', { name: 'فتح الخريطة الكاملة ←' }))
@@ -399,19 +396,19 @@ describe('judge journey preflight and demo truth', () => {
     const next = () => screen.getByRole('button', { name: 'التالي' })
 
     await user.click(next())
-    await waitFor(() => expect(window.location.search).toContain('entity=road:R003'))
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R001'))
     expect(screen.getByText('الخطوة 2 من 6')).toBeInTheDocument()
 
     await user.click(next())
-    await waitFor(() => expect(window.location.search).toContain('pair=P007,P008'))
+    await waitFor(() => expect(window.location.search).toContain('pair=P001,P002'))
     expect(screen.getByText('الخطوة 3 من 6')).toBeInTheDocument()
 
     await user.click(next())
-    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P002'))
     expect(screen.getByText('الخطوة 4 من 6')).toBeInTheDocument()
 
     await user.click(next())
-    await waitFor(() => expect(window.location.search).toContain('entity=road:R013'))
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R001'))
     expect(screen.getByText('الخطوة 5 من 6')).toBeInTheDocument()
     expect(
       await screen.findByRole('heading', { name: 'تقييم ما قبل التنفيذ' }),
@@ -421,7 +418,7 @@ describe('judge journey preflight and demo truth', () => {
     ).not.toBeInTheDocument()
 
     await user.click(next())
-    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P002'))
     expect(screen.getByText('الخطوة 6 من 6')).toBeInTheDocument()
     expect(next()).toBeDisabled()
     expect(
@@ -431,13 +428,13 @@ describe('judge journey preflight and demo truth', () => {
       name: 'معاينة إشعار السكان',
     })
     expect(residentDialog).toBeVisible()
-    expect(residentDialog).toHaveTextContent('توسعة الطريق')
-    expect(residentDialog).toHaveTextContent('المحور الرئيسي بحي العارض')
+    expect(residentDialog).toHaveTextContent('استبدال خطوط المياه')
+    expect(residentDialog).toHaveTextContent('طريق الملك سلمان')
 
     const previous = () => screen.getByRole('button', { name: 'السابق' })
 
     await user.click(previous())
-    await waitFor(() => expect(window.location.search).toContain('entity=road:R013'))
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R001'))
     expect(screen.getByText('الخطوة 5 من 6')).toBeInTheDocument()
     expect(
       screen.queryByRole('dialog', { name: 'معاينة إشعار السكان' }),
@@ -447,7 +444,7 @@ describe('judge journey preflight and demo truth', () => {
     ).toBeVisible()
 
     await user.click(previous())
-    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P002'))
     expect(screen.getByText('الخطوة 4 من 6')).toBeInTheDocument()
     expect(
       screen.queryByRole('dialog', { name: 'معاينة إشعار السكان' }),
@@ -468,17 +465,11 @@ describe('judge journey preflight and demo truth', () => {
     renderAt(
       '/cockpit?view=map&layers=roads,projects&status=planned&tab=methodology&mode=judge',
       {
-        '/api/geo/overview': extendedGeoOverview,
-        '/api/uri/all': extendedUriAll,
-        '/api/uii/all': extendedUiiAll,
-        '/api/uoi/pair': p007p008Pair,
-        '/api/meta/model-context': {
-          reference_date: '2025-06-15',
-          context_type: 'prototype_model',
-          is_live: false,
-          data_profile: 'baseline',
-          dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
-        },
+        '/api/geo/overview': judgeGeoOverview,
+        '/api/uri/all': judgeUriAll,
+        '/api/uii/all': judgeUiiAll,
+        '/api/uoi/pair': p001p002Pair,
+        '/api/meta/model-context': judgeModelContext,
       },
     )
 
@@ -489,7 +480,7 @@ describe('judge journey preflight and demo truth', () => {
     ).toBeVisible()
   })
 
-  it('refuses a direct ?mode=judge deep link under baseline just like the toggle button', async () => {
+  it('refuses a direct ?mode=judge deep link when the coordination pair is missing, just like the toggle button', async () => {
     renderAt('/cockpit?entity=road:R001&mode=judge')
 
     expect(
@@ -502,7 +493,7 @@ describe('judge journey preflight and demo truth', () => {
   it('opens a direct ?mode=judge deep link even when the coordination-pair request settles after the other initial requests', async () => {
     // Regression test for a real race: geo/model-context/etc. used to flip
     // `mapData.loading` to false as soon as geo overview alone resolved,
-    // before the separately-fetched P007/P008 coordination pair had settled.
+    // before the separately-fetched P001/P002 coordination pair had settled.
     // A slower coordination-pair response (staggered here on purpose) used to
     // make the preflight check run early, see it as unavailable, and strip
     // `mode=judge` from the URL for good — even though the pair would have
@@ -510,17 +501,11 @@ describe('judge journey preflight and demo truth', () => {
     // mocked fetch there resolves every path in lockstep.
     window.history.replaceState(null, '', '/cockpit?entity=road:R001&mode=judge')
     const baseMock = installApiMock({
-      '/api/geo/overview': extendedGeoOverview,
-      '/api/uri/all': extendedUriAll,
-      '/api/uii/all': extendedUiiAll,
-      '/api/uoi/pair': p007p008Pair,
-      '/api/meta/model-context': {
-        reference_date: '2025-06-15',
-        context_type: 'prototype_model',
-        is_live: false,
-        data_profile: 'baseline',
-        dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
-      },
+      '/api/geo/overview': judgeGeoOverview,
+      '/api/uri/all': judgeUriAll,
+      '/api/uii/all': judgeUiiAll,
+      '/api/uoi/pair': p001p002Pair,
+      '/api/meta/model-context': judgeModelContext,
     })
     vi.stubGlobal(
       'fetch',

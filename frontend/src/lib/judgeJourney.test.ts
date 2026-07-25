@@ -10,14 +10,12 @@ import {
 
 const fullyAvailable: JudgePreflightInput = {
   apiConnected: true,
-  runtimeProfile: 'extended_demo',
+  runtimeProfile: 'baseline',
   profileMismatch: false,
-  hasR003: true,
-  hasP007: true,
-  hasP008: true,
+  hasR001: true,
+  hasP001: true,
+  hasP002: true,
   coordinationPairAvailable: true,
-  hasP031: true,
-  hasR013: true,
 }
 
 describe('judge journey preflight', () => {
@@ -39,17 +37,16 @@ describe('judge journey preflight', () => {
     expect(result.reasonsAr.some((reason) => reason.includes('نطاق'))).toBe(true)
   })
 
-  it('blocks the extended tour under the baseline profile (P031/R013 unavailable)', () => {
-    const result = evaluateJudgePreflight({
-      ...fullyAvailable,
-      runtimeProfile: 'baseline',
-      hasP031: false,
-      hasR013: false,
-    })
+  it('blocks the tour when R001 is unavailable in the current scope', () => {
+    const result = evaluateJudgePreflight({ ...fullyAvailable, hasR001: false })
     expect(result.ok).toBe(false)
-    expect(result.reasonsAr).toHaveLength(2)
-    expect(result.reasonsAr[0]).toContain('P031')
-    expect(result.reasonsAr[1]).toContain('R013')
+    expect(result.reasonsAr.some((reason) => reason.includes('R001'))).toBe(true)
+  })
+
+  it('blocks the tour when P001 or P002 is unavailable in the current scope', () => {
+    const result = evaluateJudgePreflight({ ...fullyAvailable, hasP002: false })
+    expect(result.ok).toBe(false)
+    expect(result.reasonsAr.some((reason) => reason.includes('P001') && reason.includes('P002'))).toBe(true)
   })
 
   it('blocks the tour when the coordination pair cannot be confirmed even if both projects exist', () => {
@@ -60,13 +57,13 @@ describe('judge journey preflight', () => {
 })
 
 describe('judge journey step config', () => {
-  it('defines the six-step extended journey in order', () => {
+  it('defines the six-step journey in order', () => {
     expect(JUDGE_JOURNEY_STEP_COUNT).toBe(6)
     expect(JUDGE_JOURNEY_STEPS.map((step) => step.id)).toEqual([
       'overview',
-      'r003',
+      'road',
       'coordination',
-      'p031',
+      'projectImpact',
       'preExecution',
       'closing',
     ])
