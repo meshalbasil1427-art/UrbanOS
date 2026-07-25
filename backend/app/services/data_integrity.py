@@ -20,6 +20,7 @@ from app.models.project import Project
 from app.models.road import Road
 from app.models.road_adjacency import RoadAdjacency
 from app.models.traffic import TrafficRecord
+from app.services.municipal_truth_validators import is_unresolved_district
 from app.utils.csv_loader import load_csv_records
 
 logger = logging.getLogger(__name__)
@@ -75,7 +76,15 @@ class DataIntegrityService:
         facilities = load_csv_records("facilities.csv", Facility)
         project_by_id = {project.project_id: project for project in projects}
         facility_by_id = {facility.facility_id: facility for facility in facilities}
-        district_names = {road.district for road in roads if road.district}
+        # Roads with an unresolved district (HD-01/HD-02: geometry could not
+        # verify a real district) declare no district geometry rather than
+        # a fabricated placeholder, so they are excluded from the coverage
+        # requirement below.
+        district_names = {
+            road.district
+            for road in roads
+            if road.district and not is_unresolved_district(road.district)
+        }
 
         road_geometries = load_csv_records("road_geometry.csv", RoadGeometry)
         project_locations = load_csv_records("project_locations.csv", ProjectLocation)
@@ -103,13 +112,35 @@ class DataIntegrityService:
             expected_ids=set(facility_by_id),
             entity_label="facility",
         )
-        self._validate_unique_geo_keys(
-            dataset_name="district_geometries.csv",
-            records=district_geometries,
-            key_getter=lambda record: record.district_name,
-            expected_ids=district_names,
-            entity_label="district",
+        # Districts are reference/administrative entities: a district
+        # polygon may legitimately exist without any road currently
+        # claiming it (e.g. a road with an unresolved district, HD-01/HD-02).
+        # Unlike the road/project/facility sidecars, coverage only requires
+        # no *missing* geometry for a referenced district, not an exact
+        # 1:1 set match and not a duplicate check waived — duplicates are
+        # still checked.
+        district_geometry_names = [record.district_name for record in district_geometries]
+        duplicate_districts = sorted(
+            name for name in set(district_geometry_names) if district_geometry_names.count(name) > 1
         )
+        if duplicate_districts:
+            raise DataIntegrityError(
+                dataset_name="district_geometries.csv",
+                record_id="district_geometries.csv",
+                invalid_road_id="",
+                message=f"district_geometries.csv duplicate district ids: {duplicate_districts}.",
+            )
+        missing_districts = district_names - set(district_geometry_names)
+        if missing_districts:
+            raise DataIntegrityError(
+                dataset_name="district_geometries.csv",
+                record_id="district_geometries.csv",
+                invalid_road_id="",
+                message=(
+                    "district_geometries.csv coverage mismatch: missing district "
+                    f"ids: {sorted(missing_districts)}."
+                ),
+            )
 
         for record in road_geometries:
             if record.road_id not in valid_road_ids:
@@ -167,18 +198,6 @@ class DataIntegrityService:
                         f"facility_locations.csv record '{record.facility_id}' road_id "
                         f"'{record.road_id}' does not match facilities.csv road_id "
                         f"'{facility.road_id}'."
-                    ),
-                )
-
-        for record in district_geometries:
-            if record.district_name not in district_names:
-                raise DataIntegrityError(
-                    dataset_name="district_geometries.csv",
-                    record_id=record.district_name,
-                    invalid_road_id="",
-                    message=(
-                        f"district_geometries.csv record '{record.district_name}' is not a "
-                        "district value from roads.csv."
                     ),
                 )
 

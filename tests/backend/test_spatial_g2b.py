@@ -147,12 +147,17 @@ def test_road_way_ids_are_disjoint_for_critical_pairs():
 
 
 def test_approved_road_names_updated():
+    # P1-RX (HD-01): R005/R012 carried real Riyadh road names over geometry
+    # that never touched their claimed district (0% intersection, per the
+    # forensic audit's geometry validation) and were generalized to
+    # prototype analytical segments. R006/R007/R010 kept confirmed
+    # geometry/district matches and remain real-named.
     roads = {r.road_id: r.road_name for r in load_csv_records("roads.csv", Road)}
-    assert roads["R005"] == "Al Olaya Street — Northern Section"
+    assert roads["R005"] == "Prototype Analytical Corridor 05"
     assert roads["R006"] == "King Khalid Road"
     assert roads["R007"] == "King Fahd Road"
     assert roads["R010"] == "King Abdulaziz Road"
-    assert roads["R012"] == "Prince Turki bin Abdulaziz Al Awwal Road"
+    assert roads["R012"] == "Prototype Analytical Corridor 12"
 
 
 def test_districts_have_polygons():

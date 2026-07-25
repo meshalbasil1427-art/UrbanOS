@@ -43,13 +43,23 @@ def test_extended_demo_profile_resolves_without_changing_default():
     assert selected.DATA_DIR == EXTENDED
 
 
-def test_extended_demo_public_communication_case_uses_existing_rule():
+def test_extended_demo_fragile_road_case_uses_existing_rule():
+    # P1-RX (HD-05/HD-06/HD-07): after the geography, temporal, and road-age
+    # corrections, the highest UII score anywhere in extended_demo is 68 —
+    # below the review threshold (70) that both TrafficManagementReviewFlag
+    # and PublicCommunicationPriorityFlag require. Neither flag has a live
+    # triggering case in the corrected dataset any more; their logic remains
+    # covered directly by the synthetic-fixture unit tests in
+    # test_decision_support.py. FragileRoadImpactFlag (P002, tied to R002's
+    # corrected reliability score) is the elevated flag that does have a
+    # live case, so it is used here to keep this an end-to-end check of a
+    # real triggering case through the full API stack.
     code = """
 from fastapi.testclient import TestClient
 from app.main import app
 with TestClient(app) as client:
-    payload = client.get('/api/decision/project/P031').json()
-    assert any(flag['flag_type'] == 'PublicCommunicationPriorityFlag' and flag['triggered'] for flag in payload['flags'])
+    payload = client.get('/api/decision/project/P002').json()
+    assert any(flag['flag_type'] == 'FragileRoadImpactFlag' and flag['triggered'] for flag in payload['flags'])
 """
     environment = {**os.environ, "PYTHONPATH": "backend", "RASED_DATA_PROFILE": "extended_demo"}
     result = subprocess.run(

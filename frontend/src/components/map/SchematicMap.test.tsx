@@ -43,7 +43,7 @@ describe('SchematicMap decision modes', () => {
     const user = userEvent.setup()
     const { props } = renderMap()
     expect(screen.getByText('نظرة تشغيلية')).toBeInTheDocument()
-    expect(screen.getByText('طريق الملك سلمان — القسم الشمالي')).toBeInTheDocument()
+    expect(screen.getByText('طريق الملك سلمان')).toBeInTheDocument()
     const road = screen.getByRole('button', { name: /فتح طريق الملك سلمان/ })
     road.focus()
     await user.keyboard('{Enter}')

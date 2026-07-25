@@ -22,7 +22,7 @@ const modelDate = '2025-06-15T00:00:00'
 
 export const roadGeo: RoadGeoResponse = {
   road_id: 'R001',
-  road_name: 'King Salman Road (North Section)',
+  road_name: 'King Salman Road',
   district: 'Al Narjis',
   road_type: 'arterial',
   geometry: {
@@ -171,7 +171,7 @@ export const facilities: FacilityResponse[] = [
 export const roads: RoadResponse[] = [
   {
     road_id: 'R001',
-    road_name: 'King Salman Road (North Section)',
+    road_name: 'King Salman Road',
     district: 'Al Narjis',
     length_km: 6.7,
     lanes: 4,

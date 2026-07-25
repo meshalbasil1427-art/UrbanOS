@@ -8,8 +8,8 @@ import { StageOverviewView } from './StageOverviewView'
 const priorityRoad = {
   ...roadGeo,
   road_id: 'R003',
-  road_name: 'Abu Bakr Al Siddiq Road',
-  district: 'Al Sahafa',
+  road_name: 'King Khalid Road',
+  district: 'Hittin',
 }
 const priorityProjects = ['P007', 'P008', 'P009'].map((projectId) => ({
   ...projectGeo,
@@ -50,8 +50,8 @@ describe('StageOverviewView operational hierarchy', () => {
     )
 
     expect(screen.getByText('ما يتطلب الانتباه الآن')).toBeInTheDocument()
-    expect(screen.getByText('طريق أبي بكر الصديق')).toBeInTheDocument()
-    expect(screen.getByText('حي الصحافة · R003')).toBeInTheDocument()
+    expect(screen.getByText('طريق الملك خالد')).toBeInTheDocument()
+    expect(screen.getByText('حي حطين · R003')).toBeInTheDocument()
     expect(screen.getByText('55')).toBeInTheDocument()
     expect(screen.getByText('3')).toBeInTheDocument()
 

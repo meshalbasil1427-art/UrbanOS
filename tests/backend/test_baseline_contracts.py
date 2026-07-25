@@ -7,6 +7,12 @@ import pytest
 
 @pytest.mark.asyncio
 async def test_index_and_decision_baseline_contracts(client):
+    # P1-RX (HD-05/HD-06): 13 baseline project statuses were corrected to
+    # match the model reference date, and all road surface ages were
+    # corrected to match years-since-last-maintenance. Both feed URI/UII/UOI
+    # directly, so the band distributions and flag counts below are the
+    # legitimate, recalculated values — not preserved from the pre-correction
+    # baseline.
     uri_response = await client.get("/api/uri/all")
     uii_response = await client.get("/api/uii/all")
     uoi_response = await client.get("/api/uoi/all")
@@ -21,8 +27,8 @@ async def test_index_and_decision_baseline_contracts(client):
     assert set(uri) == {"results", "count", "calculated_at"}
     assert uri["count"] == 12
     assert Counter(item["band"] for item in uri["results"]) == {
-        "Poor": 6,
-        "Fair": 6,
+        "Poor": 3,
+        "Fair": 9,
     }
     assert set(uri["results"][0]) == {
         "road_id",
@@ -40,8 +46,7 @@ async def test_index_and_decision_baseline_contracts(client):
     assert uii["count"] == 30
     assert Counter(item["band"] for item in uii["results"]) == {
         "Moderate": 17,
-        "High": 10,
-        "Severe": 3,
+        "High": 13,
     }
     assert set(uii["results"][0]) == {
         "project_id",
@@ -66,10 +71,10 @@ async def test_index_and_decision_baseline_contracts(client):
     assert uoi["pairs_gated_out"] == 68
     assert len(uoi["results"]) == 367
     assert Counter(item["band"] for item in uoi["results"]) == {
-        "Low": 24,
-        "Moderate": 282,
-        "High": 48,
-        "Strong": 13,
+        "Low": 29,
+        "Moderate": 288,
+        "High": 38,
+        "Strong": 12,
     }
     assert all(item["project_id_a"] != item["project_id_b"] for item in uoi["results"])
     assert set(uoi["results"][0]) == {
@@ -93,14 +98,14 @@ async def test_index_and_decision_baseline_contracts(client):
     }
     assert len(decision["project_insights"]) == 30
     assert len(decision["road_insights"]) == 12
-    assert len(decision["coordination_insights"]) == 13
+    assert len(decision["coordination_insights"]) == 12
     assert decision["flag_counts"] == {
-        "FragileRoadImpactFlag": 16,
-        "TrafficManagementReviewFlag": 3,
+        "FragileRoadImpactFlag": 9,
+        "TrafficManagementReviewFlag": 0,
         "PublicCommunicationPriorityFlag": 0,
-        "CoordinationReviewFlag": 13,
-        "MonitoringPriorityFlag": 6,
-        "NormalMonitoringFlag": 20,
+        "CoordinationReviewFlag": 12,
+        "MonitoringPriorityFlag": 3,
+        "NormalMonitoringFlag": 30,
     }
     assert all(
         item["project_id_a"] != item["project_id_b"]

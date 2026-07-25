@@ -168,7 +168,7 @@ describe('canonical cockpit routing', () => {
   it.each([
     [
       '/cockpit?entity=road:R001',
-      'طريق الملك سلمان — القسم الشمالي',
+      'طريق الملك سلمان',
     ],
     ['/cockpit?entity=project:P010', 'توسعة الطريق'],
     ['/cockpit?entity=facility:F001', 'مركز صحي ضمن نطاق التأثر'],
@@ -254,7 +254,7 @@ describe('canonical cockpit routing', () => {
     const user = userEvent.setup()
     renderAt('/cockpit?entity=road:R001')
     await screen.findByRole('heading', {
-      name: 'طريق الملك سلمان — القسم الشمالي',
+      name: 'طريق الملك سلمان',
     })
     const pushSpy = vi.spyOn(window.history, 'pushState')
 
@@ -285,7 +285,7 @@ describe('canonical cockpit routing', () => {
     )
     expect(
       await screen.findByRole('heading', {
-        name: 'طريق الملك سلمان — القسم الشمالي',
+        name: 'طريق الملك سلمان',
       }),
     ).toBeVisible()
 

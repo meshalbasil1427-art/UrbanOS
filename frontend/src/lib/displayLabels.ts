@@ -176,38 +176,22 @@ export const UOI_BAND_AR: Record<string, string> = {
   Critical: 'مرتفعة جدًا',
 }
 
+/**
+ * Real Riyadh road names — only for roads whose geometry was confirmed
+ * (>=50% length share) inside their claimed real district (HD-01).
+ */
 const ROAD_NAME_AR: Record<string, string> = {
-  'King Salman Road (North Section)': 'طريق الملك سلمان — القسم الشمالي',
   'King Salman Road': 'طريق الملك سلمان',
   'King Fahd Road': 'طريق الملك فهد',
   'King Khalid Road': 'طريق الملك خالد',
   'King Abdulaziz Road': 'طريق الملك عبدالعزيز',
-  'Anas bin Malik Road': 'طريق أنس بن مالك',
-  'Anas Bin Malik Road': 'طريق أنس بن مالك',
-  'Prince Turki bin Abdulaziz Al Awwal Road': 'طريق الأمير تركي بن عبدالعزيز الأول',
-  'Prince Turki bin Abdulaziz Road': 'طريق الأمير تركي بن عبدالعزيز',
-  'Prince Turki Road': 'طريق الأمير تركي',
-  'Northern Ring Road Connector': 'الطريق الدائري الشمالي (وصل)',
-  'Northern Ring Road': 'الطريق الدائري الشمالي',
-  'Al Thumama Road': 'طريق الثمامة',
-  'Abu Bakr Al Siddiq Road': 'طريق أبي بكر الصديق',
-  'Prince Mohammed bin Salman Road': 'طريق الأمير محمد بن سلمان',
-  'Al Olaya Street — Northern Section': 'شارع العليا — القسم الشمالي',
-  'Al Olaya Northern Link': 'وصل العليا الشمالي',
-  'Hittin Boulevard': 'شارع حطين',
-  'Al Aqiq Street': 'شارع العقيق',
-  'Imam Saud bin Faisal Road': 'طريق الإمام سعود بن فيصل',
-  'Al Ghadeer Parkway': 'شارع الغدير',
-  'Al Arid Main Corridor': 'المحور الرئيسي بحي العارض',
-  'Al Arid Northern Link': 'الوصلة الشمالية بحي العارض',
-  'Qurtubah Avenue': 'شارع قرطبة',
-  'Khalid bin Al Walid Road Sector': 'قطاع طريق خالد بن الوليد',
-  'Al Wadi Corridor': 'محور حي الوادي',
-  'Uthman bin Affan Road Sector': 'قطاع طريق عثمان بن عفان',
-  'Al Nuzha Main Street': 'الشارع الرئيسي بحي النزهة',
-  'Eastern Ring Connector Sector': 'قطاع وصلة الدائري الشرقي',
 }
 
+export const PROTOTYPE_ANALYTICAL_CORRIDOR_AR = 'محور تحليلي نموذجي ضمن نطاق العرض'
+
+/**
+ * Real OSM-derived Riyadh districts (verified administrative boundaries).
+ */
 const DISTRICT_AR: Record<string, string> = {
   'Al Malqa': 'حي الملقا',
   'Al Yasmin': 'حي الياسمين',
@@ -217,11 +201,11 @@ const DISTRICT_AR: Record<string, string> = {
   'Al Ghadeer': 'حي الغدير',
   'Al Rabie': 'حي الربيع',
   Hittin: 'حي حطين',
-  'Al Arid': 'حي العارض',
-  Qurtubah: 'حي قرطبة',
-  'Al Wadi': 'حي الوادي',
-  'Al Nuzha': 'حي النزهة',
 }
+
+export const PROTOTYPE_ANALYSIS_ZONE_AR = 'نطاق تحليل نموذجي'
+
+export const UNRESOLVED_DISTRICT_AR = 'ضمن نطاق نموذجي — الربط بالحي غير مثبت هندسيًا'
 
 const PROJECT_TYPE_AR: Record<string, string> = {
   road_resurfacing: 'إعادة سفلتة الطريق',
@@ -301,26 +285,26 @@ export function uoiBandLabelAr(band: string | undefined): string {
   return UOI_BAND_AR[band] ?? band
 }
 
+const PROTOTYPE_ANALYTICAL_CORRIDOR_PATTERN = /^Prototype Analytical Corridor \d+$/
+const PROTOTYPE_ANALYSIS_ZONE_PATTERN = /^Prototype Analysis Zone (\d+)$/
+const UNRESOLVED_DISTRICT_PATTERN = /^Unresolved Analytical Segment/
+
 export function roadNameLabelAr(roadName: string | null | undefined): string {
   if (!roadName) return unavailableLabel()
   if (ROAD_NAME_AR[roadName]) return ROAD_NAME_AR[roadName]
-
-  const normalized = roadName.toLowerCase()
-  if (normalized.includes('king salman') && normalized.includes('north')) {
-    return 'طريق الملك سلمان — القسم الشمالي'
+  if (PROTOTYPE_ANALYTICAL_CORRIDOR_PATTERN.test(roadName)) {
+    return PROTOTYPE_ANALYTICAL_CORRIDOR_AR
   }
-  if (normalized.includes('king salman')) return 'طريق الملك سلمان'
-  if (normalized.includes('king fahd')) return 'طريق الملك فهد'
-  if (normalized.includes('anas') && normalized.includes('malik')) return 'طريق أنس بن مالك'
-  if (normalized.includes('prince turki')) return 'طريق الأمير تركي'
-  if (normalized.includes('northern ring')) return 'الطريق الدائري الشمالي'
-
   return roadName
 }
 
 export function districtLabelAr(district: string | null | undefined): string {
   if (!district) return unavailableLabel()
-  return DISTRICT_AR[district] ?? district
+  if (DISTRICT_AR[district]) return DISTRICT_AR[district]
+  if (UNRESOLVED_DISTRICT_PATTERN.test(district)) return UNRESOLVED_DISTRICT_AR
+  const zoneMatch = PROTOTYPE_ANALYSIS_ZONE_PATTERN.exec(district)
+  if (zoneMatch) return `${PROTOTYPE_ANALYSIS_ZONE_AR} ${zoneMatch[1]}`
+  return district
 }
 
 const ROAD_TYPE_AR: Record<string, string> = {

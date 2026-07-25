@@ -217,7 +217,7 @@ describe('current map entity selection', () => {
 
     expect(
       screen.getByRole('heading', {
-        name: 'طريق الملك سلمان — القسم الشمالي',
+        name: 'طريق الملك سلمان',
       }),
     ).toBeVisible()
     expect(screen.getByText(/موثوقية الطريق: 48 من 100/)).toBeInTheDocument()

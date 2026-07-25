@@ -66,15 +66,23 @@ def test_geo_csv_exists(filename):
 
 
 def test_geo_csv_row_counts():
+    # P1-RX (HD-01/HD-02): a road with an unresolved district (real name
+    # stripped, geometry could not verify a real district) declares no
+    # district geometry rather than a fabricated placeholder, so district
+    # coverage is a subset check, not an exact 1:1 row count like the other
+    # geo sidecars.
     roads = load_csv_records("roads.csv", Road)
     projects = load_csv_records("projects.csv", Project)
     facilities = load_csv_records("facilities.csv", Facility)
-    districts = {road.district for road in roads}
+    resolved_districts = {
+        road.district for road in roads if not road.district.startswith("Unresolved")
+    }
 
     assert len(load_csv_records("road_geometry.csv", RoadGeometry)) == len(roads)
     assert len(load_csv_records("project_locations.csv", ProjectLocation)) == len(projects)
     assert len(_csv_rows("facility_locations.csv")) == len(facilities)
-    assert len(_csv_rows("district_geometries.csv")) == len(districts)
+    district_geometry_names = {row["district_name"] for row in _csv_rows("district_geometries.csv")}
+    assert resolved_districts <= district_geometry_names
 
 
 def test_geo_fk_integrity():
@@ -84,7 +92,6 @@ def test_geo_fk_integrity():
         facility.facility_id: facility
         for facility in load_csv_records("facilities.csv", Facility)
     }
-    districts = {road.district for road in load_csv_records("roads.csv", Road)}
 
     for row in _csv_rows("road_geometry.csv"):
         assert row["road_id"] in roads
@@ -97,8 +104,10 @@ def test_geo_fk_integrity():
         facility = facilities[row["facility_id"]]
         assert row["road_id"] == facility.road_id
 
-    for row in _csv_rows("district_geometries.csv"):
-        assert row["district_name"] in districts
+    # District geometries may include real districts no road currently
+    # claims (e.g. a road with an unresolved district) — coverage only
+    # requires every claimed district to have geometry, checked above via
+    # test_geo_csv_row_counts' subset assertion.
 
 
 def test_geo_startup_integrity_validation():
@@ -385,8 +394,26 @@ def test_no_external_geo_integration():
 
 
 def test_district_values_match_literal_list():
+    # P1-RX (HD-01/HD-02): R002/R003/R004/R005/R008/R009/R011/R012 no longer
+    # claim a real district their geometry never verified — each declares a
+    # distinct unresolved-district sentinel instead (never a shared value,
+    # to avoid a false UOI shared-district signal between them). The 8 real
+    # OSM district polygons are unchanged and still fully cover the 4 roads
+    # that do have a confirmed district.
     districts = sorted({row["district"] for row in _csv_rows("roads.csv")})
-    assert districts == EXPECTED_DISTRICTS
+    unresolved = [d for d in districts if d.startswith("Unresolved Analytical Segment — R")]
+    resolved = [d for d in districts if d not in unresolved]
+    # Only R001/R006/R007/R010 (King Salman/Khalid/Fahd/Abdulaziz Road) kept
+    # a confirmed real-district association; the OSM district polygons for
+    # the other 4 (Al Malqa, Al Rabie, Al Sahafa, Al Yasmin) still exist and
+    # are still a subset of EXPECTED_DISTRICTS, but no road currently claims
+    # them.
+    assert resolved == ["Al Aqiq", "Al Ghadeer", "Al Narjis", "Hittin"]
+    assert set(resolved) <= set(EXPECTED_DISTRICTS)
+    assert sorted(unresolved) == [
+        f"Unresolved Analytical Segment — R{n:03d}"
+        for n in (2, 3, 4, 5, 8, 9, 11, 12)
+    ]
     district_rows = sorted(row["district_name"] for row in _csv_rows("district_geometries.csv"))
     assert district_rows == EXPECTED_DISTRICTS
 

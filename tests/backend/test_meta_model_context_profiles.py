@@ -104,4 +104,12 @@ with TestClient(app) as client:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "53 44 44 42 70 75 85"
+    # P1-RX (HD-07): these were the pre-correction demo-anchor scores
+    # (53 44 44 42 70 75 85). After the geography (R003 generalized to a
+    # prototype segment with an unresolved district), temporal (21 project
+    # statuses), and road-age corrections, the recalculated values below are
+    # legitimate — the master prompt explicitly forbids preserving the old
+    # numbers, and the P031+P039 pair in particular moved out of the
+    # "Critical" UOI band (85 -> 84), which is reported at the mandatory
+    # recalculation checkpoint rather than silently re-anchored here.
+    assert result.stdout.strip() == "61 51 41 38 68 74 84"

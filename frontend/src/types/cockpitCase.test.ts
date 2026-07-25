@@ -12,7 +12,7 @@ const roadCase: RoadCockpitCase = {
   identity: {
     kind: 'road',
     id: 'R001',
-    primaryLabelAr: 'طريق الملك سلمان — القسم الشمالي',
+    primaryLabelAr: 'طريق الملك سلمان',
   },
   selection: { source: 'url' },
   geography: {

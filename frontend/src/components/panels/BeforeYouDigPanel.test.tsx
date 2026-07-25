@@ -134,7 +134,7 @@ describe('Before You Dig safety boundary', () => {
     render(<Harness withEvidence={false} />)
     await user.click(screen.getByRole('button', { name: 'افتح الملخص' }))
 
-    expect(screen.getByText('طريق الملك سلمان — القسم الشمالي')).toBeInTheDocument()
+    expect(screen.getByText('طريق الملك سلمان')).toBeInTheDocument()
     expect(screen.getAllByText(unavailableLabel()).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/لا توجد/).length).toBeGreaterThan(0)
   })

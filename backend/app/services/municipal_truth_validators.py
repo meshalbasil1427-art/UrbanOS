@@ -97,6 +97,17 @@ def _arabic_digits(value: int) -> str:
     return str(value).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))
 
 
+UNRESOLVED_DISTRICT_PREFIX = "Unresolved Analytical Segment"
+"""Sentinel prefix for a road whose real-world district cannot be verified
+from its geometry (HD-01/HD-02). Declares "no verified district" rather
+than fabricating a placeholder boundary; exempted from the
+district_geometries.csv coverage requirement in data_integrity.py."""
+
+
+def is_unresolved_district(district: str) -> bool:
+    return district.startswith(UNRESOLVED_DISTRICT_PREFIX)
+
+
 def is_official_district(district_truth: GeographicTruth) -> bool:
     """True only for districts that may be presented as official boundaries."""
     return district_truth is GeographicTruth.VERIFIED_REAL

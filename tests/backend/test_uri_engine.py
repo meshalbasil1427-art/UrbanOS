@@ -370,12 +370,17 @@ def test_uri_exclude_project_id_skips_evaluated_project(uri_service):
 
 
 def test_uri_exclude_changes_activity_score_on_real_road(uri_service):
+    # P1-RX (HD-05): P004 is now stored "completed" (its planned window
+    # ended before the model reference date), so it no longer contributes
+    # an activity penalty. P006 is the project on R002 whose stored status
+    # is temporally consistent as "in_progress" at this reference date, so
+    # it is used here to demonstrate the exclusion effect instead.
     service: URICalculationService = uri_service
     ref = date(2025, 6, 1)
     baseline = service.calculate_uri_for_road("R002", reference_date=ref)
     excluded = service.calculate_uri_for_road(
-        "R002", reference_date=ref, exclude_project_id="P004"
+        "R002", reference_date=ref, exclude_project_id="P006"
     )
     assert excluded.breakdown.project_activity_score > baseline.breakdown.project_activity_score
-    assert baseline.breakdown.project_activity_score == 100.0 - cfg.PROJECT_ACTIVITY_PENALTY_CAP
-    assert excluded.breakdown.project_activity_score == 100.0 - cfg.PROJECT_ACTIVE_PENALTY
+    assert baseline.breakdown.project_activity_score == 100.0 - cfg.PROJECT_ACTIVE_PENALTY
+    assert excluded.breakdown.project_activity_score == 100.0
