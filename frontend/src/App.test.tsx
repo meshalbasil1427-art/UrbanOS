@@ -413,14 +413,77 @@ describe('judge journey preflight and demo truth', () => {
     await user.click(next())
     await waitFor(() => expect(window.location.search).toContain('entity=road:R013'))
     expect(screen.getByText('الخطوة 5 من 6')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'تقييم ما قبل التنفيذ' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('heading', { name: 'معاينة إشعار السكان' }),
+    ).not.toBeInTheDocument()
 
     await user.click(next())
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
     expect(screen.getByText('الخطوة 6 من 6')).toBeInTheDocument()
     expect(next()).toBeDisabled()
+    expect(
+      screen.queryByRole('heading', { name: 'تقييم ما قبل التنفيذ' }),
+    ).not.toBeInTheDocument()
+    const residentDialog = await screen.findByRole('dialog', {
+      name: 'معاينة إشعار السكان',
+    })
+    expect(residentDialog).toBeVisible()
+    expect(residentDialog).toHaveTextContent('توسعة الطريق')
+    expect(residentDialog).toHaveTextContent('المحور الرئيسي بحي العارض')
+
+    const previous = () => screen.getByRole('button', { name: 'السابق' })
+
+    await user.click(previous())
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R013'))
+    expect(screen.getByText('الخطوة 5 من 6')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'معاينة إشعار السكان' }),
+    ).not.toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'تقييم ما قبل التنفيذ' }),
+    ).toBeVisible()
+
+    await user.click(previous())
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
+    expect(screen.getByText('الخطوة 4 من 6')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('dialog', { name: 'معاينة إشعار السكان' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('heading', { name: 'تقييم ما قبل التنفيذ' }),
+    ).not.toBeInTheDocument()
 
     // Demo Reset returns to the overview and clears the judge/entity state.
     await user.click(screen.getByRole('button', { name: 'إنهاء الجولة وإعادة ضبط العرض' }))
     await waitFor(() => expect(window.location.search).toBe('?view=overview'))
+    expect(
+      await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' }),
+    ).toBeVisible()
+  })
+
+  it('starts judge mode into a clean, known state even from a URL carrying filters/layers/tab', async () => {
+    renderAt(
+      '/cockpit?view=map&layers=roads,projects&status=planned&tab=methodology&mode=judge',
+      {
+        '/api/geo/overview': extendedGeoOverview,
+        '/api/uri/all': extendedUriAll,
+        '/api/uii/all': extendedUiiAll,
+        '/api/uoi/pair': p007p008Pair,
+        '/api/meta/model-context': {
+          reference_date: '2025-06-15',
+          context_type: 'prototype_model',
+          is_live: false,
+          data_profile: 'baseline',
+          dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
+        },
+      },
+    )
+
+    expect(await screen.findByText('الخطوة 1 من 6')).toBeInTheDocument()
+    await waitFor(() => expect(window.location.search).toBe('?mode=judge&view=overview'))
     expect(
       await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' }),
     ).toBeVisible()

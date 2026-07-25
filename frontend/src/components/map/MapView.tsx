@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react'
 import { SchematicMap } from './SchematicMap'
 import { isTomTomConfigured } from '../../lib/tomTomConfig'
 import { mapProviderStatusLabelAr, type MapProviderStatus } from '../../lib/mapProviderStatus'
+import type { DataProfile } from '../../lib/dataProfile'
 import type { LayerVisibility } from '../ui/LayerToggle'
 import type {
   DistrictGeoResponse,
@@ -47,6 +48,7 @@ interface MapViewProps {
   tomTomLayers: TomTomVisualLayerState
   cameraToken: string
   overviewToken: string
+  runtimeDataProfile: DataProfile | null
   onRoadSelect: (road: RoadGeoResponse) => void
   onProjectSelect: (project: ProjectGeoResponse) => void
   onFacilitySelect: (facility: FacilityGeoResponse) => void

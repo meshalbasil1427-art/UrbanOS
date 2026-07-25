@@ -115,9 +115,11 @@ beforeEach(() => {
 function MapEvidenceHarness({
   scoresAvailable,
   onClearSelection,
+  runtimeDataProfile = null,
 }: {
   scoresAvailable: boolean
   onClearSelection: () => void
+  runtimeDataProfile?: 'baseline' | 'extended_demo' | null
 }) {
   const [selection, setSelection] = useState<MapSelection | null>(null)
   const [visibility, setVisibility] = useState(DEFAULT_LAYER_VISIBILITY)
@@ -175,6 +177,7 @@ function MapEvidenceHarness({
       onDistrictFilterChange={setDistrictFilter}
       judgeMode={false}
       onJudgeModeToggle={vi.fn()}
+      runtimeDataProfile={runtimeDataProfile}
       onEvidenceTabChange={setEvidenceTab}
       onSearchReset={() => {
         setQuery('')
@@ -273,5 +276,40 @@ describe('current map entity selection', () => {
     await user.click(screen.getByRole('button', { name: 'اختبار اختيار الطريق' }))
     expect(screen.getByLabelText('تفاصيل الحالة المختارة')).toBeVisible()
     expect(screen.getAllByText(/غير متوفر/).length).toBeGreaterThan(0)
+  })
+})
+
+describe('extended-profile badge follows the runtime data profile only', () => {
+  it('shows the extended badge when the backend runtime is actually extended_demo', () => {
+    render(
+      <MapEvidenceHarness
+        scoresAvailable
+        onClearSelection={vi.fn()}
+        runtimeDataProfile="extended_demo"
+      />,
+    )
+    expect(screen.getByText('نطاق تجريبي موسع')).toBeInTheDocument()
+  })
+
+  it('does not show the extended badge under a baseline runtime', () => {
+    render(
+      <MapEvidenceHarness
+        scoresAvailable
+        onClearSelection={vi.fn()}
+        runtimeDataProfile="baseline"
+      />,
+    )
+    expect(screen.queryByText('نطاق تجريبي موسع')).not.toBeInTheDocument()
+  })
+
+  it('does not show the extended badge while the runtime profile is still unknown', () => {
+    render(
+      <MapEvidenceHarness
+        scoresAvailable
+        onClearSelection={vi.fn()}
+        runtimeDataProfile={null}
+      />,
+    )
+    expect(screen.queryByText('نطاق تجريبي موسع')).not.toBeInTheDocument()
   })
 })

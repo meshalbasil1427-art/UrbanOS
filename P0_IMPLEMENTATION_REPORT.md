@@ -128,3 +128,116 @@ None found. One real bug was discovered and fixed during implementation (the jud
 ## 7. Deployment
 
 No Vercel or production configuration was touched. See `DEPLOYMENT_ENV_PLAN.md` for the plan (not applied).
+
+---
+
+# P0-C — Judge Closing Step & Runtime Truth Correction
+
+Base commit for this patch: `f82bc95057222c28b98d6a0825ed48a1ce960a34`
+
+## 1. Problems fixed
+
+1. **Judge Mode step 6 now actually shows the resident-communication dialog.**
+   Step 6 previously re-selected `road:R013` (the same entity as step 5), so
+   `MapEvidenceView`'s `selectedProject` — which only resolves from a
+   *project* selection — stayed `null`, and `ResidentCommunicationPanel`
+   (`if (!open || !project) return null`) silently rendered nothing. Step 6
+   now selects `project:P031`, whose road is R013, so the dialog receives
+   real project, road, project-decision, and impact-zone data — all from the
+   live API, nothing new hard-coded.
+2. **Judge panels are now exclusive and deterministic.** A single effect in
+   `MapEvidenceView`, keyed on the judge step token, explicitly sets both
+   `beforeYouDigOpen` and `residentCommunicationOpen` on every step change:
+   closed for steps 1–4, only the assessment panel for step 5, only the
+   resident-communication panel for step 6. Stepping back (`السابق`) or
+   jumping to any step reruns the same deterministic assignment, so no stale
+   panel can ever survive a transition.
+3. **Coverage/profile claims are runtime-only.** `isExtendedDemoProfile`
+   (built from `VITE_RASED_DATA_PROFILE`) has been removed from every
+   display path. `rasedCoverageLabelAr` and the "نطاق تجريبي موسع" badge in
+   `MapEvidenceView` now take the backend's `modelContext.data_profile` as an
+   explicit parameter/prop, threaded App → MapEvidenceView → MapView →
+   TomTomMap. `VITE_RASED_DATA_PROFILE` remains only the frontend's build
+   *expectation*, used solely for the mismatch comparison.
+4. **Reload retries the model context too.** `fetchModelContext` was
+   previously a separate, one-shot `useEffect` disconnected from `load()`.
+   It is now one of the ten requests inside the same `load()` cycle, so the
+   "إعادة الاتصال" retry button retries it exactly like every other layer,
+   with no separate initial request racing it.
+5. **Judge Mode always starts from a normalized state.** A single effect
+   (merged with the preflight gate, to avoid the two-effects race described
+   below) resets selection to neutral, filters to `{}`, layers to `null`,
+   the evidence tab to `summary`, the step counter to 0, and navigates to
+   `view=overview` — for both the toggle button and a direct `?mode=judge`
+   URL / Back-Forward entry.
+
+## 2. A real bug found and fixed during this batch (not in the request)
+
+The preflight-gate effect and the state-normalization effect were originally
+two separate `useEffect`s both reacting to `judgeMode`. On the same render
+pass they raced: the gate effect stripped `mode=judge` from the URL (on
+failure) or left it in place (on success), and the normalization effect then
+unconditionally re-added `presentationMode: 'judge'` regardless of the
+preflight result — re-opening judge mode right after it had just been
+blocked. They are now one effect with one decision. A second, related bug
+was caught by the same fix: the merged effect initially evaluated
+`judgePreflight.ok` on the very first render, before the initial data fetch
+resolves (`apiConnected` is `false` while `mapData.loading` is `true`),
+permanently blocking any direct `?mode=judge` deep link even under a valid
+`extended_demo` runtime. The effect now waits for `mapData.loading` to
+settle before deciding.
+
+## 3. Files changed (this batch)
+
+- `frontend/src/App.tsx` — merged preflight+normalization effect (with the
+  loading-race fix), step 6 now selects `project:P031`, `runtimeDataProfile`
+  threaded to `MapEvidenceView`.
+- `frontend/src/components/views/MapEvidenceView.tsx` — deterministic
+  exclusive judge-panel effect; badge now keyed on `runtimeDataProfile` prop
+  instead of the removed `isExtendedDemoProfile`; `runtimeDataProfile`
+  threaded to `MapView`.
+- `frontend/src/components/map/MapView.tsx`, `TomTomMap.tsx` —
+  `runtimeDataProfile` prop; `rasedCoverageLabelAr` called with it.
+- `frontend/src/lib/dataProfile.ts` — `isExtendedDemoProfile` removed;
+  `isExtendedDemoRuntime(runtimeProfile)` and `rasedCoverageLabelAr(runtimeProfile)`
+  added as pure functions of the runtime profile.
+- `frontend/src/hooks/useMapData.ts` — `fetchModelContext` folded into
+  `load()`; the old standalone effect removed.
+- Tests updated/added: `App.test.tsx` (step 5/6 dialog assertions, back-nav
+  panel-exclusivity assertions, direct `?mode=judge` deep-link test,
+  normalized-state-from-URL test), `MapEvidenceView.test.tsx` (badge
+  visibility by runtime profile), `dataProfile.test.ts` (runtime-only badge
+  truth, incl. an `expectedDataProfile=extended_demo` build scenario via
+  `vi.stubEnv` + fresh module import), `useMapData.test.ts` (reload retries
+  model-context, no duplicate initial request).
+
+No backend files changed in this batch.
+
+## 4. Test results (this batch)
+
+- Backend: `PYTHONPATH=backend .venv/bin/python -m pytest -q` — **296
+  passed**, 0 failed (unchanged from P0; no backend edits in this batch).
+- Frontend: `npm run test -- --run` — **114 passed**, 0 failed (104 from P0 +
+  10 new: step 5/6 dialog + back-nav assertions folded into the existing
+  journey test, one direct-deep-link test, one URL-normalization test, 3
+  badge-visibility tests, 2 runtime-truth `dataProfile` tests, 1 reload test).
+- `npm run typecheck:app`, `typecheck:node`, `lint` (same six pre-existing
+  warnings, zero new), `build`: all pass.
+
+## 5. Browser verification (this batch)
+
+Full six-step journey re-run live against `RASED_DATA_PROFILE=extended_demo`
+/ `VITE_RASED_DATA_PROFILE=extended_demo` on freshly-started backend and
+Vite dev processes (prior stray processes from an earlier session were the
+root cause of a false mismatch-banner reading, since kill-by-PID had left an
+orphaned Vite process holding port 5173 with the old baseline build — this
+was diagnosed and confirmed via `ps`/port inspection before re-verifying).
+
+New screenshots in `frontend/screenshots/p0-demo-truth/`:
+- `judge-step-5-assessment.png` — step 5, "تقييم ما قبل التنفيذ" dialog open, R013 real data (44/100 موثوقية, 70/100 أثر).
+- `judge-step-6-resident-communication.png` — step 6, "معاينة إشعار السكان" dialog open at `?entity=project:P031&mode=judge`, showing P031's real impact zone (1484م نطاق ممتد), real affected facility names, and the generated Arabic notice text.
+
+## 6. Regressions / blockers
+
+None found in the final state. Two real bugs were introduced and caught
+within this same batch (§2) — never shipped.

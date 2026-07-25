@@ -57,6 +57,9 @@ from literals.
 | P031 documented card (Overview) | **not rendered** (was previously a disabled card — now removed entirely under baseline) | shown, opens |
 | R013 documented card (Overview) | **not rendered** | shown, opens |
 | Judge mode (six-step journey) | refuses to start (`preflight.ok === false`); explains R013/P031 unavailable, among any other unmet condition | starts; all six steps resolve |
+| Judge step 5 (`تقييم ما قبل التنفيذ`, R013) | n/a (tour blocked) | dialog opens with R013's real reliability/impact data |
+| Judge step 6 (`معاينة إشعار السكان`, P031) | n/a (tour blocked) | dialog opens with P031's real project/road/impact-zone/decision data |
+| "نطاق تجريبي موسع" badge (MapEvidenceView) | not shown (runtime `data_profile=baseline`) | shown (runtime `data_profile=extended_demo`) |
 
 ## `is_live` truth
 
@@ -66,3 +69,17 @@ data. The only thing that can be genuinely "live" in this product is a
 TomTom map connection, and even that is now truthfully gated: the frontend
 only shows "TomTom متصل — بيانات حية" after a real tile load succeeds
 (`MapProviderStatus === 'tomtom-live'`), never from API-key presence alone.
+
+## Runtime-vs-build profile truth (P0-C)
+
+Every operational claim about the data profile — the "نطاق تجريبي موسع"
+badge, the map's coverage label, and the judge-mode preflight — is now keyed
+on `modelContext.data_profile` from the live backend response, threaded
+explicitly through `App → MapEvidenceView → MapView → TomTomMap`.
+`VITE_RASED_DATA_PROFILE` (the frontend build's *expectation*) is used only
+by `profileMismatchMessageAr` for the mismatch comparison; it is never read
+by the badge or coverage-label code paths (`isExtendedDemoProfile` was
+removed). Verified in `dataProfile.test.ts` with a `vi.stubEnv` +
+fresh-module-import scenario forcing `expectedDataProfile=extended_demo`
+while asserting the badge still follows a `baseline` runtime — i.e. a
+mismatch produces the warning banner but never a false "موسع" claim.

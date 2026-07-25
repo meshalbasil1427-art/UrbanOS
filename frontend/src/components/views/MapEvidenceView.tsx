@@ -21,7 +21,7 @@ import { STRONG_BANDS, useLazyUoiCandidates } from '../../hooks/useLazyUoiCandid
 import { useLazyUoiPair } from '../../hooks/useLazyUoiPair'
 import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
 import { calculateProjectImpactZone } from '../../lib/projectImpactZone'
-import { isExtendedDemoProfile } from '../../lib/dataProfile'
+import { isExtendedDemoRuntime, type DataProfile } from '../../lib/dataProfile'
 import { readTomTomLayers, writeTomTomLayers } from '../../lib/tomTomLayerStorage'
 import type { JudgeAutoOpenPanel } from '../../lib/judgeJourney'
 import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
@@ -120,6 +120,8 @@ interface MapEvidenceViewProps {
   judgeAutoOpenPanel?: JudgeAutoOpenPanel
   /** Changes on every step visit (even repeats) so the effect can re-fire. */
   judgeAutoOpenToken?: string
+  /** Actual backend data profile — the runtime source of truth for coverage badges. */
+  runtimeDataProfile: DataProfile | null
   onRetrySpatial?: () => void
 }
 
@@ -170,6 +172,7 @@ export function MapEvidenceView({
   onJudgeModeToggle,
   judgeAutoOpenPanel,
   judgeAutoOpenToken,
+  runtimeDataProfile,
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
@@ -505,14 +508,25 @@ export function MapEvidenceView({
   }, [])
 
   useEffect(() => {
-    if (!judgeAutoOpenPanel) return
-    if (judgeAutoOpenPanel === 'beforeYouDig') openBeforeYouDig()
-    else if (judgeAutoOpenPanel === 'residentCommunication') openResidentCommunication()
+    if (!judgeMode) return
+    // The judge tour drives exactly one drawer at a time: every step change
+    // closes whichever one doesn't belong to the new step before opening the
+    // right one, so Previous/Next/step-jump never leaves a stale drawer open.
+    if (judgeAutoOpenPanel === 'beforeYouDig') {
+      setResidentCommunicationOpen(false)
+      openBeforeYouDig()
+    } else if (judgeAutoOpenPanel === 'residentCommunication') {
+      setBeforeYouDigOpen(false)
+      openResidentCommunication()
+    } else {
+      setBeforeYouDigOpen(false)
+      setResidentCommunicationOpen(false)
+    }
     // Keyed on the token (not the panel functions) so a revisited step can
     // re-trigger without the effect ever depending on identities that these
     // very calls change — that dependency shape is what caused the loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [judgeAutoOpenToken, judgeAutoOpenPanel])
+  }, [judgeAutoOpenToken, judgeMode, judgeAutoOpenPanel])
 
   const hasAnySpatial =
     roads.length > 0 ||
@@ -749,7 +763,7 @@ export function MapEvidenceView({
           <p className="kpi-card__label">طرق ذات أولوية</p>
         </button>
       </div>
-      {isExtendedDemoProfile ? (
+      {isExtendedDemoRuntime(runtimeDataProfile) ? (
         <div className="workspace-toolbar">
           <aside className="extended-profile-badge" aria-label="إفصاح نطاق البيانات">
             <strong>نطاق تجريبي موسع</strong>
@@ -786,6 +800,7 @@ export function MapEvidenceView({
           tomTomLayers={tomTomLayers}
           cameraToken={cameraToken}
           overviewToken={overviewToken}
+          runtimeDataProfile={runtimeDataProfile}
           onRoadSelect={selectRoadAndFit}
           onProjectSelect={selectProjectAndFit}
           onFacilitySelect={selectFacilityAndFit}

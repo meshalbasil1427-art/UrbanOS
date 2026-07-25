@@ -86,6 +86,40 @@ describe('initial data availability', () => {
   })
 })
 
+describe('model context reload', () => {
+  it('retries model-context on reload after an initial failure, with no duplicate initial request', async () => {
+    const fetchMock = installApiMock({
+      '/api/meta/model-context': new Error('model context unavailable'),
+    })
+    const { result } = renderHook(() => useMapData())
+
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.modelContext).toBeNull()
+    expect(result.current.modelContextError).not.toBeNull()
+
+    const modelContextCallsBeforeReload = fetchMock.mock.calls.filter(([input]) =>
+      String(input).includes('/api/meta/model-context'),
+    ).length
+    expect(modelContextCallsBeforeReload).toBe(1)
+
+    installApiMock({
+      '/api/meta/model-context': {
+        reference_date: '2025-06-15',
+        context_type: 'prototype_model',
+        is_live: false,
+        data_profile: 'extended_demo',
+        dataset_counts: { roads: 20, projects: 55, facilities: 36, districts: 12 },
+      },
+    })
+    result.current.reload()
+
+    await waitFor(() =>
+      expect(result.current.modelContext?.data_profile).toBe('extended_demo'),
+    )
+    expect(result.current.modelContextError).toBeNull()
+  })
+})
+
 describe('availability summarizer', () => {
   it('does not report connected when only geography has succeeded', () => {
     const layers = createLayerAvailability()

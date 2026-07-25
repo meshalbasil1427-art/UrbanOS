@@ -128,7 +128,7 @@ export function useMapData(): MapDataState {
       setLayerAvailability((current) => ({ ...current, [layer]: status }))
     }
 
-    let pending = 9
+    let pending = 10
 
     const finishOne = () => {
       pending -= 1
@@ -264,31 +264,27 @@ export function useMapData(): MapDataState {
         markLayer('traffic', 'unavailable')
       })
       .finally(finishOne)
-  }, [])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  useEffect(() => {
-    let cancelled = false
+    /* Folded into the same load cycle as every other layer so the retry
+     * ("إعادة الاتصال") button also refetches it, with no separate initial
+     * request racing this one. */
     void fetchModelContext()
       .then((context) => {
-        if (cancelled) return
         setModelReferenceDate(context.reference_date)
         setModelContext(context)
         setModelContextError(null)
       })
       .catch((error: unknown) => {
-        if (cancelled) return
         setModelReferenceDate(null)
         setModelContext(null)
         setModelContextError(errorMessage(error, 'سياق النموذج'))
       })
-    return () => {
-      cancelled = true
-    }
+      .finally(finishOne)
   }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
 
   const disclaimer =
     'هندسة مكانية متوافقة مع بيانات OpenStreetMap لأغراض النموذج، وليست بيانات GIS بلدية رسمية.'

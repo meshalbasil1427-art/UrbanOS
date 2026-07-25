@@ -122,16 +122,39 @@ function ProductApp() {
   const [judgeStepIndex, setJudgeStepIndex] = useState(0)
   const [judgeBlockedReasons, setJudgeBlockedReasons] = useState<string[] | null>(null)
 
-  /* The preflight gate must hold for every way judge mode can become active —
-   * the toggle button, a direct `?mode=judge` deep link, or Back/Forward
-   * restoring one — not just the button click path. */
+  /* The preflight gate — and the clean-state normalization below — must hold
+   * for every way judge mode can become active: the toggle button, a direct
+   * `?mode=judge` deep link, or Back/Forward restoring one. A single effect
+   * owns both decisions so there is no race between a "block" navigation and
+   * a "normalize" navigation landing in the same render pass. It waits for
+   * the initial data load to settle first — otherwise a direct deep link
+   * would see `apiConnected: false` on the very first render (before any
+   * fetch resolves) and get permanently blocked before the real data, which
+   * would have passed preflight, ever arrives. */
   useEffect(() => {
-    if (judgeMode && !judgePreflight.ok) {
+    if (!judgeMode || mapData.loading) return
+    if (!judgePreflight.ok) {
       setJudgeBlockedReasons(judgePreflight.reasonsAr)
-      navigate({ ...urlState, presentationMode: undefined })
+      setJudgeStepIndex(0)
+      navigate({ ...urlState, presentationMode: undefined }, { replace: true })
+      return
     }
+    setJudgeBlockedReasons(null)
+    setJudgeStepIndex(0)
+    navigate(
+      {
+        ...urlState,
+        presentationMode: 'judge',
+        selection: { kind: 'neutral' },
+        filters: {},
+        layers: null,
+        evidenceTab: 'summary',
+        view: 'overview',
+      },
+      { replace: true },
+    )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [judgeMode, judgePreflight.ok])
+  }, [judgeMode, judgePreflight.ok, mapData.loading])
 
   const urlMapSelection = useMemo(
     () => resolveMapSelectionFromUrl(urlState, geo),
@@ -468,6 +491,9 @@ function ProductApp() {
       ...urlState,
       presentationMode: 'judge',
       selection: { kind: 'neutral' },
+      filters: {},
+      layers: null,
+      evidenceTab: 'summary',
       view: 'overview',
     })
   }, [navigate, urlState, judgePreflight])
@@ -492,8 +518,10 @@ function ProductApp() {
           navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P031' } } })
           break
         case 'preExecution':
-        case 'closing':
           navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R013' } } })
+          break
+        case 'closing':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P031' } } })
           break
       }
     },
@@ -674,6 +702,7 @@ function ProductApp() {
             onJudgeModeToggle={handleJudgeModeToggle}
             judgeAutoOpenPanel={judgeAutoOpenPanel}
             judgeAutoOpenToken={judgeAutoOpenToken}
+            runtimeDataProfile={runtimeDataProfile}
           />
         )}
       </ProductShell>

@@ -42,7 +42,7 @@ import type { AlternativeRoute, LiveTrafficIncident } from '../../types/tomTom'
 import type { CoordinationMapContext } from './MapView'
 import { TomTomLayerControls } from './TomTomLayerControls'
 import type { MunicipalMapMode, ProjectImpactZone, TomTomVisualLayerState } from '../../types/mapDecision'
-import { rasedCoverageLabelAr } from '../../lib/dataProfile'
+import { rasedCoverageLabelAr, type DataProfile } from '../../lib/dataProfile'
 import { renderableRoads } from '../../lib/spatialTruth'
 
 const RIYADH_CENTER: LatLngExpression = [24.7136, 46.6753]
@@ -67,6 +67,7 @@ interface TomTomMapProps {
   tomTomLayers: TomTomVisualLayerState
   cameraToken: string
   overviewToken: string
+  runtimeDataProfile: DataProfile | null
   onFatalError: () => void
   onProviderReady?: () => void
   onVisibilityChange: (visibility: LayerVisibility) => void
@@ -259,7 +260,7 @@ export function TomTomMap(props: TomTomMapProps) {
         impactZoneAvailable={props.impactZone != null}
         onToggle={toggleTomTomLayer}
       />
-      <p className="tomtom-map__coverage">{rasedCoverageLabelAr}</p>
+      <p className="tomtom-map__coverage">{rasedCoverageLabelAr(props.runtimeDataProfile)}</p>
       <p className="tomtom-map__disclosure">خرائط وبيانات حركة © TomTom · هندسة راصد نموذجية لأغراض العرض</p>
       {hiddenApproximateRoadCount > 0 ? <p className="tomtom-map__geometry-note">أُخفي {hiddenApproximateRoadCount} من مسارات الطرق التقريبية لعدم توفر هندسة مصدرية موثوقة.</p> : null}
       {!arabicViewAvailable ? <p className="tomtom-map__view-note">المنظور العربي غير متاح على الاشتراك الحالي؛ الخريطة الأساسية مستمرة.</p> : null}

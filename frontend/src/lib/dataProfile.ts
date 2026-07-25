@@ -4,14 +4,23 @@ export type DataProfile = 'baseline' | 'extended_demo'
 export const expectedDataProfile: DataProfile =
   import.meta.env.VITE_RASED_DATA_PROFILE === 'extended_demo' ? 'extended_demo' : 'baseline'
 
-export const isExtendedDemoProfile = expectedDataProfile === 'extended_demo'
-
-export const rasedCoverageLabelAr = isExtendedDemoProfile
-  ? 'نطاق راصد التجريبي الموسع'
-  : 'تغطية نموذجية لمحاور رئيسية وأحياء مختارة'
-
 export function dataProfileLabelAr(profile: DataProfile): string {
   return profile === 'extended_demo' ? 'التجريبي الموسع' : 'الأساسي'
+}
+
+/**
+ * Whether the extended demo profile is actually running, per the backend
+ * model context — never derived from the frontend build's expectation, so a
+ * mismatch never lets a build-time flag pose as an operational fact.
+ */
+export function isExtendedDemoRuntime(runtimeProfile: DataProfile | null): boolean {
+  return runtimeProfile === 'extended_demo'
+}
+
+export function rasedCoverageLabelAr(runtimeProfile: DataProfile | null): string {
+  return isExtendedDemoRuntime(runtimeProfile)
+    ? 'نطاق راصد التجريبي الموسع'
+    : 'تغطية نموذجية لمحاور رئيسية وأحياء مختارة'
 }
 
 /**
