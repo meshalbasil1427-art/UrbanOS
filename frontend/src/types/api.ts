@@ -252,8 +252,17 @@ export type MapSelection =
   | FacilitySelection
   | DistrictSelection
 
+export interface ModelContextDatasetCounts {
+  roads: number
+  projects: number
+  facilities: number
+  districts: number
+}
+
 export interface ModelContextResponse {
   reference_date: string
   context_type: 'prototype_model'
   is_live: boolean
+  data_profile: 'baseline' | 'extended_demo'
+  dataset_counts: ModelContextDatasetCounts
 }

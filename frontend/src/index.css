@@ -977,6 +977,23 @@ body {
   box-shadow: var(--rased-elevation-1);
 }
 
+.tomtom-map__status {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 0.75rem;
+  z-index: 520;
+  max-width: min(20rem, calc(100% - 1.5rem));
+  border: 1px solid var(--border-default);
+  border-radius: 0.55rem;
+  background: var(--rased-map-control-bg);
+  padding: 0.3rem 0.6rem;
+  color: var(--urban-text);
+  font-size: 0.68rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  box-shadow: var(--rased-elevation-1);
+}
+
 /* Map toolbar row — normal flow, below the KPI strip (not a map overlay). */
 .workspace-toolbar {
   display: flex;
@@ -1387,8 +1404,8 @@ body {
 .case-summary-bar__actions button:focus-visible { outline: none; box-shadow: var(--rased-focus-ring); }
 
 .judge-mode-guide {
-  position: absolute;
-  z-index: 34;
+  position: fixed;
+  z-index: 1400;
   inset-inline-end: 0.75rem;
   bottom: 1rem;
   width: min(680px, calc(100% - 5rem));
@@ -1401,11 +1418,48 @@ body {
 }
 .judge-mode-guide > div p { color: var(--sand-dark); font-size: 0.68rem; font-weight: 800; }
 .judge-mode-guide > div strong { color: var(--rased-text-primary); font-size: 0.78rem; }
-.judge-mode-guide ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.65rem; }
+.judge-mode-guide__description { display: block; margin-top: 0.2rem; color: var(--rased-text-secondary); font-size: 0.72rem; }
+.judge-mode-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.65rem; list-style: none; padding: 0; }
 .judge-mode-guide ol button { width: 100%; min-height: 48px; border: 1px solid var(--border-default); border-radius: 0.55rem; background: var(--surface-secondary); padding: 0.45rem; color: var(--rased-text-secondary); font-size: 0.68rem; font-weight: 700; text-align: start; }
+.judge-mode-guide ol button[aria-current="step"] { border-color: var(--brand-primary); background: var(--surface-selected); color: var(--brand-dark); }
 .judge-mode-guide button:hover { border-color: var(--sand-primary); color: var(--rased-text-primary); background: var(--surface-selected); }
 .judge-mode-guide button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.judge-mode-guide button:disabled { opacity: 0.45; cursor: not-allowed; }
+.judge-mode-guide__nav { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.65rem; }
+.judge-mode-guide__nav button { border: 1px solid var(--border-default); border-radius: 0.55rem; background: var(--surface-secondary); padding: 0.4rem 0.75rem; color: var(--rased-text-secondary); font-size: 0.7rem; font-weight: 700; }
+.judge-mode-guide__nav span { color: var(--rased-text-muted); font-size: 0.68rem; }
 .judge-mode-guide__reset { margin-top: 0.55rem; color: var(--sand-dark); font-size: 0.68rem; font-weight: 800; }
+
+.profile-mismatch-banner,
+.judge-preflight-banner {
+  position: fixed;
+  z-index: 1500;
+  inset-inline: 0.75rem;
+  top: 0.75rem;
+  width: min(560px, calc(100% - 1.5rem));
+  margin-inline: auto;
+  border: 1px solid var(--border-danger);
+  border-radius: var(--rased-radius-lg);
+  background: var(--surface-danger);
+  box-shadow: var(--rased-elevation-3);
+  padding: 0.75rem 0.9rem;
+  color: var(--status-critical);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+.profile-mismatch-banner p,
+.judge-preflight-banner p { font-weight: 700; }
+.judge-preflight-banner ul { margin-top: 0.4rem; padding-inline-start: 1.1rem; list-style: disc; }
+.judge-preflight-banner button {
+  margin-top: 0.5rem;
+  border: 1px solid var(--border-danger);
+  border-radius: 0.5rem;
+  background: var(--surface-primary);
+  padding: 0.3rem 0.7rem;
+  color: var(--status-critical);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
 
 .delivery-workspace { width: min(1180px, 100%); margin-inline: auto; padding: 2rem 1.5rem 4rem; }
 .delivery-workspace__header { display: flex; align-items: end; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rased-border-default); padding-bottom: 1.25rem; }

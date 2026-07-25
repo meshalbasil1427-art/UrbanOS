@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from './App'
 import { installApiMock } from './test/fetchMock'
+import { projectGeo, roadGeo, uoiPair } from './test/fixtures'
 
 vi.mock('./lib/googleMapsConfig', () => ({
   readGoogleMapsConfig: () => ({ apiKey: '', mapId: '' }),
@@ -307,5 +308,131 @@ describe('canonical cockpit routing', () => {
     ).toBeVisible()
     expect(window.location.search).toBe('?entity=project:P010')
     expect(await screen.findByText('متصلة جزئيًا')).toBeInTheDocument()
+  })
+})
+
+describe('judge journey preflight and demo truth', () => {
+  const extendedGeoOverview = {
+    roads: [
+      { ...roadGeo, road_id: 'R003', road_name: 'طريق أبي بكر الصديق', district: 'الصحافة' },
+      { ...roadGeo, road_id: 'R013', road_name: 'المحور الرئيسي بحي العارض', district: 'العارض' },
+    ],
+    projects: [
+      { ...projectGeo, project_id: 'P007', road_id: 'R003' },
+      { ...projectGeo, project_id: 'P008', road_id: 'R003' },
+      { ...projectGeo, project_id: 'P031', road_id: 'R013' },
+    ],
+    facilities: [],
+    districts: [],
+    counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
+    calculated_at: '2025-06-15T00:00:00',
+  }
+  const extendedUriAll = {
+    results: [
+      { road_id: 'R003', road_node_id: 'road:R003', final_score: 53, band: 'Poor', calculated_at: '2025-06-15T00:00:00' },
+      { road_id: 'R013', road_node_id: 'road:R013', final_score: 44, band: 'Poor', calculated_at: '2025-06-15T00:00:00' },
+    ],
+    count: 2,
+    calculated_at: '2025-06-15T00:00:00',
+  }
+  const extendedUiiAll = {
+    results: [
+      { project_id: 'P007', project_node_id: 'project:P007', affected_road_ids: ['R003'], final_score: 44, band: 'Moderate', calculated_at: '2025-06-15T00:00:00' },
+      { project_id: 'P008', project_node_id: 'project:P008', affected_road_ids: ['R003'], final_score: 42, band: 'Moderate', calculated_at: '2025-06-15T00:00:00' },
+      { project_id: 'P031', project_node_id: 'project:P031', affected_road_ids: ['R013'], final_score: 70, band: 'Severe', calculated_at: '2025-06-15T00:00:00' },
+    ],
+    count: 3,
+    calculated_at: '2025-06-15T00:00:00',
+  }
+  const p007p008Pair = {
+    project_id_a: 'P007',
+    project_id_b: 'P008',
+    final_score: 75,
+    band: 'Strong',
+    breakdown: uoiPair.breakdown,
+    weighted_contributions: [],
+    calculated_at: '2025-06-15T00:00:00',
+    explanation_notes: [],
+  }
+
+  it('refuses to start judge mode under baseline (extended-only cases missing) and explains why', async () => {
+    const user = userEvent.setup()
+    renderAt('/cockpit?view=overview')
+    await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' })
+
+    await user.click(await screen.findByRole('button', { name: 'فتح الخريطة الكاملة ←' }))
+    await screen.findByRole('button', { name: 'وضع العرض' })
+    await user.click(screen.getByRole('button', { name: 'وضع العرض' }))
+
+    expect(
+      await screen.findByText('تعذر بدء وضع العرض أمام لجنة التحكيم:'),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/P031/)).toBeInTheDocument()
+    expect(screen.getByText(/R013/)).toBeInTheDocument()
+    expect(window.location.search).not.toContain('mode=judge')
+  })
+
+  it('runs the full extended judge journey once every demo-truth case is available', async () => {
+    const user = userEvent.setup()
+    renderAt('/cockpit?view=overview', {
+      '/api/geo/overview': extendedGeoOverview,
+      '/api/uri/all': extendedUriAll,
+      '/api/uii/all': extendedUiiAll,
+      '/api/uoi/pair': p007p008Pair,
+      '/api/meta/model-context': {
+        reference_date: '2025-06-15',
+        context_type: 'prototype_model',
+        is_live: false,
+        data_profile: 'baseline',
+        dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
+      },
+    })
+    await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' })
+    await user.click(await screen.findByRole('button', { name: 'فتح الخريطة الكاملة ←' }))
+    await screen.findByRole('button', { name: 'وضع العرض' })
+
+    await user.click(screen.getByRole('button', { name: 'وضع العرض' }))
+    expect(screen.queryByText('تعذر بدء وضع العرض أمام لجنة التحكيم:')).not.toBeInTheDocument()
+    await waitFor(() => expect(window.location.search).toContain('mode=judge'))
+    expect(await screen.findByText('الخطوة 1 من 6')).toBeInTheDocument()
+
+    const next = () => screen.getByRole('button', { name: 'التالي' })
+
+    await user.click(next())
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R003'))
+    expect(screen.getByText('الخطوة 2 من 6')).toBeInTheDocument()
+
+    await user.click(next())
+    await waitFor(() => expect(window.location.search).toContain('pair=P007,P008'))
+    expect(screen.getByText('الخطوة 3 من 6')).toBeInTheDocument()
+
+    await user.click(next())
+    await waitFor(() => expect(window.location.search).toContain('entity=project:P031'))
+    expect(screen.getByText('الخطوة 4 من 6')).toBeInTheDocument()
+
+    await user.click(next())
+    await waitFor(() => expect(window.location.search).toContain('entity=road:R013'))
+    expect(screen.getByText('الخطوة 5 من 6')).toBeInTheDocument()
+
+    await user.click(next())
+    expect(screen.getByText('الخطوة 6 من 6')).toBeInTheDocument()
+    expect(next()).toBeDisabled()
+
+    // Demo Reset returns to the overview and clears the judge/entity state.
+    await user.click(screen.getByRole('button', { name: 'إنهاء الجولة وإعادة ضبط العرض' }))
+    await waitFor(() => expect(window.location.search).toBe('?view=overview'))
+    expect(
+      await screen.findByRole('heading', { name: 'ابدأ بالحالة التي تتطلب المراجعة الآن' }),
+    ).toBeVisible()
+  })
+
+  it('refuses a direct ?mode=judge deep link under baseline just like the toggle button', async () => {
+    renderAt('/cockpit?entity=road:R001&mode=judge')
+
+    expect(
+      await screen.findByText('تعذر بدء وضع العرض أمام لجنة التحكيم:'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(window.location.search).not.toContain('mode=judge'))
+    expect(screen.queryByText(/الخطوة \d من 6/)).not.toBeInTheDocument()
   })
 })

@@ -44,6 +44,8 @@ const defaultResponses: Record<string, unknown> = {
     reference_date: '2025-06-15',
     context_type: 'prototype_model',
     is_live: false,
+    data_profile: 'baseline',
+    dataset_counts: { roads: 1, projects: 2, facilities: 1, districts: 1 },
   },
   '/api/decision/road/R001': roadDecision,
   '/api/decision/project/P010': projectDecision,

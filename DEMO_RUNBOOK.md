@@ -32,9 +32,19 @@ Open `http://localhost:3000/cockpit`. The dataset header means model data throug
 - R003 road: `/cockpit?entity=road:R003`
 - P007/P008 coordination: `/cockpit?pair=P007,P008`
 - P031 community impact: `/cockpit?entity=project:P031`
-- Judge mode: `/cockpit?entity=road:R003&mode=judge`
+- Judge mode: `/cockpit?mode=judge` (also reachable via وضع العرض on the map toolbar)
 
-Use إنهاء وإعادة ضبط العرض to leave judge mode and clear the active case.
+Judge mode is a typed, six-step journey (النظرة العامة → R003 → P007+P008 →
+P031 → تقييم ما قبل التنفيذ → معاينة التواصل مع السكان) driven by السابق /
+التالي and a "الخطوة X من 6" counter. It runs a preflight check before it
+opens — backend connectivity, a matching frontend/backend data profile, and
+every step's demo-truth case (R003, P007, P008, the P007+P008 coordination
+pair, P031, R013) must resolve. **This means judge mode only starts under
+`RASED_DATA_PROFILE=extended_demo`** — R013 and P031 are extended-only
+cases. If any condition fails (including a direct `?mode=judge` deep link),
+the tour does not open; an Arabic banner explains exactly which condition
+failed. Use إنهاء الجولة وإعادة ضبط العرض to leave judge mode — it returns to
+`/cockpit?view=overview` and clears every judge/selection/filter/layer state.
 
 ## Three-minute demo
 
@@ -59,7 +69,9 @@ Run the three-minute flow, then:
 - If the key is unavailable, restart the frontend with `VITE_TOMTOM_ENABLED=false`; the interactive schematic map preserves selection, road, project, facility, and coordination context.
 - If the backend disconnects, confirm port 8000, then use إعادة الاتصال. Do not claim that stale or unavailable values are live.
 - If a deep link is malformed, use إعادة الضبط and reopen one of the canonical URLs above.
-- If presentation mode is left in an unexpected step, use إنهاء وإعادة ضبط العرض and reopen the judge URL.
+- If presentation mode is left in an unexpected step, use إنهاء الجولة وإعادة ضبط العرض and reopen the judge URL.
+- If the frontend build's `VITE_RASED_DATA_PROFILE` does not match the backend's `RASED_DATA_PROFILE`, a red banner explains the conflict and judge mode refuses to start; redeploy both with matching profiles rather than overriding the check.
+- The map always shows its actual provider status in Arabic (loading / TomTom متصل — بيانات حية / وضع احتياطي — خريطة تخطيطية / تعذر الاتصال). "بيانات حية" only appears once a live TomTom tile has actually loaded — never from API-key presence alone.
 
 ## What to claim
 

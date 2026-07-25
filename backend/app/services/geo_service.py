@@ -154,6 +154,19 @@ class GeoService:
             calculated_at=datetime.now(),
         )
 
+    async def get_dataset_counts(self) -> dict[str, int]:
+        """Return record counts straight from the repositories currently loaded."""
+        roads = await self._road_geometry_repository.get_all()
+        projects = await self._project_location_repository.get_all()
+        facilities = await self._facility_location_repository.get_all()
+        districts = await self._district_geometry_repository.get_all()
+        return {
+            "roads": len(roads),
+            "projects": len(projects),
+            "facilities": len(facilities),
+            "districts": len(districts),
+        }
+
     async def _road_lookup(self) -> dict[str, Road]:
         return {road.road_id: road for road in await self._road_service.list_all()}
 

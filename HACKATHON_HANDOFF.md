@@ -114,6 +114,36 @@ Do not change without a separately controlled stage:
 - Readiness, measurement, and ten-week pilot content is lazily loaded.
 - Skip navigation, focus treatments, semantic controls, dialog labeling, reduced-motion support, responsive RTL, and print styling are retained.
 
+## Prompt 4 — P0 Demo Truth & Judge Journey Integrity
+
+- `GET /api/meta/model-context` now also returns `data_profile` (the
+  `RASED_DATA_PROFILE` actually running) and `dataset_counts` (roads,
+  projects, facilities, districts) computed live from the loaded
+  repositories — never hard-coded.
+- The frontend treats that response as the source of truth for the active
+  data profile. `VITE_RASED_DATA_PROFILE` is only the build's *expectation*;
+  on a mismatch with the backend's runtime profile, a red Arabic banner
+  explains the conflict and judge mode refuses to start.
+- The Operational Overview's "حالات موثقة داخل النموذج" grid now renders only
+  the cases actually present in the current profile — under baseline it shows
+  R003 and the P007+P008 pair only; P031 and R013 do not appear at all (not
+  as disabled cards) until `extended_demo` is running.
+- Judge mode is now a single typed six-step journey (`src/lib/judgeJourney.ts`):
+  النظرة العامة → R003 → P007+P008 → P031 → تقييم ما قبل التنفيذ → معاينة
+  التواصل مع السكان, with السابق / التالي, a "الخطوة X من Y" counter, and
+  إنهاء الجولة وإعادة ضبط العرض. A preflight check (backend connectivity,
+  matching data profile, and every step's demo-truth case) gates every way
+  judge mode can start — the toggle button and a direct `?mode=judge` deep
+  link alike — so there is no clickable step that fails silently.
+- Demo Reset now returns to `/cockpit?view=overview` and clears selection,
+  pair, filters, layers, evidence tab, judge step, and the session-scoped
+  TomTom layer preference (previously it stayed on the map view and left
+  TomTom layer state in `sessionStorage`).
+- The map now exposes a typed provider status (`loading` / `tomtom-live` /
+  `schematic-config` / `schematic-error`) with matching Arabic text on
+  screen; "TomTom متصل — بيانات حية" is only shown after a live tile has
+  actually loaded, never from API-key presence alone.
+
 ## Canonical demo cases
 
 - R003 طريق أبي بكر الصديق: URI **53**, Poor / تحتاج مراجعة — `/cockpit?entity=road:R003`.
@@ -153,6 +183,31 @@ Re-run after the Stage 4b navigation and cockpit-layout correction:
 - Test-order caveat: running that targeted group without the architecture bootstrap first yields one isolation failure because the URI shape test reads the global graph store before building it. The full 292-test suite and the bootstrapped targeted suite pass; future hardening should make that fixture independent.
 - `git diff --check`: pass.
 - Browser: canonical deep links, live TomTom map, focused selections, judge mode, mobile 390×844, keyless fallback, copy/print affordances, and Arabic RTL were exercised.
+
+Re-run after P0 — Demo Truth & Judge Journey Integrity:
+
+- Backend full suite: 296/296 pass (292 baseline + 4 new `model-context`
+  profile-truth tests; one existing test updated for the new response shape).
+- Frontend tests: 23 files, 104/104 pass (16 new: judge-journey preflight and
+  step config, profile-mismatch messaging, TomTom provider-status labels, the
+  documented-cases availability grid, and App-level judge-journey/deep-link/
+  demo-reset integration tests).
+- Frontend app typecheck, Node typecheck, lint (same six pre-existing Fast
+  Refresh warnings), and production build: all pass.
+- Values re-verified straight from the running backend (not assumed): R003
+  URI 53, P007 UII 44, P008 UII 42, P007+P008 UOI 75, P031 UII 70, R013 URI
+  44, P031+P039 UOI 85 — all match the expected reference exactly, in both
+  `baseline` and `extended_demo`, with `baseline` correctly returning 404 for
+  R013 and P031.
+- Browser: baseline overview (no P031/R013 cards), extended_demo overview
+  (all four cards, real scores), direct P031/R013 deep links under both
+  profiles, judge-mode preflight failure under baseline (with an explanation
+  banner, including via a direct `?mode=judge` link), the full six-step judge
+  journey under extended_demo, Demo Reset back to the overview, and the
+  schematic-fallback provider-status label were exercised and screenshotted
+  to `frontend/screenshots/p0-demo-truth/`. A live TomTom connection could
+  not be exercised in this sandbox (no TomTom credential available); the
+  typed status logic and its Arabic labels are covered by unit tests instead.
 
 ## Run commands
 
@@ -203,6 +258,10 @@ git status --short --branch
 - `RELEASE_CHECKLIST.md`
 - `SCREENSHOT_INDEX.md`
 - `frontend/screenshots/final/`
+- `P0_IMPLEMENTATION_REPORT.md`
+- `DEMO_TRUTH_MATRIX.md`
+- `DEPLOYMENT_ENV_PLAN.md`
+- `frontend/screenshots/p0-demo-truth/`
 
 ## Known limitations and future integration
 

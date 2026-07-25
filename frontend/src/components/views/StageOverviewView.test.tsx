@@ -110,3 +110,78 @@ describe('StageOverviewView operational hierarchy', () => {
     expect(screen.getByText('غير متوفر')).toBeInTheDocument()
   })
 })
+
+describe('StageOverviewView documented-cases availability truth', () => {
+  const extendedRoads = [
+    { ...roadGeo, road_id: 'R003' },
+    { ...roadGeo, road_id: 'R013' },
+  ]
+  const extendedProjects = [
+    { ...projectGeo, project_id: 'P007', road_id: 'R003' },
+    { ...projectGeo, project_id: 'P008', road_id: 'R003' },
+    { ...projectGeo, project_id: 'P031', road_id: 'R013' },
+  ]
+
+  it('does not render P031 or R013 as disabled documented cards under baseline', () => {
+    render(
+      <StageOverviewView
+        apiConnected
+        counts={{ roads: 12, projects: 30, facilities: 20, districts: 8 }}
+        roads={[{ ...roadGeo, road_id: 'R003' }]}
+        projects={[
+          { ...projectGeo, project_id: 'P007', road_id: 'R003' },
+          { ...projectGeo, project_id: 'P008', road_id: 'R003' },
+        ]}
+        uriByRoadId={new Map()}
+        uiiByProjectId={new Map()}
+        onNavigate={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenPriorityRoad={vi.fn()}
+        onOpenProject={vi.fn()}
+        onOpenCoordination={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /مراجعة طريق · R003/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /فرصة تنسيق · P007 \+ P008/ })).toBeInTheDocument()
+    expect(screen.queryByText(/أثر مشروع · P031/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/ما قبل التنفيذ · R013/)).not.toBeInTheDocument()
+  })
+
+  it('renders all four documented cases under extended_demo and opens them', async () => {
+    const user = userEvent.setup()
+    const onOpenPriorityRoad = vi.fn()
+    const onOpenCoordination = vi.fn()
+    const onOpenProject = vi.fn()
+
+    render(
+      <StageOverviewView
+        apiConnected
+        counts={{ roads: 20, projects: 55, facilities: 36, districts: 12 }}
+        roads={extendedRoads}
+        projects={extendedProjects}
+        uriByRoadId={new Map()}
+        uiiByProjectId={new Map()}
+        onNavigate={vi.fn()}
+        onOpenMap={vi.fn()}
+        onOpenPriorityRoad={onOpenPriorityRoad}
+        onOpenProject={onOpenProject}
+        onOpenCoordination={onOpenCoordination}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /مراجعة طريق · R003/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /فرصة تنسيق · P007 \+ P008/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /أثر مشروع · P031/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ما قبل التنفيذ · R013/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /أثر مشروع · P031/ }))
+    expect(onOpenProject).toHaveBeenCalledWith('P031')
+
+    await user.click(screen.getByRole('button', { name: /ما قبل التنفيذ · R013/ }))
+    expect(onOpenPriorityRoad).toHaveBeenCalledWith('R013')
+
+    await user.click(screen.getByRole('button', { name: /فرصة تنسيق · P007 \+ P008/ }))
+    expect(onOpenCoordination).toHaveBeenCalledWith('P007', 'P008')
+  })
+})

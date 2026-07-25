@@ -22,6 +22,8 @@ import { useLazyUoiPair } from '../../hooks/useLazyUoiPair'
 import { useTomTomEvidence } from '../../hooks/useTomTomEvidence'
 import { calculateProjectImpactZone } from '../../lib/projectImpactZone'
 import { isExtendedDemoProfile } from '../../lib/dataProfile'
+import { readTomTomLayers, writeTomTomLayers } from '../../lib/tomTomLayerStorage'
+import type { JudgeAutoOpenPanel } from '../../lib/judgeJourney'
 import type { CockpitEvidenceTab } from '../../lib/cockpitUrlState'
 import type { ProductStep } from '../../lib/productSteps'
 import type {
@@ -40,11 +42,7 @@ import type {
   URIResult,
 } from '../../types/api'
 import type { CockpitCase } from '../../types/cockpitCase'
-import {
-  DEFAULT_TOMTOM_VISUAL_LAYERS,
-  type MunicipalMapMode,
-  type TomTomVisualLayerState,
-} from '../../types/mapDecision'
+import type { MunicipalMapMode, TomTomVisualLayerState } from '../../types/mapDecision'
 import { CockpitEntityList } from '../map/CockpitEntityList'
 import { MapControls } from '../map/MapControls'
 import { MapDecisionHint } from '../map/MapDecisionHint'
@@ -118,6 +116,10 @@ interface MapEvidenceViewProps {
   onNavigate: (step: ProductStep) => void
   judgeMode: boolean
   onJudgeModeToggle: () => void
+  /** Set by the judge journey when the current step should auto-open a drawer. */
+  judgeAutoOpenPanel?: JudgeAutoOpenPanel
+  /** Changes on every step visit (even repeats) so the effect can re-fire. */
+  judgeAutoOpenToken?: string
   onRetrySpatial?: () => void
 }
 
@@ -125,18 +127,6 @@ function countActiveFilters(filters: ProjectFiltersState): number {
   return [filters.status, filters.projectType, filters.agency, filters.uiiBand].filter(
     Boolean,
   ).length
-}
-
-const TOMTOM_LAYER_STORAGE_KEY = 'rased:tomtom-visual-layers:v2'
-
-function readTomTomLayers(): TomTomVisualLayerState {
-  if (typeof window === 'undefined') return DEFAULT_TOMTOM_VISUAL_LAYERS
-  try {
-    const stored = JSON.parse(window.sessionStorage.getItem(TOMTOM_LAYER_STORAGE_KEY) ?? '{}') as Partial<TomTomVisualLayerState>
-    return { ...DEFAULT_TOMTOM_VISUAL_LAYERS, ...stored }
-  } catch {
-    return DEFAULT_TOMTOM_VISUAL_LAYERS
-  }
 }
 
 export function MapEvidenceView({
@@ -178,6 +168,8 @@ export function MapEvidenceView({
   onNavigate,
   judgeMode,
   onJudgeModeToggle,
+  judgeAutoOpenPanel,
+  judgeAutoOpenToken,
   onRetrySpatial,
 }: MapEvidenceViewProps) {
   const [beforeYouDigOpen, setBeforeYouDigOpen] = useState(false)
@@ -487,18 +479,40 @@ export function MapEvidenceView({
 
   const changeTomTomLayers = useCallback((layers: TomTomVisualLayerState) => {
     setTomTomLayers(layers)
-    window.sessionStorage.setItem(TOMTOM_LAYER_STORAGE_KEY, JSON.stringify(layers))
+    writeTomTomLayers(layers)
   }, [])
 
   const openBeforeYouDig = useCallback(() => {
     setBeforeYouDigOpen(true)
-    if (impactProject) changeTomTomLayers({ ...tomTomLayers, impactZone: true })
-  }, [impactProject, tomTomLayers, changeTomTomLayers])
+    if (impactProject) {
+      setTomTomLayers((current) => {
+        if (current.impactZone) return current
+        const next = { ...current, impactZone: true }
+        writeTomTomLayers(next)
+        return next
+      })
+    }
+  }, [impactProject])
 
   const openResidentCommunication = useCallback(() => {
     setResidentCommunicationOpen(true)
-    changeTomTomLayers({ ...tomTomLayers, impactZone: true })
-  }, [tomTomLayers, changeTomTomLayers])
+    setTomTomLayers((current) => {
+      if (current.impactZone) return current
+      const next = { ...current, impactZone: true }
+      writeTomTomLayers(next)
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!judgeAutoOpenPanel) return
+    if (judgeAutoOpenPanel === 'beforeYouDig') openBeforeYouDig()
+    else if (judgeAutoOpenPanel === 'residentCommunication') openResidentCommunication()
+    // Keyed on the token (not the panel functions) so a revisited step can
+    // re-trigger without the effect ever depending on identities that these
+    // very calls change — that dependency shape is what caused the loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [judgeAutoOpenToken, judgeAutoOpenPanel])
 
   const hasAnySpatial =
     roads.length > 0 ||
@@ -536,18 +550,6 @@ export function MapEvidenceView({
         activeSelection || hasCaseNotice ? 'has-drawer' : ''
       }`}
     >
-      {judgeMode ? (
-        <aside className="judge-mode-guide" aria-label="دليل العرض أمام لجنة التحكيم">
-          <div><p>وضع العرض · 3–5 دقائق</p><strong>رحلة قرار موثقة من الطريق إلى المراجعة البلدية</strong></div>
-          <ol>
-            <li><button type="button" onClick={() => { const road = roads.find((item) => item.road_id === 'R003'); if (road) selectRoadAndFit(road) }}>1 · R003 موثوقية الطريق</button></li>
-            <li><button type="button" onClick={() => onCoordinationSelect('P007', 'P008')}>2 · P007 + P008 تنسيق</button></li>
-            <li><button type="button" onClick={() => { const project = projects.find((item) => item.project_id === 'P031'); if (project) selectProjectAndFit(project) }}>3 · P031 نطاق التأثر</button></li>
-            <li><button type="button" onClick={openBeforeYouDig} disabled={!selectedRoadForDig}>4 · تقييم ما قبل التنفيذ</button></li>
-          </ol>
-          <button type="button" className="judge-mode-guide__reset" onClick={handleResetMap}>إنهاء وإعادة ضبط العرض</button>
-        </aside>
-      ) : null}
       <aside className={`control-rail ${railExpanded ? 'is-expanded' : ''}`}>
         <Button
           variant="ghost"

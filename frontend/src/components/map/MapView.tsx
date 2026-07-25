@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 
 import { SchematicMap } from './SchematicMap'
 import { isTomTomConfigured } from '../../lib/tomTomConfig'
+import { mapProviderStatusLabelAr, type MapProviderStatus } from '../../lib/mapProviderStatus'
 import type { LayerVisibility } from '../ui/LayerToggle'
 import type {
   DistrictGeoResponse,
@@ -55,9 +56,20 @@ interface MapViewProps {
 }
 
 export function MapView(props: MapViewProps) {
+  const configured = isTomTomConfigured()
   const [tomTomFailed, setTomTomFailed] = useState(false)
+  const [tomTomLive, setTomTomLive] = useState(false)
+
+  const status: MapProviderStatus = !configured
+    ? 'schematic-config'
+    : tomTomFailed
+      ? 'schematic-error'
+      : tomTomLive
+        ? 'tomtom-live'
+        : 'loading'
+
   const schematic = (
-    <div className="h-full w-full" data-map-provider={tomTomFailed ? 'schematic-error' : 'schematic-config'}>
+    <div className="h-full w-full" data-map-provider={status}>
       <SchematicMap
       roads={props.roads}
       projects={props.projects}
@@ -76,16 +88,18 @@ export function MapView(props: MapViewProps) {
       onFacilitySelect={props.onFacilitySelect}
       onDistrictSelect={props.onDistrictSelect}
       />
+      <p className="tomtom-map__status">{mapProviderStatusLabelAr(status)}</p>
     </div>
   )
 
-  if (!isTomTomConfigured() || tomTomFailed) return schematic
+  if (!configured || tomTomFailed) return schematic
 
   return (
     <Suspense fallback={schematic}>
       <TomTomMap
         {...props}
         onFatalError={() => setTomTomFailed(true)}
+        onProviderReady={() => setTomTomLive(true)}
       />
     </Suspense>
   )

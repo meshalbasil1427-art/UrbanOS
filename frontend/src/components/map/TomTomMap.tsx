@@ -68,6 +68,7 @@ interface TomTomMapProps {
   cameraToken: string
   overviewToken: string
   onFatalError: () => void
+  onProviderReady?: () => void
   onVisibilityChange: (visibility: LayerVisibility) => void
   onTomTomLayersChange: (layers: TomTomVisualLayerState) => void
   onRoadSelect: (road: RoadGeoResponse) => void
@@ -197,7 +198,10 @@ export function TomTomMap(props: TomTomMapProps) {
                 props.onFatalError()
               }
             },
-            tileload: () => { baseErrors.current = 0 },
+            tileload: () => {
+              baseErrors.current = 0
+              props.onProviderReady?.()
+            },
           }}
         />
         {props.tomTomLayers.traffic ? <TileLayer url={tomTomFlowTileUrl()} opacity={0.58} zIndex={250} eventHandlers={{ tileerror: () => setTrafficError(true), tileload: () => setTrafficError(false) }} /> : null}

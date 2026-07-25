@@ -17,6 +17,7 @@ import type {
   ComplaintResponse,
   FacilityResponse,
   GeoOverviewResponse,
+  ModelContextResponse,
   ProjectResponse,
   RoadAdjacencyResponse,
   RoadResponse,
@@ -58,6 +59,8 @@ export interface MapDataState {
   errors: string[]
   availability: DataAvailability
   modelReferenceDate: string | null
+  modelContext: ModelContextResponse | null
+  modelContextError: string | null
   disclaimer: string | null
   reload: () => void
 }
@@ -106,6 +109,8 @@ export function useMapData(): MapDataState {
   const [geoError, setGeoError] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
   const [modelReferenceDate, setModelReferenceDate] = useState<string | null>(null)
+  const [modelContext, setModelContext] = useState<ModelContextResponse | null>(null)
+  const [modelContextError, setModelContextError] = useState<string | null>(null)
   const [layerAvailability, setLayerAvailability] =
     useState<LayerAvailabilityMap>(() => createLayerAvailability())
 
@@ -269,10 +274,16 @@ export function useMapData(): MapDataState {
     let cancelled = false
     void fetchModelContext()
       .then((context) => {
-        if (!cancelled) setModelReferenceDate(context.reference_date)
+        if (cancelled) return
+        setModelReferenceDate(context.reference_date)
+        setModelContext(context)
+        setModelContextError(null)
       })
-      .catch(() => {
-        if (!cancelled) setModelReferenceDate(null)
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setModelReferenceDate(null)
+        setModelContext(null)
+        setModelContextError(errorMessage(error, 'سياق النموذج'))
       })
     return () => {
       cancelled = true
@@ -314,6 +325,8 @@ export function useMapData(): MapDataState {
       errors,
       availability,
       modelReferenceDate,
+      modelContext,
+      modelContextError,
       disclaimer,
       reload: load,
     }),
@@ -340,6 +353,8 @@ export function useMapData(): MapDataState {
       errors,
       availability,
       modelReferenceDate,
+      modelContext,
+      modelContextError,
       disclaimer,
       load,
     ],

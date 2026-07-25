@@ -38,6 +38,13 @@ async def test_meta_model_context_endpoint(client):
         "reference_date": "2025-06-15",
         "context_type": "prototype_model",
         "is_live": False,
+        "data_profile": "baseline",
+        "dataset_counts": {
+            "roads": 12,
+            "projects": 30,
+            "facilities": 20,
+            "districts": 8,
+        },
     }
 
 

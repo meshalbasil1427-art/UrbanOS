@@ -1,0 +1,68 @@
+# Demo Truth Matrix
+
+Source of truth: a live `uvicorn app.main:app` process queried directly per
+`RASED_DATA_PROFILE`, reference date `2025-06-15` (`model_reference_date`,
+fixed — never wall-clock time). Re-derive at any time with:
+
+```
+RASED_DATA_PROFILE=baseline      PYTHONPATH=backend python -m uvicorn app.main:app --port 8000 &
+curl -s localhost:8000/api/uri/road/R003 | jq .final_score
+```
+
+## Case values
+
+| Case | Metric | baseline | extended_demo | Expected (task spec) | Match |
+|---|---|---|---|---|---|
+| R003 | URI | 53 | 53 | 53 | ✅ |
+| P007 | UII | 44 | 44 | 44 | ✅ |
+| P008 | UII | 42 | 42 | 42 | ✅ |
+| P007+P008 | UOI | 75 | 75 | 75 | ✅ |
+| R013 | URI | *not found (404)* | 44 | 44 | ✅ |
+| P031 | UII | *not found (404)* | 70 | 70 | ✅ |
+| P031+P039 | UOI | *not found (404, P039 missing)* | 85 | 85 | ✅ |
+
+No value required a discrepancy explanation — every figure the task
+specified matches the backend exactly, in both profiles. No engine code,
+weight, or threshold was changed to make this true; these are the values the
+existing `uri_calculation_service.py` / `uii_calculation_service.py` /
+`uoi_calculation_service.py` already produced from the checked-in CSV data.
+
+## Dataset counts (`GET /api/meta/model-context`)
+
+| Profile | roads | projects | facilities | districts |
+|---|---|---|---|---|
+| baseline | 12 | 30 | 20 | 8 |
+| extended_demo | 20 | 55 | 36 | 12 |
+
+Computed live in `GeoService.get_dataset_counts()` from the repositories
+actually loaded for the running process — not hard-coded, not cached from a
+prior profile.
+
+## Stale hard-coded values search
+
+Searched `frontend/src` and repo-root docs for literal figures that would
+contradict the backend (e.g. `R003` paired with `55` instead of `53`, `UII`
+paired with `43` instead of `44`/`42`/`70`). None were found. All score
+displays in `StageOverviewView.tsx`, `MapEvidenceView.tsx`,
+`CaseSummaryBar.tsx`, and the decision/evidence panels read from
+`uriByRoadId` / `uiiByProjectId` / `UOIPairResult` fetched from the API, not
+from literals.
+
+## Availability truth per profile
+
+| Case | baseline | extended_demo |
+|---|---|---|
+| R003 documented card (Overview) | shown | shown |
+| P007+P008 documented card (Overview) | shown | shown |
+| P031 documented card (Overview) | **not rendered** (was previously a disabled card — now removed entirely under baseline) | shown, opens |
+| R013 documented card (Overview) | **not rendered** | shown, opens |
+| Judge mode (six-step journey) | refuses to start (`preflight.ok === false`); explains R013/P031 unavailable, among any other unmet condition | starts; all six steps resolve |
+
+## `is_live` truth
+
+`is_live` is always `false` from `/api/meta/model-context` — the prototype
+model itself is never live, only a fixed reference-date snapshot of CSV
+data. The only thing that can be genuinely "live" in this product is a
+TomTom map connection, and even that is now truthfully gated: the frontend
+only shows "TomTom متصل — بيانات حية" after a real tile load succeeds
+(`MapProviderStatus === 'tomtom-live'`), never from API-key presence alone.

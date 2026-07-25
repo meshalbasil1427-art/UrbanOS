@@ -1,9 +1,10 @@
-import { lazy, Suspense, useCallback, useMemo } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ProductShell } from './components/layout/ProductShell'
 import { WelcomePage } from './components/layout/WelcomePage'
 import { ErrorState } from './components/ui/ErrorState'
 import { LoadingState } from './components/ui/LoadingState'
+import { JudgeJourneyGuide } from './components/panels/JudgeJourneyGuide'
 import { MapEvidenceView } from './components/views/MapEvidenceView'
 import { ProjectConflictsView } from './components/views/ProjectConflictsView'
 import { ProjectTrafficImpactView } from './components/views/ProjectTrafficImpactView'
@@ -25,11 +26,18 @@ import {
   visibilityFromUrl,
 } from './lib/cockpitViewState'
 import type { CockpitView } from './lib/cockpitUrlState'
+import { profileMismatchMessageAr } from './lib/dataProfile'
+import {
+  JUDGE_JOURNEY_STEPS,
+  JUDGE_JOURNEY_STEP_COUNT,
+  evaluateJudgePreflight,
+} from './lib/judgeJourney'
 import type { ProductStep } from './lib/productSteps'
 import {
   resolveCockpitCase,
   resolveMapSelectionFromUrl,
 } from './lib/resolveCockpitCase'
+import { clearTomTomLayerPreference } from './lib/tomTomLayerStorage'
 import type {
   DistrictGeoResponse,
   FacilityGeoResponse,
@@ -80,6 +88,50 @@ function ProductApp() {
   const canRetryConnection =
     mapData.availability.unavailableLayers.length > 0 &&
     !Object.values(mapData.availability.layers).includes('loading')
+
+  /* Backend model context is the actual source of truth for the running data
+   * profile — VITE_RASED_DATA_PROFILE is only the frontend build's
+   * expectation, never proof of what the server is actually serving. */
+  const runtimeDataProfile = mapData.modelContext?.data_profile ?? null
+  const profileMismatchMessage = profileMismatchMessageAr(runtimeDataProfile)
+
+  const judgeCoordinationProjectIds = useMemo(() => ['P007', 'P008'] as const, [])
+  const judgeCoordinationPair = useLazyUoiPair(judgeCoordinationProjectIds)
+  const judgePreflight = useMemo(
+    () =>
+      evaluateJudgePreflight({
+        apiConnected,
+        runtimeProfile: runtimeDataProfile,
+        profileMismatch: profileMismatchMessage != null,
+        hasR003: (geo?.roads ?? []).some((road) => road.road_id === 'R003'),
+        hasP007: (geo?.projects ?? []).some((project) => project.project_id === 'P007'),
+        hasP008: (geo?.projects ?? []).some((project) => project.project_id === 'P008'),
+        coordinationPairAvailable: judgeCoordinationPair.available,
+        hasP031: (geo?.projects ?? []).some((project) => project.project_id === 'P031'),
+        hasR013: (geo?.roads ?? []).some((road) => road.road_id === 'R013'),
+      }),
+    [
+      apiConnected,
+      runtimeDataProfile,
+      profileMismatchMessage,
+      geo?.roads,
+      geo?.projects,
+      judgeCoordinationPair.available,
+    ],
+  )
+  const [judgeStepIndex, setJudgeStepIndex] = useState(0)
+  const [judgeBlockedReasons, setJudgeBlockedReasons] = useState<string[] | null>(null)
+
+  /* The preflight gate must hold for every way judge mode can become active —
+   * the toggle button, a direct `?mode=judge` deep link, or Back/Forward
+   * restoring one — not just the button click path. */
+  useEffect(() => {
+    if (judgeMode && !judgePreflight.ok) {
+      setJudgeBlockedReasons(judgePreflight.reasonsAr)
+      navigate({ ...urlState, presentationMode: undefined })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [judgeMode, judgePreflight.ok])
 
   const urlMapSelection = useMemo(
     () => resolveMapSelectionFromUrl(urlState, geo),
@@ -381,23 +433,90 @@ function ProductApp() {
     })
   }, [replaceUrlState, urlState])
 
+  /* Demo Reset: returns to /cockpit?view=overview and clears every piece of
+   * durable state a judge tour or manual exploration may have accumulated —
+   * entity/pair selection, filters, layers, evidence tab, presentation mode,
+   * the judge step counter, and session-scoped TomTom layer preferences. */
   const handleResetView = useCallback(() => {
+    setJudgeStepIndex(0)
+    setJudgeBlockedReasons(null)
+    clearTomTomLayerPreference()
     navigate({
-      ...urlState,
       selection: { kind: 'neutral' },
+      layers: null,
       filters: {},
       evidenceTab: 'summary',
       presentationMode: undefined,
-      view: 'map',
+      view: 'overview',
     })
-  }, [navigate, urlState])
+  }, [navigate])
 
   const handleJudgeModeToggle = useCallback(() => {
+    if (urlState.presentationMode === 'judge') {
+      setJudgeStepIndex(0)
+      setJudgeBlockedReasons(null)
+      navigate({ ...urlState, presentationMode: undefined })
+      return
+    }
+    if (!judgePreflight.ok) {
+      setJudgeBlockedReasons(judgePreflight.reasonsAr)
+      return
+    }
+    setJudgeBlockedReasons(null)
+    setJudgeStepIndex(0)
     navigate({
       ...urlState,
-      presentationMode: urlState.presentationMode === 'judge' ? undefined : 'judge',
+      presentationMode: 'judge',
+      selection: { kind: 'neutral' },
+      view: 'overview',
     })
-  }, [navigate, urlState])
+  }, [navigate, urlState, judgePreflight])
+
+  const applyJudgeStep = useCallback(
+    (index: number) => {
+      const clamped = Math.min(Math.max(index, 0), JUDGE_JOURNEY_STEP_COUNT - 1)
+      setJudgeStepIndex(clamped)
+      const step = JUDGE_JOURNEY_STEPS[clamped]
+      const base = { ...urlState, presentationMode: 'judge' as const, view: undefined }
+      switch (step.id) {
+        case 'overview':
+          navigate({ ...base, selection: { kind: 'neutral' }, view: 'overview' })
+          break
+        case 'r003':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R003' } } })
+          break
+        case 'coordination':
+          navigate({ ...base, selection: { kind: 'pair', projectIds: ['P007', 'P008'] as const } })
+          break
+        case 'p031':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'project', id: 'P031' } } })
+          break
+        case 'preExecution':
+        case 'closing':
+          navigate({ ...base, selection: { kind: 'entity', entity: { kind: 'road', id: 'R013' } } })
+          break
+      }
+    },
+    [navigate, urlState],
+  )
+
+  const handleJudgePrevious = useCallback(() => {
+    applyJudgeStep(judgeStepIndex - 1)
+  }, [applyJudgeStep, judgeStepIndex])
+
+  const handleJudgeNext = useCallback(() => {
+    applyJudgeStep(judgeStepIndex + 1)
+  }, [applyJudgeStep, judgeStepIndex])
+
+  const judgeAutoOpenPanel =
+    urlState.presentationMode === 'judge'
+      ? JUDGE_JOURNEY_STEPS[judgeStepIndex].id === 'preExecution'
+        ? 'beforeYouDig'
+        : JUDGE_JOURNEY_STEPS[judgeStepIndex].id === 'closing'
+          ? 'residentCommunication'
+          : null
+      : null
+  const judgeAutoOpenToken = `${urlState.presentationMode ?? 'off'}-${judgeStepIndex}`
 
   /* Welcome is a real entry page, independent of backend availability, so it
    * appears immediately at the product entry URL without waiting on data. */
@@ -553,10 +672,41 @@ function ProductApp() {
             onNavigate={navigateToView}
             judgeMode={judgeMode}
             onJudgeModeToggle={handleJudgeModeToggle}
+            judgeAutoOpenPanel={judgeAutoOpenPanel}
+            judgeAutoOpenToken={judgeAutoOpenToken}
           />
         )}
       </ProductShell>
 
+      {profileMismatchMessage ? (
+        <div className="profile-mismatch-banner" role="alert">
+          <p>{profileMismatchMessage}</p>
+        </div>
+      ) : null}
+
+      {judgeBlockedReasons ? (
+        <div className="judge-preflight-banner" role="alert">
+          <p>تعذر بدء وضع العرض أمام لجنة التحكيم:</p>
+          <ul>
+            {judgeBlockedReasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setJudgeBlockedReasons(null)}>
+            إغلاق
+          </button>
+        </div>
+      ) : null}
+
+      {judgeMode ? (
+        <JudgeJourneyGuide
+          stepIndex={judgeStepIndex}
+          onPrevious={handleJudgePrevious}
+          onNext={handleJudgeNext}
+          onSelectStep={applyJudgeStep}
+          onEnd={handleResetView}
+        />
+      ) : null}
     </div>
   )
 }
