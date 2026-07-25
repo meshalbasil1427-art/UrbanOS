@@ -17,9 +17,10 @@ export function tomTomBaseTileUrl(includeArabicView = true): string {
 }
 
 export function tomTomFlowTileUrl(): string {
-  // Optional (off by default) live-flow overlay drawn on transparent tiles;
-  // the `relative` scheme reads correctly over the light base.
-  return `https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?apiVersion=2&style=relative&tileSize=256&key=${encodeURIComponent(TOMTOM_API_KEY)}`
+  // Optional (off by default) live-flow overlay drawn on transparent tiles.
+  // `relative` is not a supported Orbis v2 traffic-flow raster style; `light`
+  // is the supported style that reads correctly over the light base.
+  return `https://api.tomtom.com/maps/orbis/traffic/flow/raster/tile/{z}/{x}/{y}?apiVersion=2&style=light&tileSize=256&key=${encodeURIComponent(TOMTOM_API_KEY)}`
 }
 
 export function tomTomIncidentTileUrl(): string {
