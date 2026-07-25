@@ -142,7 +142,6 @@ export function useMapData(): MapDataState {
         setGeo(result)
         setGeoError(null)
         setGeoLoading(false)
-        setLoading(false)
         markLayer('geo', 'available')
       })
       .catch((error: unknown) => {

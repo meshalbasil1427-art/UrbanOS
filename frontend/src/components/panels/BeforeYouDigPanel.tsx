@@ -439,11 +439,40 @@ export function BeforeYouDigPanel({
               <details className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-secondary)] p-4">
                 <summary className="cursor-pointer text-sm font-bold text-[var(--urban-text)] focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">لماذا ظهرت هذه التوصية؟</summary>
                 <div className="mt-3 space-y-2 text-sm text-[var(--urban-text-muted)]">
-                  {readinessScore != null ? <p>طريق {readinessScore <= 59 ? 'منخفض الموثوقية' : 'مستقر نسبيًا'} <span className="urban-chip">نموذج راصد</span></p> : null}
-                  {highestProjectImpact ? <p>مشروع بأثر {projectImpactStatusAr(highestProjectImpact.impact.band)} <span className="urban-chip">نموذج راصد</span></p> : null}
-                  {relatedProjects.length > 0 ? <p>{relatedProjects.length} مشاريع مرتبطة بالطريق <span className="urban-chip">بيانات نموذجية</span></p> : null}
-                  {topOpportunity ? <p>فرصة تنسيق {coordinationLevelAr(topOpportunity.band)} <span className="urban-chip">نموذج راصد</span></p> : null}
-                  {liveEvidence.traffic ? <p>التأخير المروري الحالي دليل إضافي لا يغير درجة URI الأساسية <span className="urban-chip">بيانات TomTom الحية</span></p> : null}
+                  {readinessScore != null ? (
+                    <p>
+                      موثوقية الطريق {readinessScore} من 100 —{' '}
+                      {readinessScore <= 59
+                        ? 'دون عتبة الاعتماد المطمئن، ولذلك تتطلب مراجعة بلدية لحالة الطريق قبل اعتماد أعمال جديدة عليه.'
+                        : 'ضمن نطاق مستقر نسبيًا، مع استمرار المتابعة البلدية المعتادة.'}{' '}
+                      <span className="urban-chip">نموذج راصد</span>
+                    </p>
+                  ) : null}
+                  {highestProjectImpact ? (
+                    <p>
+                      أعلى أثر مشروع {highestProjectImpact.impact.final_score} من 100 (
+                      {projectImpactStatusAr(highestProjectImpact.impact.band)}) — كلما ارتفع الأثر، زادت الحاجة لمراجعة توقيت التنفيذ وخطة إدارة الحركة قبل بدء الأعمال.{' '}
+                      <span className="urban-chip">نموذج راصد</span>
+                    </p>
+                  ) : null}
+                  {relatedProjects.length > 0 ? (
+                    <p>
+                      {relatedProjects.length} مشاريع قائمة على الطريق نفسه — تزايد عدد الأعمال المتزامنة يرفع ضغط التنفيذ ويستدعي تنسيق الجدولة بينها.{' '}
+                      <span className="urban-chip">بيانات نموذجية</span>
+                    </p>
+                  ) : null}
+                  {topOpportunity ? (
+                    <p>
+                      فرصة تنسيق {topOpportunity.final_score} من 100 ({coordinationLevelAr(topOpportunity.band)}) — مشروع آخر على المحور نفسه ضمن فترة متقاربة، ولذلك يوصى بمراجعة مشتركة للجدولين قبل الاعتماد.{' '}
+                      <span className="urban-chip">نموذج راصد</span>
+                    </p>
+                  ) : null}
+                  {liveEvidence.traffic ? (
+                    <p>
+                      دليل حركة حي من TomTom يوضح السياق المروري الحالي دون أن يغيّر درجة موثوقية الطريق الأساسية.{' '}
+                      <span className="urban-chip">بيانات TomTom الحية</span>
+                    </p>
+                  ) : null}
                   <p className="font-semibold text-[var(--urban-text)]">النتيجة: مراجعة بشرية من الجهة المختصة قبل التنفيذ.</p>
                 </div>
               </details>

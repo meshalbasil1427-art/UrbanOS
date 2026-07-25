@@ -130,9 +130,12 @@ function ProductApp() {
    * the initial data load to settle first — otherwise a direct deep link
    * would see `apiConnected: false` on the very first render (before any
    * fetch resolves) and get permanently blocked before the real data, which
-   * would have passed preflight, ever arrives. */
+   * would have passed preflight, ever arrives. The coordination pair is a
+   * separate lazy request outside `mapData`'s own load pass, so it is waited
+   * on explicitly too — otherwise a fast `mapData` settle could still race
+   * ahead of it and block a deep link that would have passed a moment later. */
   useEffect(() => {
-    if (!judgeMode || mapData.loading) return
+    if (!judgeMode || mapData.loading || judgeCoordinationPair.loading) return
     if (!judgePreflight.ok) {
       setJudgeBlockedReasons(judgePreflight.reasonsAr)
       setJudgeStepIndex(0)
@@ -154,7 +157,7 @@ function ProductApp() {
       { replace: true },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [judgeMode, judgePreflight.ok, mapData.loading])
+  }, [judgeMode, judgePreflight.ok, mapData.loading, judgeCoordinationPair.loading])
 
   const urlMapSelection = useMemo(
     () => resolveMapSelectionFromUrl(urlState, geo),

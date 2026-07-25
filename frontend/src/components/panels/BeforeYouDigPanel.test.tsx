@@ -139,4 +139,56 @@ describe('Before You Dig safety boundary', () => {
     expect(screen.getAllByText(unavailableLabel()).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/لا توجد/).length).toBeGreaterThan(0)
   })
+
+  it('connects each explanation to the actual runtime score and to why it matters, without inventing a confidence figure', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'افتح الملخص' }))
+    await user.click(
+      screen.getByText('لماذا ظهرت هذه التوصية؟'),
+    )
+
+    // Road reliability: the live URI fixture score (48) drives both the
+    // number shown and which explanation branch renders — not a literal.
+    expect(
+      screen.getByText(/موثوقية الطريق 48 من 100/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/تتطلب مراجعة بلدية لحالة الطريق قبل اعتماد أعمال جديدة عليه/),
+    ).toBeInTheDocument()
+
+    // Project impact: connects the live UII score to timing/traffic planning.
+    expect(
+      screen.getByText(/أعلى أثر مشروع 71 من 100/),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/زادت الحاجة لمراجعة توقيت التنفيذ وخطة إدارة الحركة/),
+    ).toBeInTheDocument()
+
+    // Coordination opportunity: connects the live UOI score to joint review.
+    expect(screen.getByText(/فرصة تنسيق 79 من 100/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/يوصى بمراجعة مشتركة للجدولين قبل الاعتماد/),
+    ).toBeInTheDocument()
+
+    // Related projects: connects the live count to execution pressure.
+    expect(
+      screen.getByText(/1 مشاريع قائمة على الطريق نفسه/),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/يرفع ضغط التنفيذ/)).toBeInTheDocument()
+
+    expect(screen.queryByText(/%[0-9]+ ثقة/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/نسبة الثقة/)).not.toBeInTheDocument()
+  })
+
+  it('only shows live-traffic explainability copy when TomTom evidence actually resolved', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'افتح الملخص' }))
+    await user.click(
+      screen.getByText('لماذا ظهرت هذه التوصية؟'),
+    )
+
+    expect(screen.queryByText('بيانات TomTom الحية')).not.toBeInTheDocument()
+  })
 })

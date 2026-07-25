@@ -1403,32 +1403,48 @@ body {
 .case-summary-bar__actions button:disabled { cursor: not-allowed; opacity: 0.45; }
 .case-summary-bar__actions button:focus-visible { outline: none; box-shadow: var(--rased-focus-ring); }
 
+/* Compact, centered dock so the guide never dominates the screen and only
+ * lightly grazes the map at the bottom-center — never the full evidence
+ * sidebar, which a left/right-anchored panel of this width would cover. */
 .judge-mode-guide {
   position: fixed;
   z-index: 1400;
-  inset-inline-end: 0.75rem;
-  bottom: 1rem;
-  width: min(680px, calc(100% - 5rem));
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0.75rem;
+  width: min(700px, calc(100% - 3rem));
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
   border: 1px solid var(--border-warning);
   border-radius: var(--rased-radius-lg);
   background: var(--rased-bg-surface-glass);
   box-shadow: var(--rased-elevation-3);
-  padding: 0.75rem;
+  padding: 0.55rem 0.75rem;
   backdrop-filter: blur(10px);
 }
-.judge-mode-guide > div p { color: var(--sand-dark); font-size: 0.68rem; font-weight: 800; }
-.judge-mode-guide > div strong { color: var(--rased-text-primary); font-size: 0.78rem; }
-.judge-mode-guide__description { display: block; margin-top: 0.2rem; color: var(--rased-text-secondary); font-size: 0.72rem; }
-.judge-mode-guide ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.65rem; list-style: none; padding: 0; }
-.judge-mode-guide ol button { width: 100%; min-height: 48px; border: 1px solid var(--border-default); border-radius: 0.55rem; background: var(--surface-secondary); padding: 0.45rem; color: var(--rased-text-secondary); font-size: 0.68rem; font-weight: 700; text-align: start; }
-.judge-mode-guide ol button[aria-current="step"] { border-color: var(--brand-primary); background: var(--surface-selected); color: var(--brand-dark); }
+.judge-mode-guide__current { min-width: 0; flex: 1 1 auto; }
+.judge-mode-guide__step-label { color: var(--sand-dark); font-size: 0.64rem; font-weight: 800; letter-spacing: 0.01em; }
+/* The current step's title is the single most visually dominant element in
+ * the guide — larger and bolder than every other label, dot, or button. */
+.judge-mode-guide__title { display: block; margin-top: 0.05rem; color: var(--rased-text-primary); font-size: 1rem; font-weight: 800; line-height: 1.15; }
+.judge-mode-guide__description { display: block; margin-top: 0.15rem; color: var(--rased-text-secondary); font-size: 0.7rem; line-height: 1.25; }
+.judge-mode-guide__controls { display: flex; flex-direction: column; align-items: flex-end; gap: 0.4rem; flex: 0 0 auto; }
+.judge-mode-guide__dots { display: flex; gap: 0.3rem; list-style: none; padding: 0; margin: 0; }
+.judge-mode-guide__dots button { min-width: 26px; height: 26px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-secondary); padding: 0; color: var(--rased-text-secondary); font-size: 0.68rem; font-weight: 700; }
+.judge-mode-guide__dots button[aria-current="step"] { border-color: var(--brand-primary); background: var(--surface-selected); color: var(--brand-dark); }
 .judge-mode-guide button:hover { border-color: var(--sand-primary); color: var(--rased-text-primary); background: var(--surface-selected); }
 .judge-mode-guide button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .judge-mode-guide button:disabled { opacity: 0.45; cursor: not-allowed; }
-.judge-mode-guide__nav { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.65rem; }
-.judge-mode-guide__nav button { border: 1px solid var(--border-default); border-radius: 0.55rem; background: var(--surface-secondary); padding: 0.4rem 0.75rem; color: var(--rased-text-secondary); font-size: 0.7rem; font-weight: 700; }
-.judge-mode-guide__nav span { color: var(--rased-text-muted); font-size: 0.68rem; }
-.judge-mode-guide__reset { margin-top: 0.55rem; color: var(--sand-dark); font-size: 0.68rem; font-weight: 800; }
+.judge-mode-guide__nav { display: flex; align-items: center; gap: 0.4rem; }
+.judge-mode-guide__nav button { border: 1px solid var(--border-default); border-radius: 0.55rem; background: var(--surface-secondary); padding: 0.35rem 0.65rem; color: var(--rased-text-secondary); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+/* Next is the single deterministic primary action for every step: the only
+ * filled, high-contrast control in the guide. Previous and End tour stay
+ * outline/text-weight so they never compete with it. */
+.judge-mode-guide__next { border-color: var(--brand-primary); background: var(--brand-primary); color: var(--text-inverse); }
+.judge-mode-guide__next:hover { border-color: var(--brand-primary); background: var(--brand-dark); color: var(--text-inverse); }
+.judge-mode-guide__next:disabled { background: var(--surface-secondary); color: var(--rased-text-secondary); border-color: var(--border-default); }
+.judge-mode-guide__reset { color: var(--sand-dark); font-size: 0.66rem; font-weight: 800; border-color: transparent; background: transparent; padding: 0.35rem 0.4rem; }
 
 .profile-mismatch-banner,
 .judge-preflight-banner {
@@ -1998,7 +2014,8 @@ body {
   .case-summary-bar__actions button { padding: 0.5rem 0.6rem; }
   .case-summary-bar__identity span { display: none; }
 
-  .judge-mode-guide ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .judge-mode-guide { flex-direction: column; align-items: stretch; }
+  .judge-mode-guide__controls { align-items: stretch; }
   .delivery-check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .map-legend {

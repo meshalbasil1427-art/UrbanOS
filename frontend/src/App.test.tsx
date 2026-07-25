@@ -498,4 +498,44 @@ describe('judge journey preflight and demo truth', () => {
     await waitFor(() => expect(window.location.search).not.toContain('mode=judge'))
     expect(screen.queryByText(/الخطوة \d من 6/)).not.toBeInTheDocument()
   })
+
+  it('opens a direct ?mode=judge deep link even when the coordination-pair request settles after the other initial requests', async () => {
+    // Regression test for a real race: geo/model-context/etc. used to flip
+    // `mapData.loading` to false as soon as geo overview alone resolved,
+    // before the separately-fetched P007/P008 coordination pair had settled.
+    // A slower coordination-pair response (staggered here on purpose) used to
+    // make the preflight check run early, see it as unavailable, and strip
+    // `mode=judge` from the URL for good — even though the pair would have
+    // resolved a moment later. This never surfaced in other tests because the
+    // mocked fetch there resolves every path in lockstep.
+    window.history.replaceState(null, '', '/cockpit?entity=road:R001&mode=judge')
+    const baseMock = installApiMock({
+      '/api/geo/overview': extendedGeoOverview,
+      '/api/uri/all': extendedUriAll,
+      '/api/uii/all': extendedUiiAll,
+      '/api/uoi/pair': p007p008Pair,
+      '/api/meta/model-context': {
+        reference_date: '2025-06-15',
+        context_type: 'prototype_model',
+        is_live: false,
+        data_profile: 'baseline',
+        dataset_counts: { roads: 2, projects: 3, facilities: 0, districts: 0 },
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: RequestInfo | URL) => {
+        const url = typeof input === 'string' ? input : input.toString()
+        if (!url.includes('/api/uoi/pair')) return baseMock(input)
+        return new Promise((resolve) => {
+          setTimeout(() => resolve(baseMock(input)), 40)
+        })
+      }),
+    )
+
+    render(<App />)
+
+    expect(await screen.findByText('الخطوة 1 من 6')).toBeInTheDocument()
+    expect(window.location.search).toContain('mode=judge')
+  })
 })
