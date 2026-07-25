@@ -3,6 +3,7 @@ import {
   complaintCategoryLabelAr,
   complaintSeverityLabelAr,
   complaintStatusLabelAr,
+  formatModelReferenceDateAr,
   formatProjectDateRange,
   projectStatusLabelAr,
   projectTypeLabelAr,
@@ -34,7 +35,12 @@ export interface RoadTimelineEvent {
   agency?: string
   status?: string
   explanation: string
+  isFuturePlanned: boolean
 }
+
+const MODEL_REFERENCE_DATE = '2025-06-15'
+
+export const FUTURE_PLANNED_BADGE_AR = 'مخطط بعد تاريخ المرجع'
 
 const EVENT_TYPE_LABEL_AR: Record<RoadTimelineEventType, string> = {
   maintenance: 'صيانة / سفلتة سابقة',
@@ -61,6 +67,10 @@ function projectEventType(status: string | null | undefined): RoadTimelineEventT
     default:
       return null
   }
+}
+
+function isFuturePlanned(sortDate: string | null): boolean {
+  return sortDate !== null && sortDate > MODEL_REFERENCE_DATE
 }
 
 function projectSortDate(
@@ -95,8 +105,9 @@ export function buildRoadTimelineEvents(input: {
         typeLabelAr: EVENT_TYPE_LABEL_AR.maintenance,
         titleAr: 'آخر صيانة مسجّلة للطريق',
         sortDate: maintenanceDate,
-        dateLabel: maintenanceDate,
+        dateLabel: formatModelReferenceDateAr(maintenanceDate),
         explanation: 'تاريخ آخر صيانة أو سفلتة مسجّل في بيانات الطريق.',
+        isFuturePlanned: false,
       })
     }
 
@@ -105,10 +116,11 @@ export function buildRoadTimelineEvents(input: {
         id: `surface-age-${input.roadId}`,
         type: 'incomplete_data',
         typeLabelAr: EVENT_TYPE_LABEL_AR.incomplete_data,
-        titleAr: 'عمر السطح المسجل في البيانات',
+        titleAr: 'عمر سطح الطريق منذ آخر صيانة',
         sortDate: null,
         dateLabel: '—',
-        explanation: `${surfaceAgeRegisteredLabelAr(surfaceAge)} — قيمة مسجّلة في بيانات الطريق، مستقلّة عن تاريخ آخر صيانة.`,
+        explanation: `${surfaceAgeRegisteredLabelAr(surfaceAge)} — محسوب من تاريخ آخر صيانة مسجّل مقارنةً بتاريخ مرجع بيانات النموذج.`,
+        isFuturePlanned: false,
       })
     }
   }
@@ -125,9 +137,10 @@ export function buildRoadTimelineEvents(input: {
         typeLabelAr: EVENT_TYPE_LABEL_AR.complaint,
         titleAr: `بلاغ: ${categoryLabel}`,
         sortDate: complaint.date,
-        dateLabel: complaint.date,
+        dateLabel: formatModelReferenceDateAr(complaint.date),
         status: statusLabel,
         explanation: `الشدة: ${severityLabel} · معرّف البلاغ: ${complaint.complaint_id}`,
+        isFuturePlanned: isFuturePlanned(complaint.date),
       })
     } else {
       undated.push({
@@ -139,6 +152,7 @@ export function buildRoadTimelineEvents(input: {
         dateLabel: '—',
         status: statusLabel,
         explanation: 'بلاغ مرتبط بالطريق بدون تاريخ مسجّل في النموذج.',
+        isFuturePlanned: false,
       })
     }
   }
@@ -166,6 +180,7 @@ export function buildRoadTimelineEvents(input: {
         agency,
         status: projectStatusLabelAr(status),
         explanation: `مشروع ${project.project_id} على هذا الطريق.`,
+        isFuturePlanned: eventType === 'project_planned' && isFuturePlanned(sortDate),
       })
       continue
     }
@@ -181,6 +196,7 @@ export function buildRoadTimelineEvents(input: {
         agency,
         status: projectStatusLabelAr(status),
         explanation: 'مشروع مرتبط بالطريق بدون تواريخ مخططة مسجّلة في النموذج.',
+        isFuturePlanned: false,
       })
       continue
     }
@@ -197,6 +213,7 @@ export function buildRoadTimelineEvents(input: {
       explanation: sortDate
         ? 'مشروع مرتبط بالطريق بحالة غير معروفة في النموذج.'
         : 'مشروع مرتبط بالطريق بدون حالة أو تواريخ كافية في النموذج.',
+      isFuturePlanned: false,
     })
   }
 

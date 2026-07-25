@@ -10,7 +10,9 @@ import {
   districtLabelAr,
   facilityNameLabelAr,
   FACILITY_PROTOTYPE_CLASSIFICATION_AR,
+  formatModelReferenceDateAr,
   formatProjectDateRange,
+  isVerifiedRealRoadName,
   projectPriorityLabelAr,
   projectStatusLabelAr,
   projectTypeLabelAr,
@@ -140,7 +142,7 @@ function RoadFileDetail({
           <InfoRow label="رقم الطريق" value={road.road_id} />
           <InfoRow label="الحي" value={districtLabelAr(road.district)} />
           <InfoRow label="نوع الطريق" value={roadTypeLabelAr(road.road_type)} />
-          {road.road_name ? (
+          {isVerifiedRealRoadName(road.road_name) ? (
             <InfoRow label="الاسم في البيانات" value={road.road_name} />
           ) : null}
         </dl>
@@ -167,9 +169,12 @@ function RoadFileDetail({
         </div>
         {roadOperational ? (
           <dl className="mt-4">
-            <InfoRow label="آخر صيانة" value={roadOperational.last_maintenance} />
             <InfoRow
-              label="عمر السطح المسجل في البيانات"
+              label="آخر صيانة"
+              value={formatModelReferenceDateAr(roadOperational.last_maintenance)}
+            />
+            <InfoRow
+              label="عمر سطح الطريق منذ آخر صيانة"
               value={surfaceAgeRegisteredLabelAr(roadOperational.surface_age_years)}
             />
           </dl>
@@ -185,10 +190,11 @@ function RoadFileDetail({
         className="rounded-xl border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-4"
       >
         <h2 className="text-base font-semibold text-[var(--text-primary)]">
-          الخط الزمني — ما حدث وما سيحدث على الطريق
+          سجل حالة الطريق والأعمال المرتبطة
         </h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          أحداث مبنية على بيانات الصيانة والبلاغات والمشاريع المتوفرة في النموذج فقط.
+          أحداث مبنية على بيانات الصيانة والبلاغات والمشاريع المتوفرة في النموذج فقط. الأحداث
+          المخططة بعد تاريخ مرجع بيانات النموذج (15 يونيو 2025) موسومة صراحةً.
         </p>
         <div className="mt-4">
           <RoadTimeline

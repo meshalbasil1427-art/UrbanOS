@@ -1,6 +1,10 @@
 import { useMemo } from 'react'
 
-import { buildRoadTimelineEvents, timelineEventAccent } from '../../lib/roadTimelineUtils'
+import {
+  buildRoadTimelineEvents,
+  FUTURE_PLANNED_BADGE_AR,
+  timelineEventAccent,
+} from '../../lib/roadTimelineUtils'
 import type {
   ComplaintResponse,
   ProjectGeoResponse,
@@ -24,6 +28,7 @@ function TimelineEventCard({
   status,
   explanation,
   accentClass,
+  isFuturePlanned,
 }: {
   dateLabel: string
   typeLabelAr: string
@@ -32,13 +37,19 @@ function TimelineEventCard({
   status?: string
   explanation: string
   accentClass: string
+  isFuturePlanned: boolean
 }) {
   return (
     <li className={`rounded-lg border p-3 ${accentClass}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <span className="text-xs font-medium text-[var(--text-secondary)]">{typeLabelAr}</span>
-        <span className="font-mono text-xs text-[var(--text-muted)]">{dateLabel}</span>
+        <span className="text-xs text-[var(--text-muted)]">{dateLabel}</span>
       </div>
+      {isFuturePlanned ? (
+        <span className="mt-1.5 inline-block rounded-md border border-[var(--border-warning)] bg-[var(--surface-warning)] px-2 py-0.5 text-[11px] font-semibold text-[#a76812]">
+          {FUTURE_PLANNED_BADGE_AR}
+        </span>
+      ) : null}
       <p className="mt-2 text-sm font-semibold text-[var(--text-primary)]">{titleAr}</p>
       {(agency || status) && (
         <dl className="mt-2 space-y-1 text-xs text-[var(--text-secondary)]">
@@ -106,6 +117,7 @@ export function RoadTimeline({
                 status={event.status}
                 explanation={event.explanation}
                 accentClass={timelineEventAccent(event.type)}
+                isFuturePlanned={event.isFuturePlanned}
               />
             ))}
           </ol>
@@ -126,6 +138,7 @@ export function RoadTimeline({
                 status={event.status}
                 explanation={event.explanation}
                 accentClass={timelineEventAccent(event.type)}
+                isFuturePlanned={event.isFuturePlanned}
               />
             ))}
           </ul>

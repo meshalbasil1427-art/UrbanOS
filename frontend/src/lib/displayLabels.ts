@@ -189,6 +189,11 @@ const ROAD_NAME_AR: Record<string, string> = {
 
 export const PROTOTYPE_ANALYTICAL_CORRIDOR_AR = 'محور تحليلي نموذجي ضمن نطاق العرض'
 
+/** True only for a verified real Riyadh road name — never a prototype placeholder. */
+export function isVerifiedRealRoadName(roadName: string | null | undefined): boolean {
+  return !!roadName && roadName in ROAD_NAME_AR
+}
+
 /**
  * Real OSM-derived Riyadh districts (verified administrative boundaries).
  */
@@ -408,11 +413,26 @@ export function facilityTypeLabelAr(facilityType: string | null | undefined): st
   return FACILITY_TYPE_AR[facilityType] ?? facilityType.replace(/_/g, ' ')
 }
 
+function arabicDigits(value: number): string {
+  return String(value).replace(/[0-9]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)])
+}
+
+/**
+ * Natural-Arabic road age wording with correct number agreement (HD-06).
+ * Mirrors backend/app/services/municipal_truth_validators.py's
+ * format_road_age_ar so both layers describe the same derived truth the
+ * same way — never the incorrect "N سنة" pattern.
+ */
 export function surfaceAgeRegisteredLabelAr(years: number | null | undefined): string {
   if (years === null || years === undefined || !Number.isFinite(years)) {
     return unavailableLabel()
   }
-  return `${years} سنة`
+  const rounded = Math.round(years)
+  if (years < 1) return 'أقل من عام'
+  if (rounded === 1) return 'عام واحد تقريبًا'
+  if (rounded === 2) return 'عامان تقريبًا'
+  if (rounded >= 3 && rounded <= 10) return `${arabicDigits(rounded)} أعوام تقريبًا`
+  return `${arabicDigits(rounded)} عامًا تقريبًا`
 }
 
 export function formatDatasetCountsAr(counts: Record<string, number | undefined>): string {
@@ -424,6 +444,7 @@ export function formatDatasetCountsAr(counts: Record<string, number | undefined>
   ].join(' · ')
 }
 
+/** Natural-Arabic date range — never a raw ISO string in RTL text. */
 export function formatProjectDateRange(
   start: string | null | undefined,
   end: string | null | undefined,
@@ -432,12 +453,12 @@ export function formatProjectDateRange(
   const hasEnd = typeof end === 'string' && end.trim().length > 0
   if (hasStart && hasEnd) {
     if (end < start) {
-      return `${start} — ${end} (تحقق من البيانات)`
+      return `من ${formatModelReferenceDateAr(start)} إلى ${formatModelReferenceDateAr(end)} (تحقق من البيانات)`
     }
-    return `${start} — ${end}`
+    return `من ${formatModelReferenceDateAr(start)} إلى ${formatModelReferenceDateAr(end)}`
   }
-  if (hasStart) return start
-  if (hasEnd) return end
+  if (hasStart) return formatModelReferenceDateAr(start)
+  if (hasEnd) return formatModelReferenceDateAr(end)
   return unavailableLabel()
 }
 

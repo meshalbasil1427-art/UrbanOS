@@ -358,6 +358,15 @@ export function MapEvidenceView({
     facilities: visibility.facilities ? facilities.length : 0,
     districts: visibility.districts ? districts.length : 0,
   }
+  // The layer toggle must never conflate "hidden" with "no data" (CR-025):
+  // it always shows the true dataset count, with hidden state communicated
+  // by the toggle's own on/off styling and a "مخفاة" label.
+  const layerTotalCounts = {
+    roads: roads.length,
+    projects: filteredProjects.length,
+    facilities: facilities.length,
+    districts: districts.length,
+  }
 
   const bumpCamera = (token: string) => setCameraToken(`${token}-${Date.now()}`)
 
@@ -671,7 +680,7 @@ export function MapEvidenceView({
               </p>
               <LayerToggle
                 visibility={visibility}
-                counts={visibleCounts}
+                counts={layerTotalCounts}
                 onChange={onVisibilityChange}
               />
             </div>
@@ -767,7 +776,10 @@ export function MapEvidenceView({
         <div className="workspace-toolbar">
           <aside className="extended-profile-badge" aria-label="إفصاح نطاق البيانات">
             <strong>نطاق تجريبي موسع</strong>
-            <span>بيانات المشاريع والمرافق نموذجية لإثبات المفهوم، بينما بيانات الحركة الحية مقدمة من TomTom.</span>
+            <span>
+              بيانات المشاريع والمرافق نموذجية لإثبات المفهوم. أدلة الحركة الحية من TomTom تُعرض
+              فقط عند نجاح الاتصال الفعلي؛ خلاف ذلك يظهر الوضع الاحتياطي التخطيطي صراحةً.
+            </span>
           </aside>
         </div>
       ) : null}

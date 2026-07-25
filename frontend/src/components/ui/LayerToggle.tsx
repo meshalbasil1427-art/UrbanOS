@@ -45,7 +45,10 @@ export function LayerToggle({ visibility, counts, onChange }: LayerToggleProps) 
               className={`h-2 w-2 rounded-full ${active ? 'bg-[var(--urban-cyan)]' : 'bg-[rgba(144,167,199,0.45)]'}`}
             />
             <span>{label}</span>
-            <span className="tabular-nums text-xs opacity-80">{count}</span>
+            <span className="tabular-nums text-xs opacity-80">
+              {count}
+              {!active ? ' — مخفاة' : ''}
+            </span>
           </button>
         )
       })}
