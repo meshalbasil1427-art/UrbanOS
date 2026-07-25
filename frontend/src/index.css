@@ -1446,6 +1446,15 @@ body {
 .judge-mode-guide__next:disabled { background: var(--surface-secondary); color: var(--rased-text-secondary); border-color: var(--border-default); }
 .judge-mode-guide__reset { color: var(--sand-dark); font-size: 0.66rem; font-weight: 800; border-color: transparent; background: transparent; padding: 0.35rem 0.4rem; }
 
+/* Below the workspace's own 1365px breakpoint the right control column
+ * collapses, but the fixed-width left evidence sidebar stays — centering
+ * would let the guide graze it at 1366/1280px. Anchor toward the map side
+ * (physical right, independent of RTL) instead, clearing both the sidebar
+ * and the map legend's own bottom-right corner box. */
+@media (max-width: 1366px) {
+  .judge-mode-guide { left: auto; right: 13rem; transform: none; width: min(560px, calc(100% - 19rem)); }
+}
+
 .profile-mismatch-banner,
 .judge-preflight-banner {
   position: fixed;
