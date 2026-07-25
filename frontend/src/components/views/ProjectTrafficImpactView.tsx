@@ -205,26 +205,28 @@ function ProjectImpactDetail({
         </dl>
       </SectionCard>
 
-      <SectionCard title="ب. مؤشر الأثر UII">
+      <SectionCard title="ب. أثر المشروع في النطاق البلدي">
         <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-4">
-          <p className="text-sm text-[var(--text-muted)]">درجة UII</p>
+          <p className="text-sm text-[var(--text-muted)]">مستوى أثر المشروع في النطاق البلدي</p>
           <p className="mt-1 text-4xl font-bold tabular-nums text-[var(--text-primary)]">
-            {uii ? uii.final_score : unavailableLabel()}
+            {uii ? `${uii.final_score} من 100` : unavailableLabel()}
           </p>
           {uii ? (
             <>
-              <p className="mt-3 text-sm text-[var(--text-muted)]">تصنيف UII</p>
               <span
-                className="mt-1 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
+                className="mt-2 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
                 style={uiiBandBadgeStyle(uii.band)}
               >
                 {uiiBandLabelAr(uii.band)}
               </span>
+              <p className="mt-2 text-xs text-[var(--text-muted)]">المعرّف الفني: UII</p>
             </>
           ) : null}
         </div>
         <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-          UII يقدّر أثر المشروع على الطريق والمرافق والحركة بناءً على البيانات المتاحة.
+          يقدّر هذا المؤشر أثر المشروع في النطاق البلدي اعتمادًا على أهمية الطريق والحركة
+          المرورية والمرافق القريبة والبلاغات ومدة التنفيذ ونوع المشروع وتركّز الأعمال في النطاق
+          نفسه — وليس على المرور فقط.
         </p>
       </SectionCard>
 
@@ -561,7 +563,7 @@ export function ProjectTrafficImpactView({
                     </div>
                     {item.uii ? (
                       <div className="flex justify-between gap-2">
-                        <dt>تصنيف UII</dt>
+                        <dt>تصنيف الأثر</dt>
                         <dd className="font-medium text-[#a76812]">
                           {uiiBandLabelAr(item.uii.band)}
                         </dd>

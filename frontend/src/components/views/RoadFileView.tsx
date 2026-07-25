@@ -151,19 +151,19 @@ function RoadFileDetail({
 
       <SectionCard title="ب. حالة الطريق">
         <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] p-4">
-          <p className="text-sm text-[var(--text-muted)]">درجة URI</p>
+          <p className="text-sm text-[var(--text-muted)]">موثوقية الطريق (مؤشر نموذجي)</p>
           <p className="mt-1 text-4xl font-bold tabular-nums text-[var(--text-primary)]">
-            {uri ? uri.final_score : unavailableLabel()}
+            {uri ? `${uri.final_score} من 100` : unavailableLabel()}
           </p>
           {uri ? (
             <>
-              <p className="mt-3 text-sm text-[var(--text-muted)]">تصنيف URI</p>
               <span
-                className="mt-1 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
+                className="mt-2 inline-block rounded-md px-3 py-1 text-sm font-semibold text-white"
                 style={uriBandBadgeStyle(uri.band)}
               >
                 {uriBandLabelAr(uri.band)}
               </span>
+              <p className="mt-2 text-xs text-[var(--text-muted)]">المعرّف الفني: URI</p>
             </>
           ) : null}
         </div>
