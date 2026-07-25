@@ -237,6 +237,17 @@ a scaled canvas).
   available in this sandbox (see "local smoke tests still required" below).
 - `extended_demo` is an explicit, labeled expanded prototype dataset, not
   live municipal GIS.
+- **Commits are unsigned.** This session's SSH commit-signing key
+  (`/home/claude/.ssh/commit_signing_key.pub`) is present but empty (0
+  bytes), so git could not produce a signature for any of the 5 commits
+  in this batch — they will show as "Unverified" on GitHub once pushed.
+  Author/committer identity (`Claude <noreply@anthropic.com>`) is already
+  correct, so this is purely a missing-signature issue, not a misattributed
+  one. Rewriting the commits would not fix it (the key would still be
+  empty), so history was left as-is rather than rebase for no functional
+  gain. A future session with a populated signing key can re-sign via
+  `git rebase --exec "git commit --amend --no-edit -S" aa80b8f91e1e537ae9527d87fef61d597912dcd2`
+  if verified commits are required.
 
 ## Local smoke tests still required before claiming a full TomTom pass
 
