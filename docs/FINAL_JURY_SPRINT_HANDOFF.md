@@ -270,14 +270,21 @@ a scaled canvas).
 
 ## Exact commit to start the next session from
 
+The three code commits, in order:
+
 ```
+ba21871  fix(p0-d): use supported TomTom Orbis traffic style
+3601dbc  feat(p1): improve jury journey and decision explainability
 1222c92  fix(p1): harden desktop layouts and failure states
 ```
 
-This is `HEAD` on `claude/verify-starting-commit-1d5nu8` as of this
-handoff. The next session should verify `git rev-parse HEAD` equals this
-SHA (or the branch's current pushed tip, if this SHA has since been merged
-— see the branch-restart instructions in this repo's session policy)
+followed by one documentation/evidence commit (this handoff, the two P1
+reports, and the screenshots) as `HEAD` on
+`claude/verify-starting-commit-1d5nu8`. Run `git log --oneline -1` to get
+that commit's exact SHA — it is not embedded here to avoid a
+self-referential hash. The next session should verify `git rev-parse HEAD`
+matches the branch's current pushed tip (or, if this branch has since been
+merged, restart from the default branch per this repo's session policy)
 before making any further change.
 
 See `HACKATHON_HANDOFF.md` for the complete product history and the wider
