@@ -108,6 +108,28 @@ def is_unresolved_district(district: str) -> bool:
     return district.startswith(UNRESOLVED_DISTRICT_PREFIX)
 
 
+VERIFIED_REAL_ROAD_NAMES: tuple[str, ...] = (
+    "King Salman Road",
+    "King Fahd Road",
+    "King Khalid Road",
+    "King Abdulaziz Road",
+)
+"""Roads whose geometry was confirmed inside their claimed real district
+(HD-01) at the mandatory recalculation checkpoint. This is the same
+finite ground-truth list as ROAD_NAME_AR in
+frontend/src/lib/displayLabels.ts — kept in sync manually since no other
+column in roads.csv distinguishes a verified real road from a prototype
+corridor placeholder."""
+
+
+PROTOTYPE_ROAD_NAME_PATTERN = r"^Prototype Analytical Corridor \d+$"
+"""Placeholder road-name pattern for roads without a verified real name."""
+
+
+def is_verified_real_road_name(road_name: str) -> bool:
+    return road_name in VERIFIED_REAL_ROAD_NAMES
+
+
 def is_official_district(district_truth: GeographicTruth) -> bool:
     """True only for districts that may be presented as official boundaries."""
     return district_truth is GeographicTruth.VERIFIED_REAL
