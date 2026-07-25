@@ -171,7 +171,7 @@ describe('canonical cockpit routing', () => {
       'طريق الملك سلمان — القسم الشمالي',
     ],
     ['/cockpit?entity=project:P010', 'توسعة الطريق'],
-    ['/cockpit?entity=facility:F001', 'مركز صحي تجريبي'],
+    ['/cockpit?entity=facility:F001', 'مركز صحي ضمن نطاق التأثر'],
   ])('restores a direct entity link %s', async (href, heading) => {
     renderAt(href)
 

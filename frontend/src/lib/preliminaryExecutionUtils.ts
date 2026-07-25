@@ -1,20 +1,34 @@
 import type { RoadAdjacencyResponse, TrafficRecordResponse } from '../types/api'
 
-export interface PreliminaryExecutionWindow {
+export interface TrafficPressureSample {
   hour: number
   hourLabelAr: string
   trafficVolume: number
   averageSpeed: number
   congestionLevel: string
-  explanation: string
 }
 
-export interface PreliminaryAlternativeRoad {
+export interface TrafficPressureSummary {
+  sampleCount: number
+  highestPressure: TrafficPressureSample | null
+  lowestPressure: TrafficPressureSample | null
+}
+
+export interface NearbyNetworkRoad {
   roadId: string
-  connectionType: string
   distanceM: number
   direction: 'from_linked' | 'to_linked'
 }
+
+export const NO_RELIABLE_TIMING_SUGGESTION_AR =
+  'لا تتوفر بيانات كافية لاقتراح موعد تنفيذ موثوق. يُحدد التوقيت بالتنسيق مع إدارة الحركة والجهة المنفذة.'
+
+export const TRAFFIC_EVIDENCE_CAVEAT_AR =
+  'هذه قراءات مساندة للمراجعة، وليست جدولة آلية للأعمال.'
+
+export const NEARBY_NETWORK_ROADS_TITLE_AR = 'طرق متصلة قريبة في نموذج الشبكة'
+
+export const NEARBY_NETWORK_ROADS_CAVEAT_AR = 'لا تمثل مسارات تحويل مروري معتمدة.'
 
 type CanonicalTrafficCondition = 'light' | 'moderate' | 'high' | 'severe'
 
@@ -66,7 +80,10 @@ function formatHourLabelAr(hour: number): string {
   return `${String(normalized).padStart(2, '0')}:00`
 }
 
-function compareTrafficRecords(a: TrafficRecordResponse, b: TrafficRecordResponse): number {
+function compareTrafficRecordsAscending(
+  a: TrafficRecordResponse,
+  b: TrafficRecordResponse,
+): number {
   const congestionDiff = congestionRank(a.congestion_level) - congestionRank(b.congestion_level)
   if (congestionDiff !== 0) return congestionDiff
 
@@ -76,52 +93,57 @@ function compareTrafficRecords(a: TrafficRecordResponse, b: TrafficRecordRespons
   return b.average_speed - a.average_speed
 }
 
-export function buildPreliminaryExecutionWindows(
-  linkedRoadId: string,
-  trafficByRoadId: Map<string, TrafficRecordResponse[]>,
-  maxWindows = 3,
-): PreliminaryExecutionWindow[] {
-  const records = trafficByRoadId.get(linkedRoadId)
-  if (!records || records.length === 0) return []
-
-  const sorted = [...records].sort(compareTrafficRecords)
-  const windows: PreliminaryExecutionWindow[] = []
-  const usedHours = new Set<number>()
-
-  for (const record of sorted) {
-    if (usedHours.has(record.hour)) continue
-    usedHours.add(record.hour)
-
-    windows.push({
-      hour: record.hour,
-      hourLabelAr: formatHourLabelAr(record.hour),
-      trafficVolume: record.traffic_volume,
-      averageSpeed: record.average_speed,
-      congestionLevel: record.congestion_level,
-      explanation:
-        'مقترح أولي حسب البيانات المتاحة — ساعة بأقل ازدحام مسجّل على الطريق المرتبط (ليست محاكاة مرورية).',
-    })
-
-    if (windows.length >= maxWindows) break
+function toSample(record: TrafficRecordResponse): TrafficPressureSample {
+  return {
+    hour: record.hour,
+    hourLabelAr: formatHourLabelAr(record.hour),
+    trafficVolume: record.traffic_volume,
+    averageSpeed: record.average_speed,
+    congestionLevel: record.congestion_level,
   }
-
-  return windows
 }
 
-export function buildPreliminaryAlternativeRoads(
+/**
+ * Reference-only traffic pressure evidence for a road — the highest and
+ * lowest congestion samples available in the model. This is explicitly
+ * NOT a scheduling recommendation (HD-09): no execution window, no
+ * suggested start time, only supporting evidence for a human reviewer.
+ */
+export function buildTrafficPressureSummary(
+  linkedRoadId: string,
+  trafficByRoadId: Map<string, TrafficRecordResponse[]>,
+): TrafficPressureSummary {
+  const records = trafficByRoadId.get(linkedRoadId)
+  if (!records || records.length === 0) {
+    return { sampleCount: 0, highestPressure: null, lowestPressure: null }
+  }
+
+  const sorted = [...records].sort(compareTrafficRecordsAscending)
+  return {
+    sampleCount: records.length,
+    lowestPressure: toSample(sorted[0]),
+    highestPressure: toSample(sorted[sorted.length - 1]),
+  }
+}
+
+/**
+ * Roads connected to the linked road in the network model. This is
+ * reference-only adjacency data — NOT a computed alternative route or an
+ * approved traffic diversion (HD-10 / municipal Arabic system item 10).
+ */
+export function buildNearbyNetworkRoads(
   linkedRoadId: string,
   roadAdjacency: RoadAdjacencyResponse[],
-): PreliminaryAlternativeRoad[] {
-  const alternatives: PreliminaryAlternativeRoad[] = []
+): NearbyNetworkRoad[] {
+  const nearby: NearbyNetworkRoad[] = []
   const seen = new Set<string>()
 
   for (const link of roadAdjacency) {
     if (link.source_road_id === linkedRoadId) {
       if (!seen.has(link.target_road_id)) {
         seen.add(link.target_road_id)
-        alternatives.push({
+        nearby.push({
           roadId: link.target_road_id,
-          connectionType: link.connection_type,
           distanceM: link.distance_m,
           direction: 'from_linked',
         })
@@ -131,9 +153,8 @@ export function buildPreliminaryAlternativeRoads(
     if (link.target_road_id === linkedRoadId) {
       if (!seen.has(link.source_road_id)) {
         seen.add(link.source_road_id)
-        alternatives.push({
+        nearby.push({
           roadId: link.source_road_id,
-          connectionType: link.connection_type,
           distanceM: link.distance_m,
           direction: 'to_linked',
         })
@@ -141,16 +162,5 @@ export function buildPreliminaryAlternativeRoads(
     }
   }
 
-  return alternatives.sort((a, b) => a.distanceM - b.distanceM)
-}
-
-export function connectionTypeLabelAr(connectionType: string): string {
-  const labels: Record<string, string> = {
-    arterial_intersection: 'تقاطع شرياني',
-    arterial_link: 'وصل شرياني',
-    highway_ramp: 'مدخل/مخرج سريع',
-    collector_link: 'وصل جامع',
-    local_link: 'وصل محلي',
-  }
-  return labels[connectionType] ?? connectionType.replace(/_/g, ' ')
+  return nearby.sort((a, b) => a.distanceM - b.distanceM)
 }

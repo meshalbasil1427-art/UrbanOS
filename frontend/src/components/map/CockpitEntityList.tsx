@@ -96,7 +96,7 @@ export function CockpitEntityList({
             [
               facility.facility_id,
               facility.facility_name,
-              facilityNameLabelAr(facility.facility_name),
+              facilityNameLabelAr(facility.facility_type),
               roadNameLabelAr(road?.road_name),
             ],
             normalizedQuery,
@@ -104,8 +104,8 @@ export function CockpitEntityList({
         )
       })
       .sort((a, b) =>
-        facilityNameLabelAr(a.facility_name).localeCompare(
-          facilityNameLabelAr(b.facility_name),
+        facilityNameLabelAr(a.facility_type).localeCompare(
+          facilityNameLabelAr(b.facility_type),
           'ar',
         ),
       )
@@ -214,7 +214,7 @@ export function CockpitEntityList({
                     aria-current={active ? 'true' : undefined}
                     onClick={() => onFacilitySelect(facility)}
                   >
-                    <span>{facilityNameLabelAr(facility.facility_name)}</span>
+                    <span>{facilityNameLabelAr(facility.facility_type)}</span>
                     <span className="text-[10px] tabular-nums">
                       {facility.facility_id}
                     </span>

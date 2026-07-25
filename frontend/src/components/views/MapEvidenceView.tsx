@@ -651,7 +651,7 @@ export function MapEvidenceView({
                   ) : null}
                   {filters.agency ? (
                     <span className="urban-chip">
-                      {agencyLabelAr(filters.agency, null)}
+                      {agencyLabelAr(filters.agency)}
                     </span>
                   ) : null}
                 </div>

@@ -163,12 +163,17 @@ export const UII_BAND_AR: Record<string, string> = {
   Critical: 'حرج',
 }
 
+/**
+ * UOI is a positive coordination-opportunity score (higher = stronger
+ * opportunity), never a danger/conflict indicator — a Critical band must
+ * never render as "حرج" (CR-008).
+ */
 export const UOI_BAND_AR: Record<string, string> = {
-  Low: 'منخفض',
-  Moderate: 'متوسط',
-  High: 'عالٍ',
-  Strong: 'قوي',
-  Critical: 'حرج',
+  Low: 'منخفضة',
+  Moderate: 'متوسطة',
+  High: 'عالية',
+  Strong: 'مرتفعة',
+  Critical: 'مرتفعة جدًا',
 }
 
 const ROAD_NAME_AR: Record<string, string> = {
@@ -245,14 +250,37 @@ const PROJECT_TYPE_AR: Record<string, string> = {
   '5g_tower_installation': 'تركيب أبراج الجيل الخامس',
 }
 
-const AGENCY_BACKEND_AR: Record<string, string> = {
-  Water: 'شركة المياه الوطنية',
-  Sewage: 'شركة المياه الوطنية',
-  Electricity: 'الشركة السعودية للكهرباء',
-  Telecom: 'stc',
-  Municipality: 'البلدية',
-  utility: 'مرافق خدمية',
+/**
+ * Prototype agency labels — keyed strictly by the stored `agency` field.
+ * No real institution names. HD-04: synthetic projects must never be
+ * attributed to real organizations, and the label must never be
+ * overridden by a project-type inference that contradicts stored truth.
+ */
+const AGENCY_PROTOTYPE_AR: Record<string, string> = {
+  Water: 'جهة مياه — نموذج عرض',
+  Sewage: 'جهة مياه — نموذج عرض',
+  Electricity: 'جهة كهرباء — نموذج عرض',
+  Telecom: 'جهة اتصالات — نموذج عرض',
+  Municipality: 'جهة بلدية — نموذج عرض',
+  utility: 'جهة خدمية — نموذج عرض',
 }
+
+export const FACILITY_PROTOTYPE_CLASSIFICATION_AR = 'مرفق نموذجي ضمن بيانات العرض'
+
+/**
+ * Generic prototype facility labels by type — HD-03: no facility in the
+ * current dataset carries recorded provenance, so every facility is
+ * presented by role and context rather than an invented proper name.
+ */
+const FACILITY_TYPE_GENERIC_LABEL_AR: Record<string, string> = {
+  hospital: 'مركز صحي ضمن نطاق التأثر',
+  school: 'مدرسة ضمن نطاق التأثر',
+  mosque: 'مسجد قريب من نطاق المشروع',
+  fire_station: 'مركز دفاع مدني ضمن نطاق التأثر',
+  police: 'مرفق خدمي ضمن نطاق التأثر',
+}
+
+const FACILITY_GENERIC_FALLBACK_AR = 'مرفق خدمي ضمن نطاق التأثر'
 
 export function unavailableLabel(): string {
   return 'غير متوفر'
@@ -351,64 +379,19 @@ const FACILITY_TYPE_AR: Record<string, string> = {
   police: 'مركز شرطة',
 }
 
-const FACILITY_NAME_AR: Record<string, string> = {
-  'King Salman Medical Complex': 'مجمّع الملك سلمان الطبي',
-  'Al Narjis Fire Station 3': 'مركز إطفاء النرجس 3',
-  'Al Malqa Fire Station 12': 'مركز إطفاء الملقا 12',
-  'North Riyadh Police Station': 'مركز شرطة شمال الرياض',
-  'Al Sahafa Mosque': 'مسجد الصحافة',
-  'Al Sahafa International School': 'مدرسة الصحافة الدولية',
-  'Prince Mohammed Health Center': 'مركز الأمير محمد الصحي',
-  'Al Yasmin Fire Unit': 'وحدة إطفاء الياسمين',
-  'Al Rabie Community Mosque': 'مسجد الربيع المجتمعي',
-  'Al Rabie Civil Defense Unit': 'وحدة الدفاع المدني بالربيع',
-  'Hittin Police Outpost': 'نقطة شرطة حطين',
-  'Hittin Secondary School': 'ثانوية حطين',
-  'Al Aqiq Neighborhood Mosque': 'مسجد حي العقيق',
-  'Imam Saud Medical Clinic': 'عيادة الإمام سعود الطبية',
-  'Al Narjis Emergency Care Annex': 'ملحق رعاية الطوارئ بالنرجس',
-  'Northern Ring Emergency Center': 'مركز طوارئ الدائري الشمالي',
-  'Ring Road Police Patrol Base': 'قاعدة دوريات شرطة الطريق الدائري',
-  'Al Ghadeer Primary School': 'ابتدائية الغدير',
-  'Al Ghadeer Mosque': 'مسجد الغدير',
-  'Anas bin Malik Health Center': 'مركز أنس بن مالك الصحي',
-  'Extended Demo Hospital 1': 'مستشفى العارض النموذجي 1',
-  'Extended Demo Hospital 2': 'مستشفى العارض النموذجي 2',
-  'Extended Demo Hospital 3': 'مستشفى العارض النموذجي 3',
-  'Extended Demo Fire Station 4': 'مركز إطفاء العارض النموذجي 4',
-  'Extended Demo School 5': 'مدرسة العارض النموذجية 5',
-  'Extended Demo Mosque 6': 'مسجد العارض النموذجي 6',
-  'Extended Demo Hospital 7': 'مستشفى قرطبة النموذجي 7',
-  'Extended Demo Fire Station 8': 'مركز إطفاء قرطبة النموذجي 8',
-  'Extended Demo School 9': 'مدرسة الوادي النموذجية 9',
-  'Extended Demo Mosque 10': 'مسجد الوادي النموذجي 10',
-  'Extended Demo Hospital 11': 'مستشفى النزهة النموذجي 11',
-  'Extended Demo Fire Station 12': 'مركز إطفاء النزهة النموذجي 12',
-  'Extended Demo School 13': 'مدرسة العارض النموذجية 13',
-  'Extended Demo Mosque 14': 'مسجد العارض النموذجي 14',
-  'Extended Demo Hospital 15': 'مستشفى قرطبة النموذجي 15',
-  'Extended Demo Fire Station 16': 'مركز إطفاء قرطبة النموذجي 16',
-}
-
 export function roadTypeLabelAr(roadType: string | null | undefined): string {
   if (!roadType) return unavailableLabel()
   return ROAD_TYPE_AR[roadType] ?? roadType
 }
 
-export function facilityNameLabelAr(name: string | null | undefined): string {
-  if (!name) return unavailableLabel()
-  if (FACILITY_NAME_AR[name]) return FACILITY_NAME_AR[name]
-  const synthetic = /^Extended Demo (Hospital|Fire Station|School|Mosque) (\d+)$/.exec(name)
-  if (synthetic) {
-    const type = {
-      Hospital: 'مستشفى',
-      'Fire Station': 'مركز إطفاء',
-      School: 'مدرسة',
-      Mosque: 'مسجد',
-    }[synthetic[1]]
-    return `${type} نموذجي ${synthetic[2]}`
-  }
-  return name
+/**
+ * Generic prototype facility label from facility type only. No facility in
+ * the current dataset carries recorded provenance, so no proper name is
+ * ever displayed (HD-03).
+ */
+export function facilityNameLabelAr(facilityType: string | null | undefined): string {
+  if (!facilityType) return FACILITY_GENERIC_FALLBACK_AR
+  return FACILITY_TYPE_GENERIC_LABEL_AR[facilityType] ?? FACILITY_GENERIC_FALLBACK_AR
 }
 
 export function projectStatusLabelAr(status: string | null | undefined): string {
@@ -481,87 +464,12 @@ export function projectTypeLabelAr(projectType: string | null | undefined): stri
   return 'نشاط بنية تحتية نموذجي'
 }
 
-function matchesAny(value: string, patterns: RegExp[]): boolean {
-  return patterns.some((pattern) => pattern.test(value))
-}
-
 /**
- * Prototype display label for executing agency — not an official assignment claim.
+ * Prototype display label for executing agency — HD-04: keyed strictly by
+ * the stored `agency` field, never inferred or overridden from project
+ * type. No real institution names are ever returned.
  */
-export function agencyLabelAr(
-  agency: string | null | undefined,
-  projectType: string | null | undefined,
-): string {
-  const type = (projectType ?? '').toLowerCase()
-  const ag = (agency ?? '').toLowerCase()
-
-  if (
-    matchesAny(type, [
-      /pipeline/,
-      /sewer/,
-      /sewage/,
-      /drainage/,
-      /water/,
-      /hydrant/,
-      /leak/,
-      /main_line/,
-      /storm_drain/,
-      /manhole/,
-    ]) ||
-    ag === 'water' ||
-    ag === 'sewage'
-  ) {
-    return 'شركة المياه الوطنية'
-  }
-
-  if (
-    matchesAny(type, [/electric/, /power/, /cable/, /streetlight/, /substation/]) ||
-    ag === 'electricity'
-  ) {
-    return 'الشركة السعودية للكهرباء'
-  }
-
-  if (
-    matchesAny(type, [/fiber/, /telecom/, /5g/, /tower/]) ||
-    ag === 'telecom'
-  ) {
-    return 'stc'
-  }
-
-  if (ag === 'municipality') {
-    return 'البلدية'
-  }
-
-  if (
-    matchesAny(type, [
-      /road/,
-      /asphalt/,
-      /resurfacing/,
-      /widening/,
-      /pavement/,
-      /sidewalk/,
-      /intersection/,
-      /bridge/,
-      /median/,
-      /speed_bump/,
-    ])
-  ) {
-    return 'البلدية'
-  }
-
-  if (ag === 'utility' || type.includes('utility')) {
-    return 'مرافق خدمية'
-  }
-
-  if (agency && AGENCY_BACKEND_AR[agency]) {
-    return AGENCY_BACKEND_AR[agency]
-  }
-
-  if (agency) return 'جهة تنفيذ نموذجية'
-  return unavailableLabel()
-}
-
-/** Large-scale Riyadh coordination context — display label only. */
-export function riyadhCoordinationLabelAr(): string {
-  return 'الهيئة الملكية لمدينة الرياض'
+export function agencyLabelAr(agency: string | null | undefined): string {
+  if (!agency) return unavailableLabel()
+  return AGENCY_PROTOTYPE_AR[agency] ?? 'جهة خدمية — نموذج عرض'
 }

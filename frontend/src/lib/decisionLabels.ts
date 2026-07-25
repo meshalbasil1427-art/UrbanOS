@@ -6,7 +6,7 @@ const DECISION_FLAG_AR: Record<string, string> = {
   PublicCommunicationPriorityFlag: 'يتطلب إشعار السكان',
   FragileRoadImpactFlag: 'الطريق يحتاج مراجعة',
   MonitoringPriorityFlag: 'يحتاج متابعة مبكرة',
-  NormalMonitoringFlag: 'لا توجد إجراءات إضافية',
+  NormalMonitoringFlag: 'لم يرصد النموذج إشارات تصعيد إضافية',
 }
 
 const DECISION_EXPLANATION_AR: Record<string, string> = {
@@ -15,11 +15,11 @@ const DECISION_EXPLANATION_AR: Record<string, string> = {
   TrafficManagementReviewFlag:
     'بلغ مستوى أثر المشروع حد المراجعة المرورية، ولذلك يحتاج إلى مراجعة خطة إدارة الحركة.',
   CoordinationReviewFlag:
-    'يوجد مشروع آخر على الطريق نفسه يمكن تنسيقه ضمن نافذة تنفيذ مشتركة.',
+    'يوجد مشروع آخر على الطريق نفسه، وتستدعي الحالة مراجعة التوقيت بين الجهات ذات العلاقة.',
   MonitoringPriorityFlag:
     'يُنصح بمراجعة حالة الطريق والمشاريع القائمة عليه قبل اعتماد أعمال جديدة.',
   NormalMonitoringFlag:
-    'لا توجد حاليًا مؤشرات تستدعي تصعيد القرار، مع استمرار المتابعة المعتادة.',
+    'لم يرصد النموذج إشارات تصعيد إضافية. ولا تمثل هذه النتيجة اعتمادًا للتنفيذ.',
   PublicCommunicationPriorityFlag:
     'قد يؤثر المشروع في مرافق حساسة أو حركة السكان، لذلك يُنصح بالتواصل المبكر.',
 }
@@ -54,7 +54,7 @@ export function trafficReviewSectionTitle(): string {
 
 export function municipalRecommendation(primaryFlag: string | undefined): string {
   if (!primaryFlag || primaryFlag === 'NormalMonitoringFlag') {
-    return 'لا توجد إجراءات إضافية'
+    return 'لم يرصد النموذج إشارات تصعيد إضافية. ولا تمثل هذه النتيجة اعتمادًا للتنفيذ.'
   }
   if (primaryFlag === 'MonitoringPriorityFlag') {
     return 'يتطلب مراجعة قبل الاعتماد'
@@ -76,7 +76,7 @@ export function municipalRecommendation(primaryFlag: string | undefined): string
 
 export function roadProposedActionAr(primaryFlag: string | undefined): string {
   if (!primaryFlag || primaryFlag === 'NormalMonitoringFlag') {
-    return 'لا توجد إجراءات إضافية مطلوبة حاليًا.'
+    return 'لم يرصد النموذج إشارات تصعيد إضافية. ولا تمثل هذه النتيجة اعتمادًا للتنفيذ.'
   }
   if (
     primaryFlag === 'MonitoringPriorityFlag' ||

@@ -29,10 +29,11 @@ export const INDEX_UOI_TECHNICAL_AR = 'مؤشر تداخل المشاريع (UOI
  * User-facing road reliability status from the numeric score only.
  * Does not alter backend URI bands or thresholds.
  */
+/** Thresholds mirror the backend URI_BANDS exactly (Critical 0-39, Poor 40-59, Fair 60-74, Good 75-89, Excellent 90-100). */
 export function roadReliabilityStatusAr(score: number | null | undefined): string {
   if (score == null || !Number.isFinite(score)) return unavailableLabel()
-  if (score <= 49) return 'حرجة وتحتاج مراجعة'
-  if (score <= 59) return 'تحتاج مراجعة'
+  if (score <= 39) return 'حرجة وتحتاج مراجعة'
+  if (score <= 59) return 'ضعيفة وتحتاج مراجعة'
   if (score <= 74) return 'حالة مقبولة'
   if (score <= 89) return 'حالة جيدة'
   return 'حالة ممتازة'
@@ -68,7 +69,7 @@ export function formatProjectImpactAr(score: number | null | undefined): string 
   return `${PROJECT_IMPACT_LABEL_AR}: ${score} من 100`
 }
 
-/** User-facing impact level wording from backend UII band only. */
+/** User-facing impact level wording from backend UII band only — aligned with UII_BAND_AR (no band collapse). */
 export function projectImpactStatusAr(band: string | null | undefined): string {
   if (!band) return unavailableLabel()
   switch (band) {
@@ -79,7 +80,7 @@ export function projectImpactStatusAr(band: string | null | undefined): string {
     case 'High':
       return 'مرتفع'
     case 'Severe':
-      return 'مرتفع'
+      return 'شديد'
     case 'Critical':
       return 'حرج'
     default:
@@ -136,7 +137,7 @@ export function coordinationOpportunityTitleAr(
 }
 
 export const COORDINATION_REASON_SHORT_AR =
-  'المشروعان على الطريق نفسه ويمكن مراجعتهما ضمن نافذة تنفيذ مشتركة.'
+  'المشروعان على الطريق نفسه، وتستدعي الحالة مراجعة التوقيت بين الجهات ذات العلاقة.'
 
 export function projectDisplayNameAr(
   projectType: string | null | undefined,
@@ -183,7 +184,7 @@ export function byDigRoadSummaryAr(projectCount: number): string {
   if (projectCount <= 0) {
     return 'لا توجد مشاريع قائمة على هذا الطريق في نطاق النموذج الحالي.'
   }
-  return `يوجد على الطريق ${projectCount} مشاريع قائمة، مع فرص مرتفعة لتنسيق التنفيذ وتقليل تكرار الحفر.`
+  return `توجد ${projectCount} مشاريع قائمة على هذا الطريق، يمكن فحص فرص تنسيقها قبل الحفر.`
 }
 
 export function byDigProposedActionAr(hasProjects: boolean): string {

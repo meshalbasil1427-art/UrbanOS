@@ -53,7 +53,7 @@ export function CaseSummaryBar({
     scoreLabel = projectImpactStatusAr(uii?.band)
   } else if (selection?.type === 'facility') {
     eyebrow = 'مرفق ضمن نطاق المراجعة'
-    title = facilityNameLabelAr(selection.facility.facility_name)
+    title = facilityNameLabelAr(selection.facility.facility_type)
     context = `مرتبط بالطريق ${selection.facility.road_id} ضمن بيانات النموذج.`
   } else if (
     (cockpitCase.status === 'ready' || cockpitCase.status === 'partial') &&

@@ -109,7 +109,7 @@ export function ProjectFilters({
           label="الجهة"
           value={filters.agency}
           options={options.agencies}
-          formatOption={(value) => agencyLabelAr(value, null)}
+          formatOption={(value) => agencyLabelAr(value)}
           onChange={(agency) => onChange({ ...filters, agency })}
         />
         <SelectField

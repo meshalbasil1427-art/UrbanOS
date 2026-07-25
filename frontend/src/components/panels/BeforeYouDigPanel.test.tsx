@@ -11,7 +11,6 @@ import {
   unavailableLabel,
 } from '../../lib/displayLabels'
 import {
-  facilities,
   facilityGeo,
   projectGeo,
   projects,
@@ -98,7 +97,7 @@ describe('Before You Dig safety boundary', () => {
     })
     expect(proposedProjectAction).toBeDisabled()
     expect(screen.getByText(MAP_BEFORE_YOU_DIG_NEXT_HINT_AR)).toBeInTheDocument()
-    expect(screen.getByText(facilities[0].facility_name)).toBeInTheDocument()
+    expect(screen.getByText('مركز صحي ضمن نطاق التأثر')).toBeInTheDocument()
     const decision = screen.getByText('القرار البلدي المقترح')
     const score = screen.getByText('موثوقية الطريق')
     expect(decision.compareDocumentPosition(score) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

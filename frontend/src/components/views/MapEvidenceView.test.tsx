@@ -246,7 +246,7 @@ describe('current map entity selection', () => {
     renderMapEvidence()
 
     await user.click(screen.getByRole('button', { name: 'اختبار اختيار المرفق' }))
-    expect(screen.getByRole('heading', { name: 'مركز صحي تجريبي' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'مركز صحي ضمن نطاق التأثر' })).toBeVisible()
     expect(screen.getByText(/الطريق المرتبط: طريق الملك سلمان/)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: facilityGeo.facility_id })).toBeNull()
   })

@@ -552,7 +552,7 @@ export function BeforeYouDigPanel({
                             key={facility.facility_id}
                             className="rounded-lg bg-[var(--surface-primary)] px-3 py-2 text-sm text-[var(--urban-text)]"
                           >
-                            {facilityNameLabelAr(facility.facility_name)}
+                            {facilityNameLabelAr(facility.facility_type)}
                           </li>
                         ))
                       )}

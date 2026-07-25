@@ -65,11 +65,11 @@ export function ProjectConflictsView({
       <header className="rounded-2xl border border-[var(--border-warning)] bg-gradient-to-l from-[#a76812] via-[var(--border-default)] to-[var(--border-default)] p-6 md:p-8">
         <p className="text-sm font-semibold text-[#a76812]">الميزة الأساسية #1</p>
         <h1 className="mt-2 text-3xl font-bold text-[var(--text-primary)] md:text-4xl">
-          كشف تعارض المشاريع بين الجهات
+          فرص التنسيق بين المشاريع قبل التنفيذ
         </h1>
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-[var(--text-secondary)]">
-          تعارضات المشاريع — فرص تنسيق للمراجعة بين الجهات على نفس الممر أو ممرات
-          متجاورة. هذه الشاشة تعرض إشارات للمراجعة وليست قرارًا تنفيذيًا نهائيًا.
+          إشارات لمراجعة التنسيق بين الجهات على نفس الممر أو ممرات متجاورة قبل التنفيذ.
+          هذه إشارات للمراجعة وليست تعارضات مؤكدة ولا قرارًا تنفيذيًا نهائيًا.
         </p>
         {uoi.loading ? (
           <p className="mt-3 text-sm text-[var(--text-secondary)]">جارٍ تحليل بيانات التنسيق...</p>
@@ -85,14 +85,16 @@ export function ProjectConflictsView({
           <p className="mt-1 text-lg font-semibold text-[var(--text-primary)]">{sourceLabel}</p>
         </div>
         <div className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
-          <p className="text-sm text-[var(--text-muted)]">فرص للمراجعة</p>
+          <p className="text-sm text-[var(--text-muted)]">
+            {sourceMode === 'uoi' ? 'زوجًا مرشحًا للفحص' : 'فرص للمراجعة'}
+          </p>
           <p className="mt-1 text-3xl font-bold tabular-nums text-[#a76812]">
-            {filtered.length}
+            {sourceMode === 'uoi' ? opportunities.length : filtered.length}
           </p>
         </div>
         {sourceMode === 'uoi' ? (
           <div className="rounded-xl border border-[var(--border-warning)] bg-[var(--surface-warning)] p-4">
-            <p className="text-sm text-[#a76812]">فرص تنسيق مرتفعة (≥70)</p>
+            <p className="text-sm text-[#a76812]">حالة عالية الأولوية للمراجعة (70 فأكثر)</p>
             <p className="mt-1 text-3xl font-bold tabular-nums text-[#a76812]">{strongCount}</p>
           </div>
         ) : (
@@ -111,8 +113,8 @@ export function ProjectConflictsView({
           {(
             [
               ['all', 'كل الفرص'],
-              ['strong', 'تنسيق مرتفع (≥70)'],
-              ['high', 'تنسيق متوسط فأعلى (≥50)'],
+              ['strong', 'تنسيق مرتفع (70 فأكثر)'],
+              ['high', 'تنسيق متوسط فأعلى (50 فأكثر)'],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -151,8 +153,8 @@ export function ProjectConflictsView({
       </div>
 
       <p className="mt-8 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
-        {PROTOTYPE_DISCLAIMER_AR} · العرض للمراجعة والتنسيق فقط — لا يُعد قرارًا
-        رسميًا بالدمج أو إعادة الجدولة.
+        {PROTOTYPE_DISCLAIMER_AR} · هذه إشارات مرشحة للمراجعة والتنسيق بين الجهات ذات
+        العلاقة، وليست تعارضات مؤكدة ولا قرارًا رسميًا بالدمج أو إعادة الجدولة.
       </p>
     </div>
   )

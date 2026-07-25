@@ -559,7 +559,7 @@ function ProjectBody({
           ) : (
             relatedFacilities.map((facility) => (
               <li key={facility.facility_id}>
-                {facilityNameLabelAr(facility.facility_name)} ·{' '}
+                {facilityNameLabelAr(facility.facility_type)} ·{' '}
                 {facilityTypeLabelAr(facility.facility_type)}
               </li>
             ))
@@ -574,7 +574,7 @@ function ProjectBody({
         <div className="flex justify-between gap-3">
           <dt className="text-[var(--urban-text-muted)]">الجهة</dt>
           <dd>
-            {agencyLabelAr(operational?.agency ?? null, project.project_type)}
+            {agencyLabelAr(operational?.agency ?? null)}
           </dd>
         </div>
         <div className="flex justify-between gap-3">
@@ -707,7 +707,7 @@ function RoadBody({
           ) : (
             relatedFacilities.map((facility) => (
               <li key={facility.facility_id}>
-                {facilityNameLabelAr(facility.facility_name)}
+                {facilityNameLabelAr(facility.facility_type)}
               </li>
             ))
           )}
@@ -774,7 +774,7 @@ function FacilityBody({
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-bold">
-        {facilityNameLabelAr(facility.facility_name)}
+        {facilityNameLabelAr(facility.facility_type)}
       </h2>
       <p className="text-sm">{facilityTypeLabelAr(facility.facility_type)}</p>
       <p className="text-sm text-[var(--urban-text-muted)]">

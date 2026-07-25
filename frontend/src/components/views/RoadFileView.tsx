@@ -8,7 +8,8 @@ import {
   complaintSeverityLabelAr,
   complaintStatusLabelAr,
   districtLabelAr,
-  facilityTypeLabelAr,
+  facilityNameLabelAr,
+  FACILITY_PROTOTYPE_CLASSIFICATION_AR,
   formatProjectDateRange,
   projectPriorityLabelAr,
   projectStatusLabelAr,
@@ -115,9 +116,7 @@ function RoadFileDetail({
     const names = new Set<string>()
     for (const project of roadProjects) {
       const operational = projectsById.get(project.project_id)
-      names.add(
-        agencyLabelAr(operational?.agency ?? null, project.project_type ?? operational?.project_type),
-      )
+      names.add(agencyLabelAr(operational?.agency ?? null))
     }
     return [...names].filter((name) => name !== unavailableLabel())
   }, [roadProjects, projectsById])
@@ -223,10 +222,7 @@ function RoadFileDetail({
                   <dl className="mt-2 space-y-1 text-sm text-[var(--text-secondary)]">
                     <InfoRow
                       label="الجهة"
-                      value={agencyLabelAr(
-                        operational?.agency ?? null,
-                        project.project_type ?? operational?.project_type,
-                      )}
+                      value={agencyLabelAr(operational?.agency ?? null)}
                     />
                     <InfoRow
                       label="الحالة"
@@ -262,10 +258,10 @@ function RoadFileDetail({
                 className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5"
               >
                 <p className="font-medium text-[var(--text-primary)]">
-                  {facility.facility_name ?? facility.facility_id}
+                  {facilityNameLabelAr(facility.facility_type)}
                 </p>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  {facilityTypeLabelAr(facility.facility_type)} · {facility.road_id}
+                  {FACILITY_PROTOTYPE_CLASSIFICATION_AR} · {facility.road_id}
                 </p>
               </li>
             ))}

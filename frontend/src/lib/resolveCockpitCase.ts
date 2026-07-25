@@ -344,7 +344,7 @@ export function resolveCockpitCase(
     identity: {
       kind: 'facility',
       id: target.id,
-      primaryLabelAr: facilityNameLabelAr(facility.facility_name),
+      primaryLabelAr: facilityNameLabelAr(facility.facility_type),
       secondaryLabelAr: roadNameLabelAr(
         input.geo.roads.find((road) => road.road_id === facility.road_id)
           ?.road_name,

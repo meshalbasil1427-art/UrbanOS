@@ -45,7 +45,7 @@ export function FacilityLayer({
           emphasizedFacilityIds.has(facility.facility_id)
         const isDimmed = dimUnrelated && emphasizedFacilityIds && !isEmphasized
         const sensitive = SENSITIVE_TYPES.has(facility.facility_type ?? '')
-        const name = facilityNameLabelAr(facility.facility_name)
+        const name = facilityNameLabelAr(facility.facility_type)
         const type = facilityTypeLabelAr(facility.facility_type)
         const title = facilityTooltipAr(name, type)
         const glyph = GLYPH[facility.facility_type ?? ''] ?? '•'

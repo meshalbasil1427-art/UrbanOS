@@ -147,7 +147,7 @@ export function buildRoadTimelineEvents(input: {
     const operational = projectsById.get(project.project_id)
     const status = project.status ?? operational?.status
     const projectType = project.project_type ?? operational?.project_type
-    const agency = agencyLabelAr(operational?.agency ?? null, projectType)
+    const agency = agencyLabelAr(operational?.agency ?? null)
     const title = projectTypeLabelAr(projectType)
     const plannedStart = operational?.planned_start
     const plannedEnd = operational?.planned_end

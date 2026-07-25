@@ -68,7 +68,7 @@ export function ResidentCommunicationPanel({
       : start ? `، ابتداءً من ${start}` : ''
     const nearbyFacilities = affectedFacilities
       .slice(0, 3)
-      .map((facility) => facilityNameLabelAr(facility.facility_name))
+      .map((facility) => facilityNameLabelAr(facility.facility_type))
     const facilitiesLine = nearbyFacilities.length > 0
       ? `المرافق الأعلى أولوية للمراجعة ضمن النطاق: ${nearbyFacilities.join('، ')}.`
       : null
@@ -81,7 +81,7 @@ export function ResidentCommunicationPanel({
       facilitiesLine,
       '',
       'نعتذر عن الإزعاج، ونشكر لكم تعاونكم.',
-      operational?.agency ? `الجهة المنفذة: ${agencyLabelAr(operational.agency, project.project_type)}` : null,
+      operational?.agency ? `الجهة المنفذة: ${agencyLabelAr(operational.agency)}` : null,
     ]
     return lines.filter((line): line is string => line != null).join('\n')
   }, [affectedFacilities, project, operational, road])
@@ -118,7 +118,7 @@ export function ResidentCommunicationPanel({
               <div><dt className="text-[var(--urban-text-muted)]">الطريق</dt><dd>{roadNameLabelAr(road?.road_name)}</dd></div>
               <div><dt className="text-[var(--urban-text-muted)]">الحي</dt><dd>{districtLabelAr(road?.district)}</dd></div>
               <div><dt className="text-[var(--urban-text-muted)]">النطاق الممتد</dt><dd>{impactZone ? `${impactZone.extendedRadiusMeters} مترًا` : 'غير متوفر لهذه الحالة'}</dd></div>
-              <div><dt className="text-[var(--urban-text-muted)]">المرافق المتأثرة</dt><dd>{affectedFacilities.length > 0 ? affectedFacilities.map((facility) => facilityNameLabelAr(facility.facility_name)).join('، ') : 'لا توجد مرافق محددة داخل النطاق الحالي'}</dd></div>
+              <div><dt className="text-[var(--urban-text-muted)]">المرافق المتأثرة</dt><dd>{affectedFacilities.length > 0 ? affectedFacilities.map((facility) => facilityNameLabelAr(facility.facility_type)).join('، ') : 'لا توجد مرافق محددة داخل النطاق الحالي'}</dd></div>
             </dl>
             <button type="button" onClick={onShowImpactZone} className="mt-3 text-sm font-bold text-[var(--urban-cyan)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--urban-cyan)]">معاينة النطاق على الخريطة</button>
           </section>

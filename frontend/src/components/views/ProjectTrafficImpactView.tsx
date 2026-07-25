@@ -1,13 +1,15 @@
 import { useMemo, type ReactNode } from 'react'
 
 import {
+  decisionExplanationAr,
   decisionFlagLabelAr,
   municipalRecommendation,
   trafficReviewSectionTitle,
 } from '../../lib/decisionLabels'
 import {
   agencyLabelAr,
-  facilityTypeLabelAr,
+  facilityNameLabelAr,
+  FACILITY_PROTOTYPE_CLASSIFICATION_AR,
   formatProjectDateRange,
   projectPriorityLabelAr,
   projectStatusLabelAr,
@@ -26,9 +28,12 @@ import {
   trafficRecordsForRoads,
 } from '../../lib/trafficImpactUtils'
 import {
-  buildPreliminaryAlternativeRoads,
-  buildPreliminaryExecutionWindows,
-  connectionTypeLabelAr,
+  buildNearbyNetworkRoads,
+  buildTrafficPressureSummary,
+  NEARBY_NETWORK_ROADS_CAVEAT_AR,
+  NEARBY_NETWORK_ROADS_TITLE_AR,
+  NO_RELIABLE_TIMING_SUGGESTION_AR,
+  TRAFFIC_EVIDENCE_CAVEAT_AR,
   trafficConditionLabelAr,
 } from '../../lib/preliminaryExecutionUtils'
 import type {
@@ -148,18 +153,18 @@ function ProjectImpactDetail({
     [trafficByRoadId, impactedRoadIds],
   )
 
-  const executionWindows = useMemo(
+  const trafficPressure = useMemo(
     () =>
       trafficAvailable
-        ? buildPreliminaryExecutionWindows(geo.road_id, trafficByRoadId)
-        : [],
+        ? buildTrafficPressureSummary(geo.road_id, trafficByRoadId)
+        : { sampleCount: 0, highestPressure: null, lowestPressure: null },
     [trafficAvailable, geo.road_id, trafficByRoadId],
   )
 
-  const alternativeRoads = useMemo(
+  const nearbyNetworkRoads = useMemo(
     () =>
       roadAdjacencyAvailable
-        ? buildPreliminaryAlternativeRoads(geo.road_id, roadAdjacency)
+        ? buildNearbyNetworkRoads(geo.road_id, roadAdjacency)
         : [],
     [roadAdjacencyAvailable, geo.road_id, roadAdjacency],
   )
@@ -182,7 +187,7 @@ function ProjectImpactDetail({
           <InfoRow label="نوع المشروع" value={projectTypeLabelAr(projectType)} />
           <InfoRow
             label="الجهة"
-            value={agencyLabelAr(operational?.agency ?? null, projectType)}
+            value={agencyLabelAr(operational?.agency ?? null)}
           />
           <InfoRow
             label="الحالة"
@@ -260,10 +265,10 @@ function ProjectImpactDetail({
                   className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-content)] px-3 py-2.5 text-sm"
                 >
                   <p className="font-medium text-[var(--text-primary)]">
-                    {facility.facility_name ?? facility.facility_id}
+                    {facilityNameLabelAr(facility.facility_type)}
                   </p>
                   <p className="mt-1 text-[var(--text-secondary)]">
-                    {facilityTypeLabelAr(facility.facility_type)} · {facility.road_id}
+                    {FACILITY_PROTOTYPE_CLASSIFICATION_AR} · {facility.road_id}
                   </p>
                 </li>
               ))}
@@ -273,7 +278,7 @@ function ProjectImpactDetail({
 
         {trafficAvailable ? (
           <div className="mt-4">
-            <p className="text-sm font-medium text-[var(--text-secondary)]">بيانات مرور مسجّلة (ليست محاكاة)</p>
+            <p className="text-sm font-medium text-[var(--text-secondary)]">قراءات مرورية نموذجية ضمن بيانات العرض</p>
             {roadTraffic.size === 0 ? (
               <p className="mt-2 text-sm text-[var(--text-muted)]">
                 لا توجد سجلات مرور للطرق المرتبطة في النموذج.
@@ -295,8 +300,11 @@ function ProjectImpactDetail({
                         {roadNameLabelAr(road?.road_name)} ({roadId})
                       </p>
                       <p className="mt-1 text-[var(--text-secondary)]">
-                        {records.length} سجل · أقصى حجم مروري: {maxVolume} · متوسط السرعة:{' '}
-                        {avgSpeed.toFixed(1)} كم/س
+                        {records.length} قراءات ساعية نموذجية · أعلى حجم مسجّل في النموذج:{' '}
+                        {maxVolume} مركبة/ساعة · متوسط سرعة العينات: {avgSpeed.toFixed(1)} كم/س
+                      </p>
+                      <p className="mt-1 text-xs text-[var(--text-muted)]">
+                        المصدر: بيانات النموذج التجريبي — عينات ساعية، وليست متوسطًا يوميًا.
                       </p>
                     </li>
                   )
@@ -341,7 +349,11 @@ function ProjectImpactDetail({
                 >
                   {decisionFlagLabelAr(flag.flag_type)}
                 </span>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{flag.explanation}</p>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {decisionExplanationAr(flag.flag_type, flag.explanation, {
+                    uiiScore: uii?.final_score,
+                  })}
+                </p>
               </div>
             ))}
 
@@ -352,91 +364,89 @@ function ProjectImpactDetail({
         )}
       </SectionCard>
 
-      <SectionCard title="هـ. نافذة تنفيذ مبدئية للمراجعة">
+      <SectionCard title="هـ. فترات مرورية تستدعي الانتباه">
         {!trafficAvailable ? (
           <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-            اقتراح وقت التنفيذ يتطلب بيانات مرور مفصلة لكل ساعة.
+            {NO_RELIABLE_TIMING_SUGGESTION_AR}
           </p>
-        ) : executionWindows.length === 0 ? (
+        ) : trafficPressure.sampleCount === 0 ? (
           <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             لا توجد سجلات مرور بالساعة للطريق المرتبط ({geo.road_id}) في النموذج
-            الحالي.
+            الحالي. {NO_RELIABLE_TIMING_SUGGESTION_AR}
           </p>
         ) : (
           <>
-            <p className="text-sm text-[var(--text-secondary)]">
-              مقترحات أولية حسب البيانات المتاحة — للمراجعة وليست جدولة نهائية.
-            </p>
+            <p className="text-sm text-[var(--text-secondary)]">{NO_RELIABLE_TIMING_SUGGESTION_AR}</p>
             <ul className="mt-3 space-y-3">
-              {executionWindows.map((window, index) => (
-                <li
-                  key={`${window.hour}-${index}`}
-                  className="rounded-lg border border-[var(--border-warning)] bg-[var(--surface-warning)] p-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-[#a76812]">
-                      نافذة {index + 1}: الساعة {window.hourLabelAr}
+              {[
+                trafficPressure.highestPressure
+                  ? { sample: trafficPressure.highestPressure, labelAr: 'أعلى ضغط مروري ضمن قراءات النموذج' }
+                  : null,
+                trafficPressure.lowestPressure
+                  ? { sample: trafficPressure.lowestPressure, labelAr: 'أقل ضغط مروري ضمن قراءات النموذج' }
+                  : null,
+              ]
+                .filter((item): item is { sample: NonNullable<typeof trafficPressure.highestPressure>; labelAr: string } => item !== null)
+                .map((item) => (
+                  <li
+                    key={item.labelAr}
+                    className="rounded-lg border border-[var(--border-warning)] bg-[var(--surface-warning)] p-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-[#a76812]">
+                        {item.labelAr}: الساعة {item.sample.hourLabelAr}
+                      </p>
+                      <span className="rounded-md border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
+                        {trafficConditionLabelAr(item.sample.congestionLevel)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                      حجم مروري: {item.sample.trafficVolume} مركبة/ساعة · سرعة متوسطة:{' '}
+                      {item.sample.averageSpeed.toFixed(1)} كم/س
                     </p>
-                    <span className="rounded-md border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 py-0.5 text-xs text-[var(--text-secondary)]">
-                      {trafficConditionLabelAr(window.congestionLevel)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-[var(--text-secondary)]">
-                    حجم مروري: {window.trafficVolume} · سرعة متوسطة:{' '}
-                    {window.averageSpeed.toFixed(1)} كم/س
-                  </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                    {window.explanation}
-                  </p>
-                </li>
-              ))}
+                  </li>
+                ))}
             </ul>
+            <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)]">
+              {TRAFFIC_EVIDENCE_CAVEAT_AR}
+            </p>
           </>
         )}
       </SectionCard>
 
-      <SectionCard title="و. مسارات بديلة مبدئية للمراجعة">
+      <SectionCard title={`و. ${NEARBY_NETWORK_ROADS_TITLE_AR}`}>
         {!roadAdjacencyAvailable ? (
           <p className="text-sm leading-relaxed text-[var(--text-muted)]">
-            اقتراح المسارات البديلة يتطلب بيانات شبكة طرق تفصيلية.
+            عرض الطرق المتصلة يتطلب بيانات شبكة طرق تفصيلية.
           </p>
-        ) : alternativeRoads.length === 0 ? (
+        ) : nearbyNetworkRoads.length === 0 ? (
           <p className="text-sm leading-relaxed text-[var(--text-muted)]">
             لا توجد طرق متصلة/مجاورة مسجّلة للطريق المرتبط ({geo.road_id}) في
             النموذج.
           </p>
         ) : (
           <>
-            <p className="text-sm text-[var(--text-secondary)]">
-              طرق متصلة بالطريق المرتبط في بيانات المجاورة — مقترح أولي للمراجعة
-              (ليس مسارًا ملاحيًا).
-            </p>
+            <p className="text-sm text-[var(--text-secondary)]">{NEARBY_NETWORK_ROADS_CAVEAT_AR}</p>
             <ul className="mt-3 space-y-3">
-              {alternativeRoads.map((alternative) => {
-                const road = roadLookup.get(alternative.roadId)
+              {nearbyNetworkRoads.map((nearby) => {
+                const road = roadLookup.get(nearby.roadId)
                 return (
                   <li
-                    key={alternative.roadId}
+                    key={nearby.roadId}
                     className="rounded-lg border border-[var(--brand-primary)] bg-[var(--brand-soft)] p-3"
                   >
                     <p className="font-semibold text-[var(--brand-dark)]">
                       {roadNameLabelAr(road?.road_name)}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">{alternative.roadId}</p>
+                    <p className="mt-1 font-mono text-xs text-[var(--text-muted)]">{nearby.roadId}</p>
                     <dl className="mt-2 space-y-1 text-sm text-[var(--text-secondary)]">
                       <div className="flex justify-between gap-3">
-                        <dt>نوع الاتصال</dt>
-                        <dd className="text-[var(--text-secondary)]">
-                          {connectionTypeLabelAr(alternative.connectionType)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between gap-3">
                         <dt>المسافة في النموذج</dt>
-                        <dd className="text-[var(--text-secondary)]">{alternative.distanceM} م</dd>
+                        <dd className="text-[var(--text-secondary)]">{nearby.distanceM} م</dd>
                       </div>
                     </dl>
                     <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                      مسار بديل مبدئي للمراجعة — حسب بيانات المجاورة المتاحة فقط.
+                      {NEARBY_NETWORK_ROADS_CAVEAT_AR}
                     </p>
                   </li>
                 )
@@ -480,15 +490,15 @@ export function ProjectTrafficImpactView({
       <aside className="w-full shrink-0 lg:w-[360px]">
         <header className="rounded-2xl border border-[var(--border-warning)] bg-gradient-to-l from-[#a76812] via-[var(--border-default)] to-[var(--border-default)] p-5">
           <p className="text-sm font-semibold text-[#a76812]">الميزة الأساسية #2</p>
-          <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">أثر المشروع على المرور</h1>
+          <h1 className="mt-1 text-2xl font-bold text-[var(--text-primary)]">أثر المشروع في النطاق البلدي</h1>
           <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-            تحليل أثر المشروع على المرور — مرتّب حسب UII. للمراجعة وليس محاكاة مرورية
-            نهائية.
+            تحليل أثر المشروع في النطاق البلدي — مرتّب حسب مؤشر أثر المشروع. للمراجعة وليس
+            محاكاة مرورية نهائية.
           </p>
         </header>
 
         <p className="mt-4 text-sm text-[var(--text-muted)]">
-          مشاريع عالية الأثر (UII ≥50):{' '}
+          مشاريع تستدعي مراجعة موسعة (50 فأكثر):{' '}
           <span className="font-semibold text-[#a76812]">{topImpactCount}</span>
         </p>
 
@@ -532,7 +542,7 @@ export function ProjectTrafficImpactView({
                     <div className="flex justify-between gap-2">
                       <dt>الجهة</dt>
                       <dd className="text-[var(--text-secondary)]">
-                        {agencyLabelAr(operational?.agency ?? null, projectType)}
+                        {agencyLabelAr(operational?.agency ?? null)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-2">
@@ -607,8 +617,9 @@ export function ProjectTrafficImpactView({
         ) : null}
 
         <p className="mt-6 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-xs leading-relaxed text-[var(--text-muted)]">
-          {PROTOTYPE_DISCLAIMER_AR} · UII تقدير مؤشر وليس محاكاة مرورية كاملة — نوافذ
-          التنفيذ والمسارات البديلة مقترحات مبدئية للمراجعة فقط.
+          {PROTOTYPE_DISCLAIMER_AR} · UII تقدير مؤشر ضمن النموذج وليس محاكاة مرورية كاملة —
+          الفترات المرورية وطرق الشبكة القريبة أدلة مساندة للمراجعة فقط، وليست جدولة تنفيذ
+          أو مسارات تحويل معتمدة.
         </p>
       </div>
     </div>

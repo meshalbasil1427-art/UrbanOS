@@ -253,7 +253,7 @@ export function SchematicMap({
           if (mode !== 'overview' && !related && selectedFacilityId !== facility.facility_id) return null
           const point = projector.project(facility.location.lng, facility.location.lat)
           const selected = selectedFacilityId === facility.facility_id
-          return <rect key={facility.facility_id} x={point.x - 7} y={point.y - 7} width={14} height={14} rx={3} className={selected ? 'schematic-map__facility is-selected' : 'schematic-map__facility'} role="button" tabIndex={0} aria-label={`فتح ${facilityNameLabelAr(facility.facility_name)}`} onClick={() => onFacilitySelect(facility)} onKeyDown={(event) => activate(event, () => onFacilitySelect(facility))} />
+          return <rect key={facility.facility_id} x={point.x - 7} y={point.y - 7} width={14} height={14} rx={3} className={selected ? 'schematic-map__facility is-selected' : 'schematic-map__facility'} role="button" tabIndex={0} aria-label={`فتح ${facilityNameLabelAr(facility.facility_type)}`} onClick={() => onFacilitySelect(facility)} onKeyDown={(event) => activate(event, () => onFacilitySelect(facility))} />
         }) : null}
 
         {visibility.projects ? projects.map((project) => {

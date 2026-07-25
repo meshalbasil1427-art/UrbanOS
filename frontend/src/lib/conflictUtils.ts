@@ -67,7 +67,7 @@ function buildProjectSide(
   return {
     projectId,
     typeLabelAr: projectTypeLabelAr(projectType),
-    agencyLabelAr: agencyLabelAr(operational?.agency ?? null, projectType),
+    agencyLabelAr: agencyLabelAr(operational?.agency ?? null),
     dateLabel: formatProjectDateRange(operational?.planned_start, operational?.planned_end),
     statusLabel: projectStatusLabelAr(geo?.status ?? operational?.status),
     roadId: geo?.road_id ?? operational?.road_id ?? '',
@@ -160,7 +160,7 @@ function buildUoiWhyItMatters(breakdown: UOIPairResult['breakdown']): string {
 
 function buildUoiReviewNote(score: number, band: string): string {
   if (score >= 70 || band === 'Strong' || band === 'Critical') {
-    return 'فرصة تنسيق للمراجعة — يُقترح مراجعة الدمج أو إعادة الجدولة'
+    return 'فرصة تنسيق للمراجعة — تستدعي الحالة مراجعة التوقيت ونطاقات التنفيذ بين الجهات ذات العلاقة'
   }
   if (score >= 50 || band === 'High') {
     return 'فرصة تنسيق للمراجعة — احتمال تكرار حفر أو تأثير مزدوج على الطريق'
@@ -302,7 +302,8 @@ export function buildPrimaryRoadMatchConflicts(input: {
       uoiBand: null,
       uoiBandAr: null,
       whyItMatters,
-      reviewNote: 'فرصة تنسيق للمراجعة — يُقترح مراجعة الدمج أو إعادة الجدولة',
+      reviewNote:
+        'فرصة تنسيق للمراجعة — تستدعي الحالة مراجعة التوقيت ونطاقات التنفيذ بين الجهات ذات العلاقة',
       sortScore: overlapping ? 100 : 50,
     })
   }
