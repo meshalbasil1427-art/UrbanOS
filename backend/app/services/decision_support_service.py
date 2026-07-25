@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from itertools import combinations
+from threading import RLock
 
 import networkx as nx
 
 from app.core import decision_config as cfg
 from app.core.config import resolve_reference_date
 from app.graph.constants import EDGE_LOCATED_ON
-from app.graph.exceptions import UIIProjectNoAffectedRoadsError, UOIPairGatedOutError
+from app.graph.exceptions import UIIProjectNoAffectedRoadsError
 from app.graph.ids import road_node_id
 from app.graph.read_safety import read_only_graph
 from app.graph.store import GraphStore
@@ -47,24 +47,36 @@ class DecisionSupportService:
         self._uii_service = uii_calculation_service
         self._uoi_service = uoi_calculation_service
         self._graph_store = graph_store
+        self._overview_cache_lock = RLock()
+        self._overview_cache: dict[tuple[int, date], DecisionOverviewResponse] = {}
 
     def get_project_decision_insight(
         self,
         project_id: str,
         reference_date: date | None = None,
         graph_snapshot: nx.MultiDiGraph | None = None,
+        *,
+        uii_result: UIIResult | None = None,
+        road_uri_scores: dict[str, int] | None = None,
     ) -> ProjectDecisionInsight:
-        """Return municipal review flags for one infrastructure project."""
+        """Return municipal review flags for one infrastructure project.
+
+        uii_result/road_uri_scores may be precomputed by a caller (e.g. the
+        overview) that already has them, to avoid recomputing UII/URI for
+        every project when building the full decision overview.
+        """
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "DecisionSupportService.get_project_decision_insight"):
             ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
-            uii_result = self._uii_service.calculate_uii_for_project(
-                project_id, reference_date=ref_date, graph_snapshot=graph
-            )
-            road_uri_scores = self._uri_scores_for_roads(
-                uii_result.affected_road_ids, ref_date, graph
-            )
+            if uii_result is None:
+                uii_result = self._uii_service.calculate_uii_for_project(
+                    project_id, reference_date=ref_date, graph_snapshot=graph
+                )
+            if road_uri_scores is None:
+                road_uri_scores = self._uri_scores_for_roads(
+                    uii_result.affected_road_ids, ref_date, graph
+                )
             elevated_flags = self._collect_project_elevated_flags(uii_result, road_uri_scores)
             flags = elevated_flags or [self._build_normal_monitoring_flag("project")]
             primary_flag = self._select_primary_flag(flags)
@@ -90,15 +102,22 @@ class DecisionSupportService:
         road_id: str,
         reference_date: date | None = None,
         graph_snapshot: nx.MultiDiGraph | None = None,
+        *,
+        uri_result: URIResult | None = None,
     ) -> RoadDecisionInsight:
-        """Return municipal review flags for one road segment."""
+        """Return municipal review flags for one road segment.
+
+        uri_result may be precomputed by a caller (e.g. the overview) that
+        already has it, to avoid recomputing URI for every road.
+        """
         graph = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph, "DecisionSupportService.get_road_decision_insight"):
             ref_date = resolve_reference_date(reference_date)
             calculated_at = datetime.now()
-            uri_result = self._uri_service.calculate_uri_for_road(
-                road_id, reference_date=ref_date, graph_snapshot=graph
-            )
+            if uri_result is None:
+                uri_result = self._uri_service.calculate_uri_for_road(
+                    road_id, reference_date=ref_date, graph_snapshot=graph
+                )
             connected_project_count = self._count_connected_projects(road_id, graph)
             elevated_flags = [
                 flag
@@ -174,47 +193,82 @@ class DecisionSupportService:
         reference_date: date | None = None,
         graph_snapshot: nx.MultiDiGraph | None = None,
     ) -> DecisionOverviewResponse:
-        """Return municipal review flags across projects, roads, and coordination pairs."""
+        """Return municipal review flags across projects, roads, and coordination pairs.
+
+        Performance note (P1-RX Commit P): the naive implementation
+        recomputed URI/UII from scratch for every project/road insight and
+        again inside a manual O(n^2) pair loop for coordination, on top of
+        UOICalculationService's own per-pair recomputation — several
+        thousand redundant graph calculations per request. This version
+        computes each road's URI and each project's UII exactly once and
+        reuses them, and delegates coordination to calculate_uoi_all, which
+        already amortizes UII/URI across all pairs in a single pass. A
+        response-level cache (keyed by graph identity + reference date,
+        the same pattern UOICalculationService already uses) makes a
+        repeat request for the same profile/date near-instant.
+        """
         graph_snapshot = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "DecisionSupportService.get_decision_overview"):
             ref_date = resolve_reference_date(reference_date)
+
+            cache_key = (id(graph_snapshot), ref_date)
+            with self._overview_cache_lock:
+                cached = self._overview_cache.get(cache_key)
+            if cached is not None:
+                return cached
+
             calculated_at = datetime.now()
 
+            road_ids = self._list_road_ids(graph_snapshot)
+            uri_by_road = {
+                road_id: self._uri_service.calculate_uri_for_road(
+                    road_id, reference_date=ref_date, graph_snapshot=graph_snapshot
+                )
+                for road_id in road_ids
+            }
+            uri_score_by_road = {
+                road_id: result.final_score for road_id, result in uri_by_road.items()
+            }
+
+            project_ids = self._list_project_ids(graph_snapshot)
             project_insights: list[ProjectDecisionInsight] = []
-            for project_id in self._list_project_ids(graph_snapshot):
+            for project_id in project_ids:
                 try:
-                    project_insights.append(
-                        self.get_project_decision_insight(
-                            project_id,
-                            reference_date=ref_date,
-                            graph_snapshot=graph_snapshot,
-                        )
+                    uii_result = self._uii_service.calculate_uii_for_project(
+                        project_id, reference_date=ref_date, graph_snapshot=graph_snapshot
                     )
                 except UIIProjectNoAffectedRoadsError:
                     continue
-
-            road_insights: list[RoadDecisionInsight] = []
-            for road_id in self._list_road_ids(graph_snapshot):
-                road_insights.append(
-                    self.get_road_decision_insight(
-                        road_id,
+                road_uri_scores = {
+                    road_id: uri_score_by_road[road_id]
+                    for road_id in uii_result.affected_road_ids
+                    if road_id in uri_score_by_road
+                }
+                project_insights.append(
+                    self.get_project_decision_insight(
+                        project_id,
                         reference_date=ref_date,
                         graph_snapshot=graph_snapshot,
+                        uii_result=uii_result,
+                        road_uri_scores=road_uri_scores,
                     )
                 )
 
+            road_insights: list[RoadDecisionInsight] = [
+                self.get_road_decision_insight(
+                    road_id,
+                    reference_date=ref_date,
+                    graph_snapshot=graph_snapshot,
+                    uri_result=uri_by_road[road_id],
+                )
+                for road_id in road_ids
+            ]
+
             coordination_insights: list[CoordinationDecisionInsight] = []
-            project_ids = self._list_project_ids(graph_snapshot)
-            for project_a, project_b in combinations(project_ids, 2):
-                try:
-                    uoi_result = self._uoi_service.calculate_uoi_pair(
-                        project_a,
-                        project_b,
-                        reference_date=ref_date,
-                        graph_snapshot=graph_snapshot,
-                    )
-                except UOIPairGatedOutError:
-                    continue
+            uoi_all = self._uoi_service.calculate_uoi_all(
+                reference_date=ref_date, graph_snapshot=graph_snapshot
+            )
+            for uoi_result in uoi_all.results:
                 if uoi_result.final_score < cfg.STRONG_COORDINATION_UOI_THRESHOLD:
                     continue
                 coordination_insights.append(
@@ -249,13 +303,19 @@ class DecisionSupportService:
             flag_counts = self._count_flags(
                 project_insights, road_insights, coordination_insights
             )
-            return DecisionOverviewResponse(
+            response = DecisionOverviewResponse(
                 project_insights=project_insights,
                 road_insights=road_insights,
                 coordination_insights=coordination_insights,
                 flag_counts=flag_counts,
                 calculated_at=calculated_at,
             )
+            with self._overview_cache_lock:
+                # A graph swap changes object identity, so stale results
+                # (from a different profile or a rebuilt graph) are never
+                # served from this cache.
+                self._overview_cache = {cache_key: response}
+            return response
 
     def _collect_project_elevated_flags(
         self,

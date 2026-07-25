@@ -106,13 +106,13 @@ async def test_decision_apis_use_model_reference_date(client):
     original_road = DecisionSupportService.get_road_decision_insight
     original_overview = DecisionSupportService.get_decision_overview
 
-    def wrap_project(self, project_id, reference_date=None, graph_snapshot=None):
+    def wrap_project(self, project_id, reference_date=None, graph_snapshot=None, **kwargs):
         project_captured["reference_date"] = reference_date
-        return original_project(self, project_id, reference_date, graph_snapshot)
+        return original_project(self, project_id, reference_date, graph_snapshot, **kwargs)
 
-    def wrap_road(self, road_id, reference_date=None, graph_snapshot=None):
+    def wrap_road(self, road_id, reference_date=None, graph_snapshot=None, **kwargs):
         road_captured["reference_date"] = reference_date
-        return original_road(self, road_id, reference_date, graph_snapshot)
+        return original_road(self, road_id, reference_date, graph_snapshot, **kwargs)
 
     def wrap_overview(self, reference_date=None):
         overview_captured["reference_date"] = reference_date

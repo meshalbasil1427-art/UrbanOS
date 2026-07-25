@@ -166,8 +166,14 @@ def get_uoi_calculation_service() -> UOICalculationService:
     )
 
 
+@lru_cache
 def get_decision_support_service() -> DecisionSupportService:
-    """Return a municipal decision support service."""
+    """Return a singleton municipal decision support service.
+
+    Singleton (like UOICalculationService above) so its decision-overview
+    response cache actually persists across requests instead of being
+    rebuilt fresh — and discarded — every call.
+    """
     return DecisionSupportService(
         graph_query_service=get_graph_query_service(),
         uri_calculation_service=get_uri_calculation_service(),

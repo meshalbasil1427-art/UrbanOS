@@ -134,9 +134,13 @@ class UOICalculationService:
                 calculated_at=calculated_at,
             )
 
-    def calculate_uoi_all(self, reference_date: date | None = None) -> UOIAllResponse:
+    def calculate_uoi_all(
+        self,
+        reference_date: date | None = None,
+        graph_snapshot: nx.MultiDiGraph | None = None,
+    ) -> UOIAllResponse:
         """Calculate UOI for all gated-in project pairs."""
-        graph_snapshot = self._graph_store.get_active_graph()
+        graph_snapshot = graph_snapshot or self._graph_store.get_active_graph()
         with read_only_graph(graph_snapshot, "UOICalculationService.calculate_uoi_all"):
             ref_date = resolve_reference_date(reference_date)
             cache_key = (id(graph_snapshot), ref_date)
