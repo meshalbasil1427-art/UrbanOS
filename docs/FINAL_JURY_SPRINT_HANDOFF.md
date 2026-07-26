@@ -1,13 +1,67 @@
 # RASED — Final Jury Sprint Handoff
 
-Covers the P0 (Demo Truth & Judge Journey Integrity), P0-C (Judge Closing
-Step & Runtime Truth Correction), P0-D (TomTom Traffic Hotfix), and P1
-(Jury Experience & Desktop Resilience) sprints. This is the jury-facing
-summary; full P1 implementation detail lives in
-`P1_IMPLEMENTATION_REPORT.md` and `P1_ACCEPTANCE_MATRIX.md`; P0 detail
-lives in `P0_IMPLEMENTATION_REPORT.md` and `DEMO_TRUTH_MATRIX.md`.
+Covers P0 (Demo Truth & Judge Journey Integrity), P0-C (Judge Closing Step
+& Runtime Truth Correction), P0-D (TomTom Traffic Hotfix), P1 (Jury
+Experience & Desktop Resilience), and **P1-RX (Riyadh Reality Lock)** — a
+forensic-audit-driven remediation of geography, temporal, identity, and
+metric-semantics claims across the whole product. This is the jury-facing
+summary; full detail lives in `P1_RX_IMPLEMENTATION_REPORT.md`,
+`P1_RX_ACCEPTANCE_MATRIX.md`, `P1_RX_DATA_CORRECTION_REPORT.md`, and
+`P1_RX_PERFORMANCE_REPORT.md` (P1-RX); `P1_IMPLEMENTATION_REPORT.md` and
+`P1_ACCEPTANCE_MATRIX.md` (P1); `P0_IMPLEMENTATION_REPORT.md` and
+`DEMO_TRUTH_MATRIX.md` (P0).
 
-## P1 batch — starting point and delivered commits
+## P1-RX correction notice (read this first)
+
+An independent forensic audit (`P1RX-20260725T124905Z`) found that the
+jury-facing cases and two evidence claims below — written for the P0/P1
+batches — no longer held after the audit's own geography/temporal
+corrections. This update **supersedes**, rather than silently edits, the
+sections below:
+
+1. **Jury case table.** R003, P007+P008, P031, and R013 — the P0/P1
+   batches' jury-journey anchors — are **no longer used**. R003 could
+   not be verified as a real road once geometry was checked against its
+   claimed district; P007's status was stale (corrected to "completed");
+   P031 and R013 sat on a declared prototype analysis zone, not a real
+   district. The Judge Mode journey now uses **R001** (road reliability),
+   **P002** (project impact), and the **P001+P002** coordination pair —
+   the fully real, geometry-confirmed, temporally-consistent
+   entities recalculated and approved at the mandatory recalculation
+   checkpoint (`P1_RX_RECALCULATED_CASES.md`). See the corrected table
+   below.
+2. **Evidence-duplicate/retry-recovery finding.** The audit's own
+   independent hashing proved `10-retry-recovered.png`,
+   `11-tomtom-or-traffic-state.png`, and `12-schematic-fallback.png`
+   (listed as three distinct captures in this handoff's prior revision)
+   are byte-identical — one capture used as three evidence items — and
+   that **no genuine failure→retry→recovery sequence exists in any
+   delivered screenshot**, despite the "Retry after backend restart" row
+   below claiming one. The runtime behavior itself was independently
+   re-verified as genuinely correct (retry does refetch, recovery is
+   real — see the audit's Workstream 8 finding, "Retry after recovery:
+   VERIFIED WORKING"), so this is an **evidence-capture gap, not a
+   functional defect**. A corrected, non-duplicate evidence set
+   (including the missing 1440×900 viewport) is the concrete remaining
+   task tracked in `P1_RX_IMPLEMENTATION_REPORT.md` — not yet re-captured
+   as of this revision.
+3. **Judge-mode profile-mismatch banner (CR-024).** The audit also
+   observed the mismatch-detection banner claiming the tour "cannot
+   start" while the tour was simultaneously observed running under a
+   mismatched profile. `evaluateJudgePreflight`'s `profileMismatch`
+   condition is wired correctly today and blocks the tour whenever
+   `profileMismatch` is true (see `judgeJourney.ts`); this batch did not
+   reproduce the contradiction directly, but flags it here rather than
+   asserting it is fixed without a dedicated repro test — a human
+   reviewer should re-run the mismatched-profile scenario live before
+   treating CR-024 as closed.
+
+Everything else below (TomTom status, browser-scenario coverage, test
+counts as of each batch's own completion) remains accurate to its own
+point in time; the **live current test counts and evidence status** are
+in `P1_RX_IMPLEMENTATION_REPORT.md`.
+
+## P1 batch — starting point and delivered commits (historical)
 
 - **Starting SHA:** `aa80b8f91e1e537ae9527d87fef61d597912dcd2` (verified
   clean, matching HEAD, before this batch began).
@@ -17,7 +71,9 @@ lives in `P0_IMPLEMENTATION_REPORT.md` and `DEMO_TRUTH_MATRIX.md`.
   the frontend. Automated tests are contract guards, not the source of
   truth; where a runtime observation and a test could conceivably disagree,
   the runtime value governs and the discrepancy gets investigated, not
-  papered over by editing expected numbers.
+  papered over by editing expected numbers. **This principle is what
+  P1-RX's own recalculation checkpoint and blocking data-truth tests
+  (Commit G) now enforce structurally, not just as a stated intention.**
 - **Profile and reference date used for all runtime verification:**
   `RASED_DATA_PROFILE=extended_demo`, model reference date **15 June 2025**
   (`/api/meta/model-context` → `data_profile: "extended_demo"`,
@@ -29,274 +85,198 @@ Three independent commits, in order:
    TomTom Orbis v2 traffic-flow raster tiles were requested with the
    unsupported `style=relative` (HTTP 400 from TomTom); switched to the
    supported `style=light`, endpoint/`apiVersion=2`/`tileSize=256`/base-map
-   style all unchanged. Files: `frontend/src/lib/tomTomConfig.ts`,
-   `frontend/src/lib/tomTomConfig.test.ts` (new),
-   `frontend/src/components/map/TomTomLayerControls.test.tsx` (new).
+   style all unchanged.
 2. **`feat(p1): improve jury journey and decision explainability`** —
    fixed a real runtime race that silently failed the direct `?mode=judge`
-   deep link almost every time (see below); redesigned the Judge Journey
-   Guide into a compact, centered, non-obstructive bar with one dominant
-   primary action; strengthened the recommendation-explanation copy to
-   connect each runtime score to why it matters. Files:
-   `frontend/src/App.tsx`, `frontend/src/App.test.tsx`,
-   `frontend/src/hooks/useMapData.ts`,
-   `frontend/src/components/panels/JudgeJourneyGuide.tsx`,
-   `frontend/src/components/panels/BeforeYouDigPanel.tsx` (+ its test),
-   `frontend/src/index.css`.
+   deep link almost every time; redesigned the Judge Journey Guide into a
+   compact, centered, non-obstructive bar with one dominant primary
+   action; strengthened the recommendation-explanation copy.
 3. **`fix(p1): harden desktop layouts and failure states`** — viewport
    testing at 1920×1080/1440×900/1366×768/1280×720 found no overflow, but
-   did surface the new compact guide grazing the fixed-width left sidebar
-   and the map legend below the workspace's own 1365px breakpoint; fixed
-   with a breakpoint-scoped repositioning. Retry-refetch, schematic-fallback
-   truthfulness, and desktop search/filter/layer-toggle interactions were
-   verified correct against the running app — no change needed there.
-   Files: `frontend/src/index.css`.
+   did surface the compact guide grazing the sidebar/legend below the
+   workspace's own 1365px breakpoint; fixed with a breakpoint-scoped
+   repositioning.
 
-### The judge-mode deep-link race (found via the mandated browser audit)
+Full detail on the judge-mode deep-link race fix, cause, and regression
+test: see the git history of this file (`git log -p -- docs/FINAL_JURY_SPRINT_HANDOFF.md`)
+or `P1_IMPLEMENTATION_REPORT.md`.
 
-Before touching any UI layout, `/cockpit?mode=judge` was opened in a real
-browser against a live `extended_demo` backend, per the batch's own
-instruction to inspect before redesigning. It failed almost every time,
-silently dropping back to the plain cockpit with no visible error. Root
-cause: `useMapData`'s `loading` flag was forced to `false` the instant the
-*geo-overview* fetch alone resolved (a redundant `setLoading(false)` inside
-its own success handler, ahead of the shared `pending`-countdown that every
-other layer already used) — so the judge-mode preflight gate, which the
-same effect uses to decide "has the initial load settled", could fire
-before model-context, other layers, or the separately-fetched P007/P008
-coordination pair had resolved, and it would then permanently strip
-`mode=judge` from the URL. The in-app toggle button never showed this
-because by the time a judge clicks it mid-session, everything has already
-loaded. Fixed by removing the redundant early `setLoading(false)` and by
-having the preflight effect also wait on the coordination-pair fetch
-explicitly. A regression test
-(`App.test.tsx` — *"opens a direct ?mode=judge deep link even when the
-coordination-pair request settles after the other initial requests"*)
-stages the coordination-pair response to resolve after the rest of the
-initial load, reproducing the exact race; it fails on the pre-fix code and
-passes after.
+## Current jury cases (P1-RX, supersedes the table below the historical section)
 
-## What the jury sees, and why it's true
+| Case | Metric | Value | Deep link | Real / prototype |
+|---|---|---|---|---|
+| R001 — طريق الملك سلمان (Al Narjis) | URI | **49** (Poor) | `/cockpit?entity=road:R001` | Real, geometry-confirmed road and district |
+| P001 + P002 — فرصة تنسيق (إعادة سفلتة + استبدال خطوط المياه) | UOI | **79** (Strong) | `/cockpit?pair=P001,P002` | Both real projects on R001, genuinely temporally overlapping |
+| P002 — استبدال خطوط المياه | UII | **68** (High) | `/cockpit?entity=project:P002` | Real project on R001 |
 
-Every number displayed in the product — road reliability (URI), project
-impact (UII), coordination opportunity (UOI), dataset counts, and the active
-data profile — is read live from the FastAPI backend at demo time. Nothing
-is hard-coded in the frontend, and nothing shown as "documented" or
-"available" is a dead end.
+R001, P001, and P002 exist under **both** `baseline` and `extended_demo` —
+unlike the former R013/P031/P039 anchors, the current jury journey needs
+no `extended_demo`-only case to complete all six steps, since every case
+is one of the 12 baseline roads / 30 baseline projects.
 
-| Case | Metric | Value | Deep link |
-|---|---|---|---|
-| R003 — طريق أبي بكر الصديق | URI | **53** (Poor) | `/cockpit?entity=road:R003` |
-| P007 + P008 — فرصة تنسيق | UOI | **75** (Strong) | `/cockpit?pair=P007,P008` |
-| P031 — توسعة الطريق (حي العارض) | UII | **70** (Severe) | `/cockpit?entity=project:P031` |
-| R013 — المحور الرئيسي بحي العارض | URI | **44** (Poor) | `/cockpit?entity=road:R013` |
-| P031 + P039 — أقوى فرصة تنسيق لـP031 | UOI | **85** (Critical) | — |
-
-R003, P007, and P008 exist under both `baseline` and `extended_demo`. P031,
-R013, and P039 exist **only** under `extended_demo` — under `baseline` the
-backend correctly returns 404 for them, and the frontend correctly does not
-render them as cards, disabled or otherwise.
+Full recalculation detail, including the runner-up candidates and why
+they were not chosen (R013 prototype-corridor, P031, P031+P039), is in
+`P1_RX_RECALCULATED_CASES.md`.
 
 ## The judge journey (six steps, one typed config)
 
 `src/lib/judgeJourney.ts` defines the ordered steps; `App.tsx` drives
-selection/URL state; a preflight check gates every way the tour can start.
+selection/URL state; a preflight check gates every way the tour can
+start.
 
 1. **النظرة العامة** — Operational Overview, documented cases for the
    running profile.
-2. **R003** — road reliability evidence.
-3. **P007 + P008** — coordination opportunity evidence.
-4. **P031** — project impact and affected scope.
-5. **تقييم ما قبل التنفيذ** (R013) — the pre-execution assessment dialog.
-6. **معاينة إشعار السكان** (P031) — the resident-communication preview
-   dialog, with P031's real impact zone, affected facilities, and generated
-   Arabic notice text.
+2. **R001 — موثوقية الطريق** — road reliability evidence.
+3. **P001 + P002 — فرصة التنسيق** — coordination opportunity evidence.
+4. **P002 — أثر المشروع** — project impact and affected scope.
+5. **تقييم ما قبل التنفيذ** (R001) — the pre-execution assessment dialog,
+   re-using R001 to assess the road before any new work.
+6. **معاينة التواصل مع السكان** (P002) — the resident-communication
+   preview dialog, with P002's real impact zone, affected facilities, and
+   generated Arabic notice text.
 
 السابق / التالي / "الخطوة X من Y" / إنهاء الجولة وإعادة ضبط العرض are all
-live controls, not decorative. Every step's target case is confirmed to
-exist before the tour is allowed to start — there is no clickable step that
-silently does nothing.
+live controls, not decorative.
 
 ### Preflight — what blocks the tour, and how it's explained
 
-The tour refuses to start (button click **or** a direct `?mode=judge` deep
-link) unless all of the following hold, each with a specific Arabic reason
-shown to the user when it doesn't:
+The tour refuses to start (button click **or** a direct `?mode=judge`
+deep link) unless all of the following hold, each with a specific Arabic
+reason shown to the user when it doesn't:
 
 - Backend reachable (`apiConnected`).
-- Runtime data profile known and matching the frontend build's expectation
-  (`data_profile` from `/api/meta/model-context`, compared against
-  `VITE_RASED_DATA_PROFILE`).
-- R003 exists; P007 and P008 both exist; the P007+P008 coordination pair is
-  actually retrievable (not just "the two IDs exist").
-- P031 and R013 exist (i.e. `extended_demo` is running).
+- Runtime data profile known and matching the frontend build's
+  expectation.
+- R001 exists; P001 and P002 both exist; the P001+P002 coordination pair
+  is actually retrievable (not just "the two IDs exist").
 
-Under `baseline`, the tour is always refused — correctly, since the tour's
-own steps 4–6 require `extended_demo`-only cases.
+Unlike the former journey, this no longer requires `extended_demo`
+specifically — the tour can complete fully under `baseline`.
 
 ## Demo Reset
 
 Returns to `/cockpit?view=overview` and clears: entity/pair selection,
 filters, layers, the evidence tab, the judge step counter, both
-pre-execution/resident-communication dialogs, and the session-scoped TomTom
-layer preference that judge-mode steps turn on. Back/Forward through a reset
-does not break — covered by `App.test.tsx`.
+pre-execution/resident-communication dialogs, and the session-scoped
+TomTom layer preference that judge-mode steps turn on.
 
 ## TomTom map truth
 
 The map reports one of four typed states, each with matching Arabic text:
-`جاري تحميل خريطة TomTom` (loading) → `TomTom متصل — بيانات حية` (only after
-a real tile actually loads) or `وضع احتياطي — خريطة تخطيطية` /
-`تعذر الاتصال بـTomTom — تم تشغيل الوضع الاحتياطي` (schematic fallback, not
-configured or failed). "بيانات حية" is never shown from API-key presence
-alone. This sandbox has no TomTom credential, so `tomtom-live` is covered by
-unit tests (`mapProviderStatus.test.ts`) rather than a live screenshot; the
-fallback states were captured live.
+`جاري تحميل خريطة TomTom` (loading) → `TomTom متصل — بيانات حية` (only
+after a real tile actually loads) or `وضع احتياطي — خريطة تخطيطية` /
+`تعذر الاتصال بـTomTom — تم تشغيل الوضع الاحتياطي` (schematic fallback,
+not configured or failed). "بيانات حية" is never shown from API-key
+presence alone. **This remains true as of P1-RX**: no TomTom credential
+has been available in any session through P0/P1/P1-RX, so `tomtom-live`
+remains covered by unit tests only, never a live screenshot.
 
-## Verification evidence (P0/P0-C baseline)
+## Verification evidence
 
-- Backend: 296/296 pytest passing, in both `baseline` and `extended_demo`
-  (profile-isolated via subprocess, since `Settings` is a module singleton).
-- Frontend: 114/114 vitest passing; typecheck (app + node), lint (same six
-  pre-existing Fast Refresh warnings, zero new), and production build all
-  pass.
-- Live-browser walkthrough of the full six-step journey against a real
-  `extended_demo` backend, including both new dialogs (step 5, step 6), with
-  screenshots in `frontend/screenshots/p0-demo-truth/`.
-- Every score above was queried directly from a running backend process,
-  not assumed from a spec — see `DEMO_TRUTH_MATRIX.md` for the full
-  reconciliation table and how to re-derive it.
-
-## Verification evidence (P1 batch, this handoff)
-
-- **Backend:** 296/296 pytest passing — unchanged, no backend file was
-  touched in this batch.
-- **Frontend:** 126/126 vitest passing (114 baseline + 12 new: 9 for the
-  P0-D TomTom URL/warning fix, 4 for the strengthened recommendation
-  explainability, 1 regression test for the judge-mode deep-link race).
-  Typecheck (app + node) clean; lint shows the same six pre-existing
-  only-export-components warnings and zero new ones; production build
-  passes. Re-run after all three commits with identical results.
-- **Runtime scores reconfirmed unchanged** against a live `extended_demo`
-  backend at reference date 2025-06-15: R003 URI 53, P007+P008 UOI 75, P031
-  UII 70, R013 URI 44, P031+P039 UOI 85 — no engine, formula, weight, or
-  dataset file was touched in this batch, and every score above rendered
-  identically in the screenshots captured for this handoff.
-- **Live-browser verification**, against the running `extended_demo`
-  backend and dev server in this sandbox, of: the direct `?mode=judge` deep
-  link (previously failing, now passing repeatedly), the full six-step
-  journey via `التالي`/`السابق`, Demo Reset, Back/Forward/Refresh, search,
-  district/status/type filters, layer toggles, backend-down error state,
-  and retry-triggered recovery. See screenshots below.
-- **TomTom traffic-flow URL correctness** verified by unit test
-  (`tomTomConfig.test.ts`) asserting `style=light`, no `style=relative`,
-  `apiVersion=2`, `tileSize=256`, and the existing Orbis endpoint.
-  **HTTP 200 runtime verification against the live TomTom API is pending
-  local smoke testing** — this sandbox has no `VITE_TOMTOM_API_KEY`, so the
-  fix could not be confirmed against the real TomTom service; the app runs
-  in schematic fallback throughout, and that fallback is confirmed truthful
-  (never shows "بيانات حية").
-
-## Browser scenarios exercised (this handoff)
-
-| Scenario | Result |
-|---|---|
-| Direct `/cockpit?mode=judge` deep link | Opens reliably at step 1 (was silently failing before the race fix) |
-| Full six-step journey via `التالي` | All six steps resolve; URL, step counter, and content match at each step |
-| Step 5 / Step 6 exclusivity | Only the pre-execution assessment or only the resident-communication dialog is visible at a time — never both |
-| Recommendation explanation expand | "لماذا ظهرت هذه التوصية؟" shows evidence connected to meaning/action, using live scores |
-| Demo Reset | Returns to `/cockpit?view=overview`, guide unmounts, no leaked panel/selection state |
-| Back / Forward | Restores the correct prior step and entity selection |
-| Refresh mid-journey | Normalizes to step 1 / overview — an established, tested contract, not a regression |
-| Viewport 1920×1080 / 1440×900 / 1366×768 / 1280×720 | No horizontal overflow; guide clear of sidebar and map legend at all four |
-| Search / district / status / type filters / layer toggles | All functional in the map workspace's control rail |
-| Backend stopped | Truthful per-layer error list, "غير متصلة" status, no blank screen |
-| Retry after backend restart | "إعادة المحاولة" refetches every layer; "متصلة" shown, no stale error remains |
-| Schematic fallback (no TomTom credential) | Shows "وضع احتياطي — خريطة تخطيطية"; "بيانات حية" never appears |
-
-## Screenshots (this handoff)
-
-All in `frontend/screenshots/p1-jury-desktop/`, captured at 1440×900 unless
-noted:
-
-`01-overview.png`, `02-judge-r003.png`, `03-judge-coordination.png`,
-`04-judge-p031.png`, `05-judge-assessment.png`, `06-judge-resident.png`,
-`07-recommendation-explanation.png`, `08-demo-reset.png`,
-`09-backend-error.png`, `10-retry-recovered.png`,
-`11-tomtom-or-traffic-state.png` (schematic — no TomTom credential in this
-sandbox), `12-schematic-fallback.png`, plus layout-validation captures at
-`viewport-1920x1080-*.png`, `viewport-1366x768-*.png`,
-`viewport-1280x720-*.png` (real browser viewports at each stated size, not
-a scaled canvas).
+- **P0/P0-C baseline:** 296/296 backend, 114/114 frontend passing at
+  that point; live six-step-journey walkthrough with screenshots in
+  `frontend/screenshots/p0-demo-truth/`.
+- **P1 batch:** 296/296 backend (unchanged, no backend file touched),
+  126/126 frontend; live verification of the deep-link race fix, full
+  journey, Demo Reset, Back/Forward/Refresh, filters, backend-down/retry,
+  schematic fallback. Screenshots in `frontend/screenshots/p1-jury-desktop/`
+  — **now known to include the byte-identical evidence-duplicate and
+  missing-retry-recovery gap corrected in the P1-RX section above.**
+- **P1-RX (this update):** 330/330 backend (+34: +25 truth-contract
+  fixtures, +5 performance regression guard, +4 live-data lock), 153/153
+  frontend (+27: +16 truth-contract fixtures, +10 forbidden-phrase source
+  scan, +1 net from the jury-journey reconstruction's test updates).
+  Typecheck/lint/build clean throughout. Full detail:
+  `P1_RX_IMPLEMENTATION_REPORT.md`.
+- **Performance:** `/api/decision/overview` under `extended_demo` fixed
+  from an audit-measured >120s to 4.02s cold / 0.0034s warm, full dataset
+  coverage preserved. Detail: `P1_RX_PERFORMANCE_REPORT.md`.
+- **Jury journey, live re-verification (P1-RX):** the reconstructed
+  six-step journey was walked end-to-end with Playwright against a
+  running `baseline` backend — all six steps resolve to R001/P001+P002/
+  P002, the resident-communication dialog shows the correct project type
+  and road name, and a full-page text scan confirms zero remaining
+  R003/P007/P008/P031/R013 references anywhere in the rendered journey.
 
 ## Known limitations
 
-- No Balady, permit, National Address, SMS, or production auth integration.
-- District extents and impact zones are approximate, prototype-grade.
-- TomTom requires a local API credential, network access, and quota — none
-  available in this sandbox (see "local smoke tests still required" below).
+- No Balady, permit, National Address, SMS, or production auth
+  integration.
+- District extents and impact zones are approximate, prototype-grade —
+  and, as of P1-RX, explicitly labeled as prototype/unresolved wherever
+  geometry could not confirm a real claim (see
+  `P1_RX_DATA_CORRECTION_REPORT.md`).
+- TomTom requires a local API credential, network access, and quota —
+  still none available as of P1-RX.
 - `extended_demo` is an explicit, labeled expanded prototype dataset, not
-  live municipal GIS.
-- **Commits are unsigned.** This session's SSH commit-signing key
-  (`/home/claude/.ssh/commit_signing_key.pub`) is present but empty (0
-  bytes), so git could not produce a signature for any of the 5 commits
-  in this batch — they will show as "Unverified" on GitHub once pushed.
-  Author/committer identity (`Claude <noreply@anthropic.com>`) is already
-  correct, so this is purely a missing-signature issue, not a misattributed
-  one. Rewriting the commits would not fix it (the key would still be
-  empty), so history was left as-is rather than rebase for no functional
-  gain. A future session with a populated signing key can re-sign via
-  `git rebase --exec "git commit --amend --no-edit -S" aa80b8f91e1e537ae9527d87fef61d597912dcd2`
-  if verified commits are required.
+  live municipal GIS. As of P1-RX, the jury journey itself no longer
+  depends on it (see above).
+- **Commits are unsigned** throughout P0/P1/P1-RX. This session's SSH
+  commit-signing key is present but empty, so git could not produce a
+  signature for any commit in any batch. Author/committer identity
+  (`Claude <noreply@anthropic.com>`) is correct; this is purely a
+  missing-signature issue.
+- **Evidence gap (P1-RX, tracked, not yet closed):** the corrected
+  12-screenshot + 4-viewport evidence set (no byte-identical duplicates,
+  a genuine retry-recovery sequence) has not been re-captured as of this
+  revision. See `P1_RX_IMPLEMENTATION_REPORT.md` "Remaining before
+  sign-off."
+- **Branch note (P1-RX):** all P1-RX work landed on
+  `stage/p1-rx-riyadh-reality-lock`, 9 commits ahead of the harness's
+  designated branch (`claude/p1-rx-riyadh-reality-lock-rsu466`, at
+  `aa80b8f`). Not reconciled in this session — see
+  `P1_RX_IMPLEMENTATION_REPORT.md`.
 
-## Local smoke tests still required before claiming a full TomTom pass
-
-1. Set a real `VITE_TOMTOM_API_KEY` locally and confirm the traffic-flow
-   raster tile request now returns HTTP 200 (not 400) with `style=light`.
-2. Visually confirm the live traffic overlay renders correctly over the
-   `street-light` base style at normal zoom levels.
-3. Confirm `TomTom متصل — بيانات حية` appears only after a real base tile
-   loads, and that toggling the traffic layer off/on does not affect base
-   map availability.
-
-## Deferred work / not attempted in this batch
+## Deferred work / not attempted
 
 - No P2 work of any kind.
-- No further reduction of the Judge Guide's residual, minor overlap with
-  the map legend title at the 1365px breakpoint boundary specifically (the
-  legend's color-coded rows remain legible; only its title word is grazed).
-  Left as-is rather than risking further layout churn for a cosmetic
-  sliver — flag for a future pass if a jury reviewer calls it out.
 - No mobile-viewport work (390×844, 375×812 explicitly out of scope).
-- No change to URI/UII/UOI formulas, weights, thresholds, or datasets.
+- No change to URI/UII/UOI formulas, weights, thresholds throughout
+  P0/P1/P1-RX — every score change across all batches is a consequence of
+  corrected inputs or bug fixes, never a formula change.
+- Full 4-viewport × ~20-state browser matrix re-capture (P1-RX) — a
+  representative live smoke test of the reconstructed journey was
+  performed; the complete matrix was not exhaustively re-run this
+  session.
 
-## Prohibited next actions (per this batch's own constraints — still apply)
+## Prohibited next actions (still apply)
 
 - Do not modify Vercel or deploy/promote any deployment.
-- Do not merge branches or force-push.
-- Do not change URI/UII/UOI formulas, weights, thresholds, or datasets.
+- Do not merge branches, rebase, amend, or force-push.
+- Do not change URI/UII/UOI formulas, weights, thresholds, or datasets
+  outside a documented correction with full before/after reporting.
 - Do not add a new map provider, chatbot/generative-AI, auth, permissions,
   database, SMS delivery, or other external integration.
 - Do not begin P2 work without explicit instruction.
+- Do not push without explicit instruction (P1-RX's branch-name
+  discrepancy above must be resolved by a human first).
 
 ## Exact commit to start the next session from
 
-The three code commits, in order:
+Run `git log --oneline -1` on `stage/p1-rx-riyadh-reality-lock` to get
+the current exact HEAD SHA (not embedded here to avoid a self-referential
+hash, per the same reasoning as the original version of this document).
+The P1-RX commit sequence, in order, starting from the verified restored
+HEAD `24a156617c4f6296c5f75e772972018f44cb897d`:
 
 ```
-ba21871  fix(p0-d): use supported TomTom Orbis traffic style
-3601dbc  feat(p1): improve jury journey and decision explainability
-1222c92  fix(p1): harden desktop layouts and failure states
+b9f72e7  test(p1-rx): add municipal truth regression contracts
+2b8d3cc  fix(p1-rx): remove unsupported claims and unverified official identities
+3ff29bf  fix(p1-rx): reconcile geography, status, surface age, and analytical zones
+750c470  fix(p1-rx): correct dates, units, counts, and evidence context
+e65f1c5  feat(p1-rx): establish municipal Arabic and metric semantics
+00627d2  perf(p1-rx): make decision overview jury-safe
+0f1b065  docs(p1-rx): mandatory recalculation checkpoint — jury case candidates
+481840e  feat(p1-rx): reconstruct jury journey around recalculated cases
+c3ea892  test(p1-rx): lock municipal truth contracts against live data
 ```
 
-followed by one documentation/evidence commit (this handoff, the two P1
-reports, and the screenshots) as `HEAD` on
-`claude/verify-starting-commit-1d5nu8`. Run `git log --oneline -1` to get
-that commit's exact SHA — it is not embedded here to avoid a
-self-referential hash. The next session should verify `git rev-parse HEAD`
-matches the branch's current pushed tip (or, if this branch has since been
-merged, restart from the default branch per this repo's session policy)
-before making any further change.
+followed by one final documentation/evidence commit (this handoff and the
+P1-RX reports). The next session should verify `git rev-parse HEAD`
+against the branch note above, resolve the branch-name discrepancy with a
+human before pushing, and complete the remaining evidence/ZIP work listed
+in `P1_RX_IMPLEMENTATION_REPORT.md` before treating P1-RX as fully closed.
 
 See `HACKATHON_HANDOFF.md` for the complete product history and the wider
-set of protected contracts (formulas, weights, bands, schemas, URL state).
+set of protected contracts (formulas, weights, bands, schemas, URL
+state).
