@@ -40,11 +40,22 @@ sections below:
    below claiming one. The runtime behavior itself was independently
    re-verified as genuinely correct (retry does refetch, recovery is
    real — see the audit's Workstream 8 finding, "Retry after recovery:
-   VERIFIED WORKING"), so this is an **evidence-capture gap, not a
-   functional defect**. A corrected, non-duplicate evidence set
-   (including the missing 1440×900 viewport) is the concrete remaining
-   task tracked in `P1_RX_IMPLEMENTATION_REPORT.md` — not yet re-captured
-   as of this revision.
+   VERIFIED WORKING"), so this was an **evidence-capture gap, not a
+   functional defect**.
+
+   **Closed as of this revision.** A corrected evidence set now lives in
+   `frontend/screenshots/p1-rx-final/` (12 required files + 4-viewport
+   supplementary captures, `SHA256SUMS.txt` manifest, all 12 primary
+   hashes distinct). The backend process was actually stopped (`SIGTERM`)
+   and confirmed unreachable before capturing the truthful error state
+   (`09-backend-error.png`); it was then actually restarted, and the
+   real "إعادة المحاولة" control — not a page reload — was clicked to
+   capture the genuine recovered state (`10-retry-recovered.png`,
+   showing real R001 road-file content and a "متصلة" badge). The
+   1440×900 viewport gap is also closed — all four required viewports
+   (1920×1080/1440×900/1366×768/1280×720) are represented with no
+   horizontal overflow at either the overview or Judge Mode road-case
+   state.
 3. **Judge-mode profile-mismatch banner (CR-024).** The audit also
    observed the mismatch-detection banner claiming the tour "cannot
    start" while the tour was simultaneously observed running under a
@@ -216,16 +227,15 @@ remains covered by unit tests only, never a live screenshot.
   signature for any commit in any batch. Author/committer identity
   (`Claude <noreply@anthropic.com>`) is correct; this is purely a
   missing-signature issue.
-- **Evidence gap (P1-RX, tracked, not yet closed):** the corrected
-  12-screenshot + 4-viewport evidence set (no byte-identical duplicates,
-  a genuine retry-recovery sequence) has not been re-captured as of this
-  revision. See `P1_RX_IMPLEMENTATION_REPORT.md` "Remaining before
-  sign-off."
+- **Evidence gap (P1-RX) — closed.** The corrected 12-screenshot +
+  4-viewport evidence set (no byte-identical duplicates, a genuine
+  retry-recovery sequence) is captured in
+  `frontend/screenshots/p1-rx-final/`. See
+  `P1_RX_IMPLEMENTATION_REPORT.md` for the full detail.
 - **Branch note (P1-RX):** all P1-RX work landed on
-  `stage/p1-rx-riyadh-reality-lock`, 9 commits ahead of the harness's
-  designated branch (`claude/p1-rx-riyadh-reality-lock-rsu466`, at
-  `aa80b8f`). Not reconciled in this session — see
-  `P1_RX_IMPLEMENTATION_REPORT.md`.
+  `stage/p1-rx-riyadh-reality-lock`, ahead of the harness's designated
+  branch (`claude/p1-rx-riyadh-reality-lock-rsu466`, at `aa80b8f`). Not
+  reconciled in this session — see `P1_RX_IMPLEMENTATION_REPORT.md`.
 
 ## Deferred work / not attempted
 

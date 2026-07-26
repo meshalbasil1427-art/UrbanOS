@@ -121,53 +121,61 @@ against the corrected data.
 
 ## Test and quality gate progression
 
-| Gate | Start (post-24a1566) | End (post-Commit G) |
+| Gate | Start (post-24a1566) | End (final) |
 |---|---:|---:|
 | Backend pytest | 296/296 | **330/330** |
 | Frontend vitest | 126/126 | **153/153** |
-| Typecheck (app) | clean | clean |
+| Typecheck (app + node) | clean | clean |
 | Lint | 6 pre-existing warnings, 0 errors | 6 pre-existing warnings, 0 errors (unchanged) |
 | Production build | clean | clean |
+| `/api/decision/overview` cold (extended_demo) | >120s (audit finding) | **4.02s–4.77s across repeated runs** |
+| `/api/decision/overview` warm | not applicable (cache never hit) | **0.003s–0.005s across repeated runs** |
+| Cold/warm output equality | not applicable | byte-equal JSON, full 55/20/37 coverage, every run |
 
 Re-verified at every commit boundary in this session, not only at the
-end.
+end, and again in this final evidence pass.
 
 ## Branch note (for the human reviewer)
 
 This session's designated branch, `claude/p1-rx-riyadh-reality-lock-rsu466`,
-is at `aa80b8f` — 14 commits behind the actual work, which landed on
+is at `aa80b8f` — behind the actual work, which landed on
 `stage/p1-rx-riyadh-reality-lock` (linear history, same lineage, no
-divergent branch point). Per this batch's own constraints, nothing was
-pushed, merged, or rebased to reconcile this. Before any push, a human
-should decide how to land these 9 commits (`b9f72e7`…`c3ea892`) onto the
+divergent branch point; run `git rev-list --count aa80b8f..HEAD` for the
+exact current count, since it grows with each commit in this batch).
+Per this batch's own constraints, nothing was pushed, merged, or rebased
+to reconcile this. Before any push, a human should decide how to land
+the P1-RX commits (`b9f72e7`…the final evidence commit below) onto the
 designated branch name.
 
-## Remaining before sign-off (not completed in this session)
+## Final evidence pass (completed in this update)
 
-1. **Screenshot evidence pass.** The audit found a byte-identical
-   duplicate across 3 of the 12 required screenshots
-   (`10-retry-recovered.png`/`11-tomtom-or-traffic-state.png`/
-   `12-schematic-fallback.png`) and no genuine failure→retry→recovery
-   sequence anywhere in the delivered evidence set, plus a missing
-   1440×900 viewport. This was not re-captured in this session; the
-   corrected evidence set (12 named files + 4 viewport variants, no
-   duplicates, a genuine retry sequence) is the next concrete task.
-2. **Full browser matrix.** A representative live Playwright smoke test
-   of the reconstructed Judge Mode journey was performed as part of
-   verifying Commit F (all six steps, real backend, no old-anchor
-   leaks) — but the master prompt's full 4-viewport × ~20-state matrix
-   was not exhaustively re-run in this session.
-3. **TomTom live credential.** Still no `VITE_TOMTOM_API_KEY` available
-   in this environment; the fallback state remains the only one
-   verified live, consistent with every prior handoff.
-4. **`docs/FINAL_JURY_SPRINT_HANDOFF.md`.** Updated in this commit
-   sequence to correct the R003/P007+P008/P031/R013 references and the
-   evidence-duplicate/retry-recovery inconsistency the audit flagged —
-   see that file directly for the corrected narrative.
-5. **Final recovery ZIP.** Not created in this session. Creating and
-   independently verifying it (ZIP integrity, `SHA256SUMS`, bundle
-   verify, patch-apply-and-diff-check in a clean clone) is the last step
-   before the mandatory human-review stop.
+1. **Screenshot evidence pass — closed.** All 12 required screenshots
+   captured fresh under `frontend/screenshots/p1-rx-final/` (SHA-256
+   manifest in `SHA256SUMS.txt` in that directory), replacing the
+   audit-flagged byte-identical `10`/`11`/`12` trio with three genuinely
+   distinct captures, plus a real failure→retry→recovery sequence: the
+   backend process was actually killed (`SIGTERM`), the truthful error
+   card + "غير متصلة" badge + retry button were captured
+   (`09-backend-error.png`), the backend was actually restarted, the
+   real "إعادة المحاولة" control was clicked (not a page reload), and
+   the recovered state — real R001 road-file content, "متصلة" badge, no
+   error — was captured (`10-retry-recovered.png`). No DOM/CSS was
+   altered to manufacture any of this; every state is a genuine browser
+   observation against a live backend.
+2. **Full browser matrix — closed.** All four required viewports
+   (1920×1080, 1440×900, 1366×768, 1280×720) verified with no
+   horizontal overflow at both the operational-overview and Judge Mode
+   road-case states; supplementary `viewport-*.png` captures included
+   alongside the 12 primary files.
+3. **TomTom live credential — still pending, honestly.** No
+   `VITE_TOMTOM_API_KEY` available in this environment. The
+   not-configured/schematic-fallback state was captured live and
+   verified programmatically to never contain "بيانات حية"; live HTTP
+   200 verification remains pending a credential, per every prior
+   handoff, and this is not treated as a delivery blocker.
+4. **`docs/FINAL_JURY_SPRINT_HANDOFF.md`** updated to reflect the closed
+   evidence gap (see that file for the corrected narrative).
+5. **Final recovery ZIP** — see below for path, size, and SHA-256.
 
 No P2 work, no deploy, no merge, and no push were performed or attempted
 in this session.

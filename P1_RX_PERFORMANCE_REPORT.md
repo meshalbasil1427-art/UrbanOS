@@ -56,9 +56,13 @@ the real cost behind a lock-acquire frame in `cProfile` output):
 
 | Measurement | Before | After |
 |---|---:|---:|
-| Cold `/api/decision/overview` (`extended_demo`) | >120 s (audit finding) | **4.02 s** |
-| Warm `/api/decision/overview` (same process, second request) | not applicable (cache never hit — see below) | **0.0034 s** |
+| Cold `/api/decision/overview` (`extended_demo`) | >120 s (audit finding) | **4.02 s–4.77 s across repeated runs** |
+| Warm `/api/decision/overview` (same process, second request) | not applicable (cache never hit — see below) | **0.003 s–0.005 s across repeated runs** |
 | Intermediate fix (precompute + `calculate_uoi_all`, before the `@lru_cache`/reentrancy-guard fixes) | — | 16 s cold, 7 s warm (cache still missing) |
+
+Reconfirmed at the final evidence pass gate: cold 4.77s / warm 0.0046s /
+byte-identical output / full 55 project + 20 road + 37 coordination-pair
+coverage — consistent with every earlier measurement in this batch.
 
 The intermediate numbers are included deliberately: fixing only the O(n²)
 loop was not sufficient on its own — the service-instance cache bug and

@@ -124,14 +124,19 @@ this matrix does not overclaim precision it doesn't have.
 | Frontend test count did not regress (net of documented additions) | PASS | 126 → 153 (+27: +16 Commit A, +10 Commit G, +1 net from Commit F's split/added tests) |
 | Typecheck / lint / build clean at every commit boundary | PASS | Re-verified after every commit in this session |
 
-## Explicitly deferred (BLOCKED, not FAIL)
+## Final evidence pass (this update)
 
-| Item | Status | Reason |
+| Criterion | Status | Evidence |
 |---|---|---|
-| Live TomTom HTTP 200 / "بيانات حية" smoke test | BLOCKED | No `VITE_TOMTOM_API_KEY` available in this environment |
-| Genuine failure→retry→recovery screenshot triplet (replacing the audit-flagged byte-identical duplicate) | BLOCKED pending Commit H evidence pass | See `docs/FINAL_JURY_SPRINT_HANDOFF.md` §Evidence integrity correction |
-| Full 4-viewport × ~20-state browser evidence sweep | BLOCKED pending Commit H evidence pass | A representative live smoke test of the Judge Mode journey was performed (Commit F verification); the complete matrix from the master prompt was not exhaustively re-captured in this session |
-| Final recovery ZIP creation and independent verification | BLOCKED pending human review | Not created in this session; see `P1_RX_IMPLEMENTATION_REPORT.md` "Remaining before sign-off" |
+| Full four-viewport acceptance sweep (1920×1080/1440×900/1366×768/1280×720) | PASS | `evidence_viewports.mjs` run; no horizontal overflow (`scrollWidth<=clientWidth`) at overview or Judge Mode road-case state at any of the four sizes; `viewport-*.png` captures in `frontend/screenshots/p1-rx-final/` |
+| All 12 required named screenshots present, correctly named, and evidence-integrity clean | PASS | `frontend/screenshots/p1-rx-final/` — 12 files, `SHA256SUMS.txt`; all 12 hashes distinct (no duplicate masquerading as a different state, unlike the audit-flagged 10/11/12 triplet) |
+| **Genuine failure→retry→recovery sequence** (backend stopped safely, truthful error captured, backend restarted, actual "إعادة المحاولة" control clicked, real content confirmed loaded, recovery captured) | **PASS** | Backend process killed (`SIGTERM`) and confirmed down (`curl` connection refused) before `09-backend-error.png`; error card + "غير متصلة" badge + retry button all genuinely present; backend restarted and confirmed serving 200 before the retry click; `10-retry-recovered.png` shows the real R001 road file (URI 49/100, "متصلة" badge, no error) reloaded via the actual retry control, not a page refresh |
+| Search / layer controls / filters functional | PASS | Live interaction: typed a query and confirmed a matching result rendered; toggled a layer button and confirmed its label changed to include "— مخفاة"; confirmed 5 filter `<select>` elements present |
+| All six Judge Mode steps, before-you-dig, recommendation explanation, resident preview | PASS | Live six-step walkthrough; nested `<details>` disclosure correctly opened (outer "عرض الأدلة التفصيلية ومنهجية التوصية" then inner "لماذا ظهرت هذه التوصية؟") to capture a genuinely expanded, non-duplicate explanation screenshot |
+| Demo Reset / direct Judge Mode deep link / Back / Forward / Refresh | PASS | Each exercised live and asserted against the resulting URL/DOM state |
+| TomTom state captured honestly | PASS | No credential available (`VITE_TOMTOM_API_KEY` empty); badge reads "وضع احتياطي — خريطة تخطيطية" in both captures; asserted programmatically that the badge text never contains "بيانات حية" |
+| Live TomTom HTTP 200 / "بيانات حية" smoke test | **BLOCKED (unchanged)** | No `VITE_TOMTOM_API_KEY` available in this environment — recorded honestly as pending, not treated as a delivery-blocking failure per this round's instructions |
+| Final recovery ZIP creation and independent verification | See `P1_RX_IMPLEMENTATION_REPORT.md` | Completed in this same update — path/size/SHA-256 recorded there |
 
 ## Not applicable in this batch
 
